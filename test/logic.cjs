@@ -1,0 +1,348 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+class Node{
+ constructor(){this.classList={add(){},remove(){},toggle(){}};this.style={};this.childNodes=[];this.textContent="";this.innerHTML="";this.disabled=false;this.dataset={};this.scrollTop=0;this.events={};this.tagName="BUTTON";this.id=""}
+ addEventListener(name,fn){this.events[name]=fn} setAttribute(){} focus(){} scrollIntoView(){} getClientRects(){return [{}]} click(){this.onclick?.()} setPointerCapture(){} append(...x){this.childNodes.push(...x)} replaceChildren(...x){this.childNodes=x} querySelector(){return new Node()} querySelectorAll(){return []} getContext(){return{setTransform(){}}} getBoundingClientRect(){return{left:0,top:0,width:100,height:100}}
+}
+const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
+const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
+eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
+eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
+r('let husk=spawn("husk"),shade=spawn("shade");husk.hp=1000;shade.hp=1000;');near('damage(husk,100,"fire")',155);near('damage(shade,100,"steel")',55);near('damage(shade,100,"salt")',180);r("husk.hp=1000;strike(husk,100)");near("husk.hp",1000-100-45*1.55);
+r("keys.add('d');update(.1);keys.clear()");assert(r("run.player.x")>0);r("heavy();castRune();dash();charSkill()");eq("run.player.heavyCd",2.45);eq("run.player.runeCd",9);eq("run.player.dashCd",2.8);eq("run.player.skillCd",17);eq("run.player.anim.kind","skill");
+r('setMode("paused");let stamp=run.t;update(3)');eq("run.t",r("stamp"));r('setMode("playing");gainXp(18)');eq("mode","choice");assert.equal(nodes.get("choiceCards").childNodes.length,3);nodes.get("choiceCards").childNodes[0].onclick();eq("mode","playing");
+r('let wolf=spawn("wolf");wolf.x=run.player.x+140;wolf.y=run.player.y;beginAttack(wolf,"pounce")');eq("wolf.state","windup");r("executeAttack(wolf)");eq("wolf.state","pounce");r('let caster=spawn("shade");beginAttack(caster,"orb");executeAttack(caster)');assert(r("run.enemyShots.length")>0);
+r('run.up.blade=3;run.up.ember=2;run.pending=1;chooseUpgrade()');assert(nodes.get("choiceCards").childNodes[0].innerHTML.includes("Lâmina Solar"));nodes.get("choiceCards").childNodes[0].onclick();eq("run.up.solar",1);r("husk.hp=1000;husk.dead=false;run.prep.oil=null;strike(husk,100)");near("husk.hp",1000-100-58*1.55);
+r('addLoot("herb",2);addGearLoot({template:"plate",rarity:"epic"});run.t=run.contract.time;update(.01)');eq("run.bossSpawned",true);r('let boss=run.enemies.find(e=>e.isBoss);damage(boss,999999,"salt");boss.transition=0;damage(boss,999999,"salt");boss.transition=0;damage(boss,999999,"salt");update(.01)');eq("mode","result");eq("profile.bestiary.boss",1);eq("profile.contracts.forest.wins",2);eq("profile.evolutions.solar",1);eq("profile.gear.length",5);let marks=r("profile.marks");r("finish(true)");eq("profile.marks",marks);eq("profile.gear.length",5);
+r('let plate=profile.gear.find(i=>i.template==="plate"&&i.rarity==="epic");equipGear(plate.id)');eq("profile.equipped.armor",r("plate.id"));near("gearStats(plate).maxhp",24.96);
+r('profile.character="orun";start()');eq("run.up.ward",1);eq("run.charId","orun");assert(r("run.player.maxhp")>155);r("charSkill()");eq("run.player.shield",4.5);r("let oldHP=run.player.hp;hitPlayer(100,-100,0)");assert(r("oldHP-run.player.hp")<35);r("finish(false,true)");
+r('profile.character="lys";start()');eq("run.up.bolt",1);r("charSkill()");eq("run.projectiles.length",5);assert(r("run.projectiles.every(x=>x.pierce===3&&x.style==='signature')"));r("run.up.harpoon=1;run.up.bolt=4;spawn('husk');fireBolt()");eq("run.projectiles.length",7);r("finish(false,true)");
+r('profile.character="maura";start()');eq("run.up.venom",1);r('run.enemies=[];let testHusk=spawn("husk");testHusk.x=0;testHusk.y=0;charSkill()');assert(r("testHusk.dead"));r("finish(false,true)");
+for(const id of ["ruins","mire"]){r('selected="'+id+'";start();run.t=run.contract.time;update(.01)');eq("run.bossSpawned",true);assert(r("run.enemies.some(e=>e.type===run.contract.boss)"));r("finish(false,true)")}
+eq("normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).version",7);assert(r("normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).gear.length>=5"));
+r('selected="forest";profile.character="edrik";start();run.player.maxhp=10000;run.player.hp=10000;for(let i=0;i<6000;i++){if(mode==="choice"){document.getElementById("choiceCards").childNodes[0].onclick()}if(mode!=="playing")break;if(i%180===0)castRune();if(i%45===0)heavy();if(i%330===0)charSkill();keys.clear();keys.add(["w","d","s","a"][Math.floor(i/88)%4]);update(.05)}');assert(r("Number.isFinite(run.player.hp)&&Number.isFinite(run.player.x)&&Number.isFinite(run.t)"));assert(r("run.enemies.length<=155"));
+console.log("PASS regressão v0.3: migração, quatro vigias e habilidades, equipamento/raridades, fraquezas, crafting, evolução garantida e efeito real, loot, chefes, persistência, simulação longa.");
+// V0.4: migration and talent/forge ownership, collision and exploration.
+r('profile=normalizeProfile({version:3,marks:200,character:"edrik",gear:starterGear(),gearSeq:3,equipped:{weapon:"g1",armor:"g2",charm:"g3"},bag:starterBag(),up:{},evolutions:{solar:2}});selected="forest"');eq("profile.mastery.edrik.points",1);eq("profile.evolutions.solar",2);eq("profile.gear[0].forge",0);
+eq('unlockTalent("edrik","sweep")',false);eq('unlockTalent("edrik","edge")',true);eq("profile.mastery.edrik.points",0);eq("profile.mastery.maura.points",1);r("start()");eq("run.player.damage",32);eq("run.expedition.sites.length",13);assert(r("run.expedition.discovered>=1"));assert(r("run.expedition.props.some(q=>q.collision>0)"));
+r('let m=run.expedition,rock=m.props.find(q=>q.collision>20&&isClear(m,q.x-q.collision-15,q.y,13));let actor={x:rock.x-rock.collision-15,y:rock.y,r:13};moveSolid(actor,rock.collision*3,0,m)');assert(r("isClear(m,actor.x,actor.y,actor.r)"));assert(r("actor.x<rock.x"));r('actor={x:m.limit.x-14,y:0,r:13};moveSolid(actor,150,0,m)');assert(r("actor.x<=m.limit.x-13"));
+r('let chest=m.sites.find(s=>s.type==="chest");run.player.x=chest.x;run.player.y=chest.y;visitMap(run);let n=run.gearLoot.length');eq("useSite()",true);eq("run.gearLoot.length",r("n")+1);eq("run.expedition.marks",3);eq("useSite()",false);eq("run.expedition.opened",1);
+r('let treasure=m.sites.find(s=>s.type==="treasure");run.player.x=treasure.x;run.player.y=treasure.y;visitMap(run)');eq("useSite()",true);eq("m.marks",10);eq("m.opened",2);
+r('let trial=m.sites.find(s=>s.type==="trial");run.player.x=trial.x;run.player.y=trial.y;visitMap(run);useSite();run.kills+=7;updateExpedition(.05)');eq("m.trial",null);eq("m.marks",16);
+r('run.t=61;let beforeMastery=profile.mastery.edrik.points;finish(false,true)');eq("profile.mastery.edrik.points",r("beforeMastery")+1);eq("profile.exploration.opened",3);eq('unlockTalent("edrik","sweep")',true);
+r('let oldMarks=profile.marks,oldResin=profile.bag.resin;profile.gear[0].forge=0;let cost=forgeCost(profile.gear[0]);');eq('forgeWeapon("g1")',true);eq("profile.gear[0].forge",1);eq("profile.marks",r("oldMarks-cost.marks"));eq("profile.bag.resin",r("oldResin-cost.count"));near("gearStats(profile.gear[0]).damage",2.26);eq('forgeWeapon("g2")',false);
+r('let saved=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)));');eq("saved.gear[0].forge",1);eq('saved.mastery.edrik.nodes.includes("sweep")',true);eq('saved.mastery.edrik.points',0);
+r('profile.gear=[{id:"g11",template:"sabre",rarity:"legendary",forge:2},{id:"g12",template:"plate",rarity:"legendary"},{id:"g13",template:"moon",rarity:"legendary"}];profile.equipped={weapon:"g11",armor:"g12",charm:"g13"};start();run.player.hp=1');r("hitPlayer(999999,-100,0)");eq("run.player.deathGuard",true);near("run.player.hp",r("run.player.maxhp*.25"));r("run.player.inv=0;run.player.hitCd=0;hitPlayer(999999,-100,0)");assert(r("run.player.hp<=0"));r("run.player.hp=1;run.player.hitCd=0;potion()");near("run.player.hp",65);r("dash()");eq("run.player.dashCd",2);eq("run.player.attackCd",0);
+r('profile.gear=[{id:"g21",template:"fang",rarity:"legendary"},{id:"g22",template:"mantle",rarity:"legendary"},{id:"g23",template:"dusk",rarity:"legendary"}];profile.equipped={weapon:"g21",armor:"g22",charm:"g23"};start();run.player.hp-=10;let hp=run.player.hp;let dummy=spawn("husk");dummy.hp=1000');near('damage(dummy,100,"steel",true)',205);near("run.player.hp",r("hp")+2);r("charSkill()");assert(r("run.player.shield>=1.8"));
+for(const id of ["forest","ruins","mire"]){r('selected="'+id+'";start();run.enemies=[];globalThis.guard=spawn(run.contract.boss);damage(guard,1e6,"arcane")');eq("guard.stage",2);near("guard.hp",r("guard.maxhp*.70"));eq("damage(guard,1200)",0);r("guard.transition=0;beginBossPattern(guard)");assert(r("run.bossHazards.length>0"));const kind={forest:"line",ruins:"ring",mire:"pool"}[id];eq("run.bossHazards[0].kind",kind);r('damage(guard,1e6,"arcane")');eq("guard.stage",3);near("guard.hp",r("guard.maxhp*.35"));r('guard.transition=0;damage(guard,1e6,"arcane");update(.01)');eq("mode","result");}
+console.log("PASS v0.4: migração, árvores e pré-requisitos, forja, colisões/limites, tesouros e desafio, recompensas únicas, persistência, efeitos lendários e 3 fases nos 3 chefes.");
+r('selected="forest";profile.gear=[{id:"g31",template:"blade",rarity:"legendary"},{id:"g32",template:"leather",rarity:"legendary"},{id:"g33",template:"ashcharm",rarity:"legendary"}];profile.equipped={weapon:"g31",armor:"g32",charm:"g33"};start();run.enemies=[];globalThis.foe=spawn("husk");foe.x=70;foe.y=0;foe.hp=10000;foe.maxhp=10000;let beforeWave=run.effects.length;for(let i=0;i<4;i++){foe.x=70;foe.y=0;sword()}');eq("run.player.autoHits",4);assert(r('run.effects.some(x=>x.kind==="skillRing"&&x.type==="steel")'));r("run.player.hp=50;dash()");eq("run.player.hp",59);r("castRune()");eq("run.player.hp",67);
+r('profile.gear=[{id:"g41",template:"runeaxe",rarity:"legendary"},{id:"g42",template:"cloak",rarity:"legendary"},{id:"g43",template:"bellcharm",rarity:"legendary"}];profile.equipped={weapon:"g41",armor:"g42",charm:"g43"};start();run.enemies=[];globalThis.foe=spawn("husk");foe.x=0;foe.y=0;foe.hp=10000;foe.maxhp=10000;run.player.crit=0;let originalHP=foe.hp;castRune()');near("originalHP-foe.hp",r("run.player.runePower*1.3"));r('addLoot("tooth");addLoot("tooth");addLoot("tooth")');eq("run.loot.tooth",4);r('run.player.skillCd=10;foe.hp=1;damage(foe,99,"steel")');near("run.player.skillCd",9.5);
+console.log("PASS efeitos exclusivos dos 12 modelos lendários.");
+// v0.5: v4 profile migration; chained missions and guaranteed rewards; underground routes, walls, sealed encounters.
+r('globalThis.legacy=normalizeProfile({version:4,marks:99,up:{steel:3},bag:starterBag(),gear:starterGear().map((i,n)=>({...i,forge:n===0?3:0})),mastery:{edrik:{earned:3,nodes:["edge","sweep"]}},exploration:{opened:21,discovered:45},character:"edrik",selected:"ruins",equipped:{weapon:"g1",armor:"g2",charm:"g3"}});profile=legacy;selected="forest"');eq("profile.version",7);eq("profile.gear[0].forge",3);eq("profile.mastery.edrik.earned",3);eq("profile.exploration.opened",21);eq("profile.campaign.lament.step",0);eq("Object.keys(CONTRACTS).length",7);eq("Object.keys(MONSTERS).length",27);eq("Object.keys(BOSS_PHASE_NAMES).length",16);
+r('start();run.expedition.opened=1;finish(false,true)');eq("profile.campaign.lament.progress",1);eq("profile.campaign.lament.step",0);
+r('start();run.expedition.opened=2;finish(false)');eq("profile.campaign.lament.step",1);eq("profile.campaign.lament.progress",0);assert(nodes.get("resultQuest").innerHTML.includes("Marcas na trilha"));r("globalThis.mark5=profile.marks;finish(false)");eq("profile.marks",r("mark5"));
+r('selected="frost";start();run.killed={frostling:7,snowhound:7};finish(false)');eq("profile.campaign.lament.step",2);assert(r('profile.gear.some(i=>i.rarity==="rare")'));
+r('start();finish(false)');eq("profile.campaign.lament.step",2);r("start();finish(true)");eq("profile.campaign.lament.step",3);assert(r('profile.gear.some(i=>i.rarity==="epic")'));
+r('selected="ruins";start();run.killed={knight:6,shade:6};finish(false)');eq("profile.campaign.cinder.step",1);
+r('selected="ash";start();run.expedition.opened=4;finish(false)');eq("profile.campaign.cinder.step",2);r("start();finish(true)");eq("profile.campaign.cinder.step",3);
+for(const [id,form,kind] of [["frost","ice","line"],["ash","obsidian","pool"]]){
+ r('selected="'+id+'";start();run.t=run.contract.time;update(.01)');assert(r('run.expedition.props.some(q=>q.form==="'+form+'"&&q.collision>0)'));eq("run.bossSpawned",true);
+ r('globalThis.guard5=run.enemies.find(e=>e.isBoss);damage(guard5,1e7,"arcane");guard5.transition=0;beginBossPattern(guard5)');eq("guard5.stage",2);eq("run.bossHazards[0].kind",kind);r('damage(guard5,1e7,"arcane");guard5.transition=0;damage(guard5,1e7,"arcane");update(.01)');eq("mode","result");
+}
+for(const [id,count] of [["crypt",7],["forge",9]]){
+ r('selected="'+id+'";start()');eq("run.expedition.dungeon",true);eq("run.expedition.rooms.length",count);eq("run.expedition.links.length",count-1);eq("run.expedition.rooms.filter(a=>a.type==='seal').length",3);
+ // 30 seeds per dungeon: graph connectivity, valid corridor tile spans, reproducibility.
+ r('globalThis.layouts5=new Set();for(let seed5=1;seed5<=30;seed5++){run.worldSeed=seed5;generateDungeon(run);const m5=run.expedition,reached=new Set([0]);for(let n=0;n<m5.rooms.length;n++)for(const [a,b] of m5.links){if(reached.has(a))reached.add(b);if(reached.has(b))reached.add(a);const aa=m5.rooms[a],bb=m5.rooms[b];for(let t=0;t<=1;t+=.1)if(!isClear(m5,aa.x+(bb.x-aa.x)*t,aa.y+(bb.y-aa.y)*t,45))throw new Error("blocked path")}if(reached.size!==m5.rooms.length)throw new Error("disconnected");const layout=JSON.stringify(m5.rooms.map(a=>[a.gx,a.gy,a.type]));layouts5.add(layout);generateDungeon(run);if(layout!==JSON.stringify(run.expedition.rooms.map(a=>[a.gx,a.gy,a.type])))throw new Error("nondeterministic")}');assert(r("layouts5.size>25"));
+ r('globalThis.dm5=run.expedition;globalThis.wall5=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>!dm5.floor.has((dx*4)+","+(dy*4)));globalThis.actor5={x:0,y:0,r:13};moveSolid(actor5,wall5[0]*500,wall5[1]*500,dm5)');assert(r("isClear(dm5,actor5.x,actor5.y,13)&&Math.hypot(actor5.x,actor5.y)<270"));eq("isClear(dm5,dm5.limit.x+200,0,13)",false);
+ r('run.player.x=145;run.player.y=0;updateDungeon(run)');eq("useSite()",true);eq("dm5.opened",1);r('globalThis.broom5=dm5.rooms[dm5.bossRoom];run.player.x=broom5.x;run.player.y=broom5.y;updateDungeon(run);run.t=300;update(.01)');eq("run.bossSpawned",false);
+ r('globalThis.pot5=run.player.potions;for(const room5 of dm5.rooms.filter(a=>a.type==="seal")){run.player.x=room5.x;run.player.y=room5.y;updateDungeon(run);for(const e of [...run.enemies])if(e.roomId===room5.id&&!e.dead){if(!dungeonLOS(dm5,run.player,e))throw Error("invalid guardian spawn");damage(e,1e7,"arcane")}updateDungeon(run)}');eq("dm5.seals",3);eq("run.player.potions",r("pot5")+3);eq("run.bossSpawned",false);
+ r('run.player.x=broom5.x;run.player.y=broom5.y;updateDungeon(run);globalThis.boss5=run.enemies.find(e=>e.isBoss);damage(boss5,1e7,"arcane");boss5.transition=0;beginBossPattern(boss5)');eq("run.bossSpawned",true);eq("boss5.stage",2);assert(r("run.enemies.some(e=>!e.dead&&!e.isBoss&&e.roomId===dm5.bossRoom)"));r('damage(boss5,1e7,"arcane");boss5.transition=0;damage(boss5,1e7,"arcane");update(.01)');eq("mode","result");assert(nodes.get("resultQuest").innerHTML.includes(id==="crypt"?"O arquivo dos mortos":"A promessa de ferro"));
+}
+eq("profile.campaign.lament.step",4);eq("profile.campaign.cinder.step",4);assert(r('profile.gear.filter(i=>i.rarity==="legendary").length>=2'));eq("normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).campaign.cinder.step",4);assert(r("campaignHTML().includes('concluída')"));
+console.log("PASS v0.5: migração v4, oito missões, recompensas únicas, dois biomas, quatro novos chefes, 60 masmorras conectadas e reprodutíveis, paredes, baú, selos, reforços, vitória e persistência.");
+// v0.6 — profile migrations, equipment thresholds, 8 specializations, permanent mutually exclusive story choices and optional bosses.
+r('profile=normalizeProfile({version:5,marks:123,up:{steel:2},bag:starterBag(),mastery:{edrik:{earned:5,nodes:["edge","sweep"]}},exploration:{opened:41,discovered:70},campaign:{lament:{step:2,progress:0}},gear:starterGear().map((i,n)=>({...i,forge:n===0?4:0})),gearSeq:3,equipped:{weapon:"g1",armor:"g2",charm:"g3"},character:"edrik",selected:"crypt"});selected="forest";setMode("menu")');eq("profile.version",7);eq("profile.marks",123);eq("profile.mastery.edrik.earned",5);eq("profile.gear[0].forge",4);eq("profile.campaign.lament.step",2);eq("profile.exploration.opened",41);eq("Object.keys(profile.legacy.choices).length",0);eq("Object.keys(profile.specialization).length",0);eq("Object.keys(SETS).length",4);eq("Object.values(SPECIALIZATIONS).flat().length",8);eq("Object.keys(MONSTERS).length",27);eq("Object.keys(BOSS_PHASE_NAMES).length",16);
+r('profile=defaultProfile();selected="forest";setMode("menu");profile.gear=Object.keys(GEAR).map((template,i)=>({id:"g"+(i+1),template,rarity:"common",forge:0}));profile.gearSeq=12;profile.equipped={weapon:profile.gear.find(i=>i.template==="blade").id,armor:profile.gear.find(i=>i.template==="plate").id,charm:profile.gear.find(i=>i.template==="moon").id};start()');eq('hasSet(run.player,"iron",2)',true);eq('hasSet(run.player,"iron")',false);eq("run.player.damage",33);eq("run.player.maxhp",124);r('finish(false,true);setMode("menu");equipSet("iron");start();charSkill()');eq('hasSet(run.player,"iron")',true);near("run.player.shield",2.2);assert(r("run.player.defense>=.05"));
+r('finish(false,true);setMode("menu");equipSet("wind");start();run.player.hp=50;run.player.attackCd=.8;dash()');eq('hasSet(run.player,"wind")',true);eq("run.player.hp",57);eq("run.player.attackCd",0);
+r('finish(false,true);setMode("menu");equipSet("saltcircle");start();castRune()');eq("run.player.runeCd",7);assert(r("run.player.runePower>90"));
+r('finish(false,true);setMode("menu");equipSet("twilight");start();globalThis.z6=spawn("husk");z6.hp=1000;run.player.hp=50');near('damage(z6,100,"steel",true)',200);eq("run.player.hp",52);assert(r("setsHTML().includes('Ativo')"));
+r('finish(false,true);setMode("menu");profile=defaultProfile();selected="forest"');eq('selectSpec("duelist")',false);r('profile.mastery.edrik.earned=3;profile.mastery.edrik.points=3');eq('selectSpec("duelist")',true);r('start()');near('run.player.skillAmp',.35);eq("run.player.damage",33);r('finish(false,true);setMode("menu");selectSpec("vanguard");start();charSkill()');near("run.player.shield",2.5);eq("run.player.maxhp",126);r('finish(false,true);setMode("menu");selectSpec("none")');eq("selectedSpec()",null);
+r('profile.character="maura";profile.mastery.maura.earned=3;profile.mastery.maura.points=3;selectSpec("pyre");start()');near("run.player.elementAmp",.18);r('run.enemies=[];globalThis.pyre6=spawn("husk");pyre6.hp=500;pyre6.x=210;pyre6.y=0;charSkill()');assert(r("pyre6.hp<500"));r('finish(false,true);setMode("menu");selectSpec("herbalist");start();run.player.hp=25;charSkill()');eq("run.player.hp",41);near("run.player.heal",.95);
+r('finish(false,true);setMode("menu");profile.character="lys";profile.mastery.lys.earned=3;profile.mastery.lys.points=3;selectSpec("sharpshot");start();charSkill()');eq("run.projectiles.length",7);r('finish(false,true);setMode("menu");selectSpec("wayfarer");start();dash();charSkill()');near("run.player.dashMax",2.3);eq("run.player.dashCd",0);
+r('finish(false,true);setMode("menu");profile.character="orun";profile.mastery.orun.earned=3;profile.mastery.orun.points=3;selectSpec("sentinel");start();charSkill()');near("run.player.shield",6.5);r('finish(false,true);setMode("menu");selectSpec("runekeeper");start();castRune();charSkill()');eq("run.player.runeCd",0);r('finish(false,true);setMode("menu");globalThis.saved6=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)));');eq('saved6.specialization.orun',"runekeeper");assert(r("normalizeSpecs({edrik:'pyre'},profile.mastery).edrik===undefined"));
+r('profile=defaultProfile();selected="forest";setMode("menu");start();globalThis.story6=run.expedition.sites.find(s=>s.type==="story");globalThis.hp6=run.player.maxhp;run.player.x=story6.x;run.player.y=story6.y');eq("useSite()",true);eq("mode","story");r("globalThis.storyStamp=run.t;update(.05)");eq("run.t",r("storyStamp"));eq("closeStory()",true);eq("story6.done",false);eq("useSite()",true);eq("resolveStory('mercy')",true);eq("profile.legacy.choices.pilgrim","mercy");eq("story6.done",true);eq("run.player.maxhp",r("hp6"));eq("resolveStory('bargain')",false);assert(r("JSON.parse(localStorage.getItem(profileKey)).legacy.choices.pilgrim==='mercy'"));assert(r("run.expedition.sites.some(s=>s.type==='secret')"));
+r('globalThis.sec6=run.expedition.sites.find(s=>s.type==="secret");run.player.x=sec6.x;run.player.y=sec6.y');eq("activateSecret(sec6)",false);r('for(const s of run.expedition.sites.filter(s=>s.type==="chest").slice(0,2))s.done=true');eq("activateSecret(sec6)",true);eq("profile.legacy.discovered.eclipse",true);eq("run.secretActive","eclipse");r('run.t=run.contract.time+1;update(.01)');eq("run.bossSpawned",false);
+r('globalThis.secretBoss6=run.enemies.find(e=>e.type==="eclipse");damage(secretBoss6,1e7,"salt");secretBoss6.transition=0;beginBossPattern(secretBoss6)');eq("secretBoss6.stage",2);assert(r("run.bossHazards.filter(h=>h.kind==='line').length>=4"));r('damage(secretBoss6,1e7,"salt");secretBoss6.transition=0;damage(secretBoss6,1e7,"salt")');eq("run.secretActive",null);eq("run.winPending",undefined);eq("mode","playing");assert(r('run.gearLoot.some(i=>i.template==="dusk"&&i.rarity==="legendary")'));r("update(.01)");eq("run.bossSpawned",true);r("finish(false,true)");eq("profile.bestiary.eclipse",1);assert(nodes.get("resultLegacy").innerHTML.includes("primeira derrota"));
+r('setMode("menu");start()');eq("run.player.maxhp",r("hp6")+8);eq("run.expedition.sites.some(s=>s.type==='story')",false);eq("run.expedition.sites.some(s=>s.type==='secret')",true);r('run.expedition.sites.filter(s=>s.type==="chest").slice(0,2).forEach(s=>s.done=true);globalThis.sec6=run.expedition.sites.find(s=>s.type==="secret");run.player.x=sec6.x;run.player.y=sec6.y;activateSecret(sec6);globalThis.secretBoss6=run.enemies.find(e=>e.type==="eclipse");for(let i=0;i<3;i++){secretBoss6.transition=0;damage(secretBoss6,1e7,"salt")}');assert(r('run.gearLoot.some(i=>i.template==="dusk"&&i.rarity==="epic")'));assert(!r('run.gearLoot.some(i=>i.template==="dusk"&&i.rarity==="legendary")'));r("finish(false,true)");
+for(const [contract,story,choice,boss,gear,kind] of [["crypt","burial","remember","mourner","mantle","ring"],["forge","forgepromise","bind","slagwyrm","runeaxe","pool"]]){
+ r('setMode("menu");selected="'+contract+'";start();globalThis.ss6=run.expedition.sites.find(s=>s.type==="story");run.player.x=ss6.x;run.player.y=ss6.y;useSite()');eq("mode","story");eq('resolveStory("'+choice+'")',true);eq('profile.legacy.choices.'+story,choice);r('globalThis.sec6=run.expedition.sites.find(s=>s.type==="secret");run.player.x=sec6.x;run.player.y=sec6.y');eq("activateSecret(sec6)",false);
+ r('run.expedition.seals=2');eq("activateSecret(sec6)",true);eq("run.secretActive",boss);r('globalThis.secretBoss6=run.enemies.find(e=>e.type==="'+boss+'");damage(secretBoss6,1e7,"arcane");secretBoss6.transition=0;beginBossPattern(secretBoss6)');eq("secretBoss6.stage",2);eq("run.bossHazards[0].kind",kind);
+ r('damage(secretBoss6,1e7,"arcane");secretBoss6.transition=0;damage(secretBoss6,1e7,"arcane")');eq("run.secretActive",null);eq("run.winPending",undefined);assert(r('run.gearLoot.some(i=>i.template==="'+gear+'"&&i.rarity==="legendary")'));r("finish(false,true)");eq("profile.bestiary."+boss,1);
+}
+r('setMode("menu");selected="ruins";start();globalThis.ss6=run.expedition.sites.find(s=>s.type==="story");run.player.x=ss6.x;run.player.y=ss6.y;useSite();resolveStory("ring");finish(false,true);setMode("menu");start()');eq("profile.legacy.choices.bellstory","ring");near("run.player.elementAmp",.10);near("run.player.runePower",81);near("run.player.defense",.03);assert(r("worldHTML().includes('Abatido 1×')"));eq("normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).legacy.choices.forgepromise","bind");
+console.log("PASS v0.6: migração de v5, 4 conjuntos 2/3 peças, 8 especializações e efeitos, 4 decisões persistentes, 3 chefes secretos opcionais, requisitos, fases e recompensas primeira/repetição.");
+
+// v0.7 — actual spawn/combat/rewards, progress migration and challenge settings.
+r('profile=normalizeProfile({version:6,marks:88,wins:2,up:{vital:1},gear:starterGear(),equipped:{weapon:"g1",armor:"g2",charm:"g3"},mastery:{edrik:{earned:3,nodes:[]}},specialization:{edrik:"duelist"},legacy:{choices:{pilgrim:"mercy"}},campaign:{lament:{step:2,progress:0}},selected:"forest"});selected="forest";setMode("menu")');
+eq("profile.version",7);eq("profile.endgame.unlocked",1);eq("profile.marks",88);eq("profile.specialization.edrik","duelist");eq("profile.legacy.choices.pilgrim","mercy");eq("profile.campaign.lament.step",2);
+r('profile=defaultProfile();selected="forest";setMode("menu")');eq("chooseTier(1)",false);eq('changeMode("ancestral","antlerking")',false);eq('equipRelic("hearth")',false);
+function beat7(){r('globalThis.b7=run.enemies.find(e=>e.isBoss&&!e.dead);for(let i=0;i<3;i++){b7.transition=0;damage(b7,1e7,"salt")}')}
+r('start();run.t=run.contract.time;update(.01)');beat7();r('update(.01)');eq("mode","result");eq("profile.endgame.unlocked",1);eq("profile.endgame.clears[0]",1);
+r('setMode("menu");chooseTier(1);toggleCurse("fury");toggleCurse("thirst");toggleCurse("frailty")');eq('toggleCurse("haste")',false);r('start();globalThis.e7=spawn("husk");run.player.hp=20;potion()');near("e7.maxhp",34*1.3);near("e7.damage",10*1.2*1.25);near("run.player.hp",20+42*.55);eq("run.player.maxhp",80);near("run.endgame.bonus",2.2);assert(r("rarityBoost([64,27,7.5,1.2,.3])[4]>.3"));r('run.t=run.contract.time;update(.01)');beat7();r('update(.01)');eq("profile.endgame.unlocked",2);eq("profile.endgame.clears[1]",1);assert(r("profile.endgame.owned.includes('hearth')"));assert(nodes.get("resultEndgame").innerHTML.includes("Coração da Vigília"));
+r('setMode("menu");toggleCurse("fury");toggleCurse("thirst");toggleCurse("frailty");toggleCurse("haste");equipRelic("hearth");chooseTier(2);start()');eq("run.player.maxhp",132);near("run.player.heal",.6);r('globalThis.e7=spawn("husk")');near("e7.speed",63*1.16*1.18);r('run.t=run.contract.time;update(.01)');beat7();r('update(.01)');eq("profile.endgame.unlocked",3);
+for(const [id,artifact,pattern,tier] of [["antlerking","antler","line",1],["crystalqueen","prism","ring",2],["suneater","brand","pool",3]]){
+ r('setMode("menu");changeMode("contract");chooseTier(0);changeMode("ancestral","'+id+'");start()');eq("run.endgame.tier",tier);eq("run.contract.boss",id);eq("run.contract.time",165);
+ r('run.t=165;update(.01);globalThis.b7=run.enemies.find(e=>e.type==="'+id+'");damage(b7,1e7,"arcane");b7.transition=0;beginBossPattern(b7)');eq("b7.stage",2);eq("run.bossHazards[0].kind",pattern);
+ r('damage(b7,1e7,"arcane");b7.transition=0;damage(b7,1e7,"arcane");update(.01)');eq("mode","result");eq("profile.endgame.ancestral."+id,1);assert(r('profile.endgame.owned.includes("'+artifact+'")'));assert(r("run.gearLoot.some(x=>x.rarity==='legendary')"));
+}
+r('setMode("menu");changeMode("contract");chooseTier(0);toggleCurse("haste");equipRelic("none");changeMode("endless","forest");start()');eq("run.endgame.kind","endless");eq("run.expedition.sites.some(s=>s.type==='story'||s.type==='secret')",false);r('globalThis.campaign7=JSON.stringify(profile.campaign);globalThis.wins7=profile.wins;globalThis.hp7=spawn("husk").hp');
+for(let i=1;i<=4;i++){
+ r('run.t=run.endgame.nextBoss;endSpawnTick(run)');beat7();eq("run.endgame.bosses",i);eq("run.endgame.wave",i+1);eq("run.winPending",undefined);eq("mode","playing");eq("run.endgame.active",null);
+}
+assert(r('spawn("husk").hp>hp7*2'));r('finish(false,true)');eq("profile.endgame.endless.waves",4);eq("profile.wins",r("wins7"));eq("JSON.stringify(profile.campaign)",r("campaign7"));eq("profile.endgame.owned.length",6);assert(nodes.get("resultEndgame").innerHTML.includes("Estrela sem Aurora"));r('globalThis.saved7=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)))');eq("saved7.endgame.owned.length",6);eq("saved7.endgame.mode","endless");
+r('setMode("menu");equipRelic("hourglass");start();run.player.skillCd=10;globalThis.e7=spawn("husk");damage(e7,1e7)');near("run.player.skillCd",9.85);r('finish(false,true);setMode("menu");equipRelic("antler");start();run.player.hp=25;for(let i=0;i<5;i++)damage(spawn("husk"),1e7)');eq("run.player.hp",30);r('finish(false,true);setMode("menu");equipRelic("prism");start();castRune()');near("run.player.shield",1.7);r('finish(false,true);setMode("menu");equipRelic("brand");start()');near("run.player.elementAmp",.25);r('finish(false,true);setMode("menu");equipRelic("star");start()');near("run.player.crit",.17);near("run.player.skillAmp",.20);
+r('run.up={bolt:5,tempo:3,ward:5,regen:3,rune:4,magnet:3};run.enemies=[];globalThis.e7=spawn("husk",{x:100,y:0});e7.hp=1e5;run.projectiles=[];for(const id of ["silverstorm","sanctuary","voidseal"]){const d=EVOLUTIONS.find(x=>x.id===id);if(!eligibleUpgrade(d))throw Error(id);run.up[id]=1;d.apply(run.player)}fireBolt()');eq("run.projectiles.filter(x=>x.kind==='salt').length",3);r('run.player.hp=20;sanctuaryTick(run,.1)');eq("run.player.hp",22);r("run.player.runeCd=0;castRune()");near("run.player.shield",1.2);assert(r("run.effects.some(x=>x.kind==='crownPulse'&&x.type==='salt')"));r('run.level=25;run.up.potion=10000');eq("eligibleUpgrade(UPG.find(x=>x.id==='potion'))",true);eq("eligibleUpgrade(UPG.find(x=>x.id==='ascension'))",true);
+r('finish(false,true);setMode("menu");changeMode("contract");start();run.level=30');eq("eligibleUpgrade(UPG.find(x=>x.id==='ascension'))",false);
+console.log("PASS v0.7: migração v6, 4 dificuldades, 4 maldições, 6 relíquias, 3 ancestrais, 4 ondas infinitas, persistência, 3 evoluções e melhorias infinitas.");
+
+// v0.7.1 — UI integration: section navigation, search normalization, action dock, and preserved gameplay states.
+eq('Object.keys(journalSections).length',19);
+eq('normalizeSearch("  Óleo de SAL Pálido ")',"oleo de sal palido");
+r('setMode("menu");navigateJournal("bestiary")');assert.equal(nodes.get("journalTitle").textContent,"Bestiário");assert.equal(nodes.get("journalSection").value,"bestiary");
+r('navigateJournal("gear")');assert.equal(nodes.get("journalTitle").textContent,"Equipamentos");
+r('navigateJournal("invalid")');eq("menuTab","gear");
+r('profile=defaultProfile();selected="forest";start()');assert.equal(nodes.get("game").dataset.mode,"playing");nodes.get("dockSkill").onclick();assert(r("run.player.skillCd>0"));nodes.get("dockRune").onclick();assert(r("run.player.runeCd>0"));nodes.get("dockHeavy").onclick();assert(r("run.player.heavyCd>0"));nodes.get("dockDash").onclick();assert(r("run.player.dashCd>0"));r('run.player.hp=10');nodes.get("dockPotion").onclick();assert(r("run.player.hp>10"));
+r('setMode("paused")');assert.equal(nodes.get("game").dataset.mode,"paused");assert.equal(nodes.get("hud").inert,true);assert(nodes.get("pauseDetail").textContent.includes("Vale das Brumas"));r('setMode("playing")');assert.equal(nodes.get("hud").inert,false);
+console.log("PASS v0.7.1: 19 seções, normalização de busca, navegação, cinco botões de habilidade, pausa e modo visual.");
+
+// v0.7.2 — simulated browser-standard gamepad, UI routing, and multitouch pointer state.
+eq('gamepadVector(.1,.05).x',0);
+near('Math.hypot(gamepadVector(1,1).x,gamepadVector(1,1).y)',1);
+near('gamepadVector(.6,0).x',.5);
+eq('standardPads([{mapping:"",connected:true},{mapping:"standard",connected:true},null]).length',1);
+r('profile=defaultProfile();selected="forest";setMode("menu");start();globalThis.padFixture={index:0,mapping:"standard",id:"Xbox Wireless Controller",connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};globalThis.padNow=0;globalThis.padFrame=(indices=[],axes=[0,0])=>{padFixture.axes=axes;padFixture.buttons=Array.from({length:17},(_,i)=>({pressed:indices.includes(i),value:indices.includes(i)?1:0}));pollGamepad(padNow+=16,[padFixture])};padFrame();padFrame([],[1,0])');
+eq("activeInput","gamepad");eq("padMove.x",1);r("let beforePad=run.player.x;update(.1)");assert(r("run.player.x>beforePad"));
+r("padFrame([0],[1,0])");assert(r("run.player.dashCd>0"));r("padFrame();padFrame([1])");assert(r("run.player.runeCd>0"));r("padFrame();padFrame([2])");assert(r("run.player.heavyCd>0"));r("padFrame();padFrame([3])");assert(r("run.player.skillCd>0"));
+r("run.player.hp=15;padFrame();padFrame([5])");assert(r("run.player.hp>15"));eq("run.player.potions",1);
+r("padFrame();padFrame([8])");eq("run.expedition.mapOpen",true);r("padFrame();padFrame([8])");eq("run.expedition.mapOpen",false);
+r('let chestPad=run.expedition.sites.find(s=>s.type==="chest");run.player.x=chestPad.x;run.player.y=chestPad.y;visitMap(run);padFrame();padFrame([4])');eq("chestPad.done",true);
+r("padFrame();padFrame([9])");eq("mode","paused");eq("padMove.x",0);r("padFrame();padFrame([9])");eq("mode","playing");
+r("padFrame();padFrame([],[0,1]);pollGamepad(padNow+=16,[])");eq("mode","paused");eq("padMove.y",0);eq("activeInput","keyboard");
+r('setMode("menu");navigateJournal("contracts");padFrame();padFrame([5])');eq("menuTab","campaign");r('padFrame();padFrame([4])');eq("menuTab","contracts");
+r('padFrame();padFrame([1])');eq("mode","title");r('setMode("menu");openControls()');eq("mode","controls");r("closeControls()");eq("mode","menu");
+r('setMode("menu");navigateJournal("gear");navigateGroup("archive")');eq("menuTab","bestiary");eq('groupForTab("relics")',"hunter");
+r('setMode("menu");profile=defaultProfile();selected="forest";setInputPreference("touch");start()');eq("currentInput()","touch");eq("document.getElementById('game').dataset.touch","true");
+nodes.get("game").events.pointerdown({pointerType:"touch"});eq("activeInput","touch");
+const baseJoy=nodes.get("joystick"),skillTouch=nodes.get("touchSkill");
+baseJoy.events.pointerdown({pointerId:31,clientX:92,clientY:50,preventDefault(){}});eq("joy.id",31);assert(r("joy.x>.9"));baseJoy.events.pointerdown({pointerId:32,clientX:0,clientY:0,preventDefault(){}});eq("joy.id",31);
+skillTouch.events.pointerdown({pointerId:32,pointerType:"touch",preventDefault(){}});assert(r("run.player.skillCd>0"));eq("joy.id",31);assert(r("joy.x>.9"));baseJoy.events.pointerup({pointerId:31});eq("joy.id",null);eq("joy.x",0);
+r('setInputPreference("keyboard")');eq("currentInput()","keyboard");eq("document.getElementById('game').dataset.touch","false");r('setInputPreference("auto")');
+// In the VM, populate the same visible control sets the browser provides.
+r('setMode("title");pollGamepad(padNow+=16,[])');
+const titleUI=nodes.get("titleScreen");
+titleUI.querySelectorAll=()=>[nodes.get("playBtn"),nodes.get("controlsBtn"),nodes.get("fullscreenBtn")];
+r('padFrame();padFrame([13])');eq('padFocused===document.getElementById("controlsBtn")',true);
+r('padFrame();padFrame([0])');eq("mode","controls");r('padFrame();padFrame([1])');eq("mode","title");
+r('setMode("menu");profile=defaultProfile();selected="forest";start();gainXp(18)');eq("mode","choice");
+nodes.get("choiceScreen").querySelectorAll=()=>nodes.get("choiceCards").childNodes;
+r('padFrame();padFrame([0])');eq("mode","playing");assert(r('Object.keys(run.up).length>0'));
+console.log("PASS v0.7.2: deadzone analógica, cinco ações do controle, mapa, interação, pausa e desconexão, troca de abas, retorno, controles, multitouch e preferências.");
+
+// v0.7.3: choice previews use a snapshot, never mutate the actual build, and
+// respect evolved weapon variants. Permanent decisions require two activations.
+r('setMode("menu");profile=defaultProfile();selected="forest";start();run.player.damage=25;run.up.blade=2;globalThis.preview73=choicePreview(UPG.find(u=>u.id==="blade"),run)');
+eq("run.player.damage",25);eq("preview73[0].before","25");eq("preview73[0].after","31");
+r('run.up.bolt=3;run.up.harpoon=1;globalThis.boltPreview73=choicePreview(UPG.find(u=>u.id==="bolt"),run)');eq("boltPreview73[0].before","66");eq("boltPreview73[0].after","79");
+r('run.up.ember=2;run.up.blade=3;run.pending=1;chooseUpgrade()');assert(nodes.get("choiceCards").childNodes[0].innerHTML.includes("Requisitos cumpridos"));assert(nodes.get("choiceCards").childNodes[0].innerHTML.includes("3/3"));nodes.get("choiceCards").childNodes[0].onclick();eq("run.up.solar",1);eq("mode","playing");
+r('globalThis.story73=run.expedition.sites.find(x=>x.type==="story");run.player.x=story73.x;run.player.y=story73.y;useSite()');eq("mode","story");
+nodes.get("storyCards").childNodes[0].onclick();eq("mode","story");eq("run.storySelection","mercy");eq("profile.legacy.choices.pilgrim",undefined);assert(nodes.get("storyCards").childNodes[0].innerHTML.includes("Confirmar decisão permanente"));
+nodes.get("storyCards").childNodes[1].onclick();eq("run.storySelection","bargain");eq("profile.legacy.choices.pilgrim",undefined);nodes.get("storyCards").childNodes[1].onclick();eq("profile.legacy.choices.pilgrim","bargain");eq("mode","playing");
+eq("heroFacing(-Math.PI/2).view","back");eq("heroFacing(Math.PI/2).view","front");eq("heroFacing(Math.PI).flip",true);eq("heroFacing(0).flip",false);
+r('globalThis.pose73=hunterPose({charId:"lys",lastDir:{x:0,y:-1},moving:true,walk:2},0)');near("pose73.dir",-Math.PI/2);eq("pose73.walking",true);
+r('globalThis.pixels73=new Uint8ClampedArray(9*4).fill(252);for(let i=3;i<pixels73.length;i+=4)pixels73[i]=220;pixels73[16]=30;pixels73[17]=40;pixels73[18]=50;globalThis.box73=decodeHeroMatte(pixels73,3,3)');eq("pixels73[3]",0);eq("pixels73[19]",255);eq("box73.w",1);eq("box73.x",1);eq("box73.y",1);
+console.log("PASS v0.7.3: prévia de atributos sem mutação, arma evoluída, requisitos, confirmação narrativa em dois passos, direção e recorte do sprite.");
+// v0.7.4: atlas registry, actual motion, real enemy states and isolated VFX.
+eq('ENEMY_ATLASES.flatMap(x=>x.ids).length',27);
+eq('ENEMY_ATLASES.flatMap(x=>x.ids).every(id=>id in MONSTERS)',true);
+eq('new Set(ENEMY_ATLASES.flatMap(x=>x.ids)).size',27);
+eq('creatureFamily("wolf")',"beast");eq('creatureFamily("shade")',"spirit");eq('creatureFamily("ashscorpion")',"arthropod");
+r('selected="forest";profile=defaultProfile();start();globalThis.animated=spawn("wolf",{x:100,y:0});beginAttack(animated,"pounce");animated.attackTime=animated.windup*.5');
+near('creaturePose(animated,1,0).wind',.5);assert(r('creaturePose(animated,1,0).sy<1'));
+r('executeAttack(animated)');eq('creaturePose(animated,1,0).pounce',true);assert(r('creaturePose(animated,1,0).push>0'));
+r('globalThis.hv=run.player;let priorHp074=hv.hp;let oldX074=hv.x;hv.x+=8;heroVisualTick(hv,run,.05,oldX074,hv.y)');
+assert(r('hv.visualMotion.pace>0&&hv.hp===priorHp074'));eq('heroFrameKey({...hunterPose(hv,0),pace:1,view:"back"})',"runBack");
+eq('heroFrameKey({...hunterPose(hv,0),progress:.5,swing:true,view:"front"})',"attack");
+r('for(let i=0;i<60;i++){rememberEnemyDeath(animated,"steel");hv.visualMotion.stepAt=0;hv.x+=8;heroVisualTick(hv,run,.05,hv.x-8,hv.y)}');
+eq('run.visualDeaths.length',38);eq('run.visualSteps.length',24);
+r('updateVisuals(run,2)');eq('run.visualDeaths.length',0);eq('run.visualSteps.length',0);
+r('setVisualPreference("light")');eq('visualDetail()',false);eq('visualPreference',"light");r('setVisualPreference("detailed")');eq('visualDetail()',true);
+eq('profile.version',7);eq('Object.keys(BIOME_VFX).length',7);
+console.log("PASS v0.7.4: registro dos 27 sprites, estados das criaturas, poses de herói, limites de efeitos, preferências visuais e perfil v7.");
+
+// v0.7.5: original scenery, independent mixer, and spatial audio rules.
+eq("SCENERY_SHEETS.flatMap(x=>x.ids).length",20);
+eq('sceneryArtId("tree","ash")',"charred");eq('sceneryArtId("pine","mire")',"willow");
+eq('siteArtId({type:"chest",done:true})',"openChest");eq('siteArtId({type:"seal",done:false})',"altar");
+eq('Object.keys(AUDIO_BIOMES).length',7);eq('audioBiome("frost").step',"wet");
+eq('normalizeAudioPrefs({music:74,ambience:-20,effects:123,enabled:false}).music',80);
+eq('normalizeAudioPrefs({music:null}).music',60);
+eq('normalizeAudioPrefs({enabled:false}).enabled',false);
+r('setAudioVolume("music",40);setAudioVolume("effects",60)');eq("audioPreferences.music",40);eq("JSON.parse(localStorage.getItem(AUDIO_KEY)).effects",60);
+near('spatialAudio(0,0,{x:0,y:0},500).gain',1);
+near('spatialAudio(500,0,{x:0,y:0},500).gain',0);
+near('spatialAudio(150,0,{x:0,y:0},500).pan',.5);
+eq('musicTension({player:{x:0,y:0},enemies:[{x:500,y:0,isBoss:true}]})',1);
+eq('musicTension({player:{x:0,y:0},enemies:[{x:500,y:0,isBoss:true,dead:true}]})',0);
+r('var stepRun={t:1,contract:{biome:"forest"}};var stepPlayer={x:0,y:0,dash:0};footstepTick(stepPlayer,stepRun,.1,0,0)');eq('stepRun.audioSteps.side',0);
+r('stepPlayer.x=45;footstepTick(stepPlayer,stepRun,.1,0,0)');eq('stepRun.audioSteps.side',1);
+r('stepRun.t=1.01;stepPlayer.x=95;footstepTick(stepPlayer,stepRun,.01,45,0)');eq('stepRun.audioSteps.side',1);
+console.log("PASS v0.7.5: atlas, estados dos objetos, 7 perfis, preferências de áudio, espacialização, tensão e passos por deslocamento.");
+
+// v0.8 — deterministic rotating forecasts and run-local clock.
+eq('Object.keys(WORLD_WEATHER).length',11);eq('Object.keys(WORLD_ROUTES).length',7);
+for(const id of ["forest","ruins","mire","frost","ash","crypt","forge"]){
+ for(let runs=0;runs<24;runs++){
+  assert(r('WORLD_ROUTES[CONTRACTS["'+id+'"].biome].includes(worldForecast("'+id+'",'+runs+').weather)'));
+  assert(r('worldForecast("'+id+'",'+runs+').weather===worldForecast("'+id+'",'+runs+').weather'));
+ }
+}
+eq('worldForecast("forest",0).weather',"clear");eq('worldForecast("forest",1).weather',"mist");
+eq('worldForecast("crypt",5).hour',null);eq('worldForecast("ash",2,"endless").bounty',null);
+eq('worldPhase(4)',"Noite");eq('worldPhase(6)',"Alvorada");eq('worldPhase(12)',"Dia");eq('worldPhase(18)',"Crepúsculo");eq('worldHourLabel(23.75)',"23:45");
+assert(r('worldDark(0)>worldDark(12)'));eq('worldPlayerSpeed({world:{weather:"blizzard"}})',.91);near('worldSpawnRate({world:{weather:"storm",phase:"Noite"}})',1.13*1.09);
+near('worldEnemySpeed({type:"shade",isBoss:false},{world:{weather:"mist",phase:"Noite"}})',1.15*1.11);
+eq('worldEnemySpeed({type:"boss",isBoss:true},{world:{weather:"storm",phase:"Noite"}})',1);
+r('profile=normalizeProfile({version:7,runs:0,character:"edrik",selected:"forest",up:{}});selected="forest";setMode("menu");menuTab="contracts";renderMenu()');
+assert(nodes.get("journalBody").innerHTML.includes("forecast-card"));
+assert(nodes.get("journalBody").innerHTML.includes("Serviço")||nodes.get("journalBody").innerHTML.includes("Descobre 4 novos locais"));
+r('start()');eq('run.world.weather',"clear");eq('run.world.hour',7);eq('run.world.bounty',"discover");
+r('run.t=53;worldTick(run,.05)');eq('run.world.weather',"mist");near('run.world.hour',7+53/12);eq('run.world.previous',"clear");assert(r('run.world.blend<1'));
+r('run.t=180;worldTick(run,.05)');eq('run.world.phase',"Noite");eq('run.world.weather',"storm");
+r('setMode("paused");var freeze08=run.world.hour;update(10)');eq('run.world.hour',r('freeze08'));
+r('setMode("playing");run.expedition.discovered=run.world.baseDiscovered+4;worldTick(run,.05)');eq('worldBountyProgress(run)',4);eq('run.world.bountyReady',true);eq('worldPayout(run,false).task',5);eq('worldPayout(run,false).hazard',0);
+r('var reward08=profile.marks;finish(false,true)');assert(nodes.get("resultWorld").innerHTML.includes("Marcas na névoa"));assert(r("profile.marks>=reward08+5"));r('var claimed08=profile.marks;finish(false,true)');eq('profile.marks',r('claimed08'));
+
+// Explicit actual adverse conditions, movement, and reward. No change to base stats.
+r('profile.runs=2;selected="forest";setMode("menu");start()');eq('run.world.weather',"rain");eq('run.world.phase',"Noite");eq('run.world.forecast.bonus',7);
+r('run.enemies=[];run.spawn=999;keys.clear();keys.add("d");var x08=run.player.x;update(.04);keys.clear()');
+near('run.player.x-x08',r('run.player.speed*.96*.04'));
+eq('worldPayout(run,true).hazard',7);
+r('run.world.weather="storm";run.world.phase="Noite";run.t=0;run.spawn=0;run.world.forecast.weather="storm";run.world.forecast.route=["storm"];run.world.forecast.slot=0;run.world.forecast.hour=22;update(.01)');near('run.spawn',r('(1.11-run.t*.004)/(run.endgame.rate*worldSpawnRate(run))'));
+r('finish(false,true);selected="crypt";setMode("menu");start()');eq('run.world.hour',null);r('run.t=91;worldTick(run,.1)');eq('run.world.hour',null);eq('run.world.phase',"Subsolo");eq('worldSpawnRate(run)',1);
+r('finish(false,true);selected="forest";profile.endgame.mode="endless";start()');eq('run.world.bounty',null);eq('worldPayout(run,true).hazard',0);
+
+// Tactical movement, bounded group attacks and locked prediction.
+eq('tacticRole({type:"wolf"})',"flank");eq('tacticRole({type:"spider"})',"ranged");eq('tacticRole({type:"brute"})',"heavy");eq('tacticRole({type:"boss",isBoss:true})',"boss");
+r('var flank08a=tacticVector({type:"wolf",id:1,r:17},{r:13},200,0,200,true);var flank08b=tacticVector({type:"wolf",id:2,r:17},{r:13},200,0,200,true)');assert(r('flank08a.y>0&&flank08b.y<0'));assert(r('tacticVector({type:"spider",id:1,r:18},{r:13},150,0,150,true).x<0'));
+r('run.enemies=[];run.player.x=0;run.player.y=0;run.world.velocity={x:0,y:150};var caster08=spawn("shade",{x:220,y:0});beginAttack(caster08,"orb");var lock08={...caster08.target};run.player.y=-90;var shots08=run.enemyShots.length;executeAttack(caster08)');
+assert(r('lock08.y>0&&lock08.y<=74'));assert(r('run.enemyShots.length===shots08+1&&run.enemyShots.at(-1).vy>0'));
+r('run.player.x=0;run.player.y=0;run.enemies=[];var pack08=[];for(let i=0;i<5;i++){var w08=spawn("wolf",{x:100+i*12,y:0});w08.attackCd=0;pack08.push(w08)}updateEnemies(.01)');
+assert(r('pack08.filter(e=>e.state==="windup").length<=2'));assert(r('pack08.filter(e=>e.state==="windup").length>0'));
+eq('tacticCanAttack({type:"wolf"},{flank:2})',false);eq('tacticCanAttack({type:"boss",isBoss:true},{flank:2})',true);
+r('var mock08={limit:{x:1000,y:1000},grid:new Map([["0,0",[{x:52,y:0,collision:21}] ]])};var walker08={id:3,type:"husk",r:15,x:0,y:0};var steer08=tacticDetour(walker08,mock08,{x:1,y:0,seek:1},{t:1})');
+assert(r('Math.abs(steer08.y)>.1'));assert(r('isClear(mock08,walker08.x,walker08.y,15)'));
+console.log("PASS v0.8: 11 condições, sete regiões, relógio, pausa, clima na velocidade e hordas, cinco serviços, previsão e recompensa única, IA por papel, flanqueamento, tiro travado, limite de ataques e desvio.");
+for (const [task,goal,marks] of [["discover",4,5],["kills",30,6],["loot",2,5],["chambers",3,5],["seals",2,6]]){
+ const sample={world:{bounty:task,baseDiscovered:1,baseRooms:1,forecast:{bonus:0}},endgame:{kind:"contract"},kills:30,expedition:{discovered:5,opened:2,seals:2,rooms:[{seen:true},{seen:true},{seen:true},{seen:true}]}};
+ cx.sample08=sample;eq('worldBountyProgress(sample08)',goal);eq('worldPayout(sample08,false).task',marks);
+}
+delete cx.sample08;
+console.log("PASS v0.8: pagamento dos cinco tipos de serviço, inclusive retirada.");
+
+// v0.9 — optional fields, compatible load; deterministic modifiers, actual stats and earned loot.
+r('profile=normalizeProfile({version:7,wins:0,up:{},bag:starterBag(),gear:starterGear(),equipped:{weapon:"g1",armor:"g2",charm:"g3"}});selected="forest";setMode("menu")');
+eq('profile.depths.familiar',null);eq('changeMode("depths","crypt")',false);eq('chooseFamiliar("hound")',false);eq('chooseFamiliar("crow")',true);eq('profile.depths.familiar',"crow");
+r('profile.marks=200;profile.bag.resin=20;profile.bag.salt=20;profile.bag.essence=20;var before09=profile.marks;var c09=enchantCost(profile.gear[0]);var base09=gearStats(profile.gear[0]).damage');
+eq('enchantGear("g1")',true);eq('profile.marks',r('before09-c09.marks'));near('gearStats(profile.gear[0]).damage',r('base09+3'));eq('enchantGear("g1")',true);eq('enchantGear("g1")',true);eq('enchantGear("g1")',false);
+r('var it09=rollAffixes({template:"plate",rarity:"epic"});var award09=awardGear([it09]).added[0]');eq('award09.affixes.length',2);eq('new Set(award09.affixes).size',2);assert(r('award09.affixes.every(a=>AFFIXES[a].slot==="armor")'));eq('normalizeAffixes({...award09,affixes:["brutal","light","light","guarded","__proto__"],enchant:{id:"twilight",level:999}}).affixes.join(",")',"light,guarded");eq('normalizeAffixes({...award09,enchant:{id:"twilight",level:999}}).enchant',null);
+r('saveProfile();var saved09=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)))');eq('saved09.gear[0].enchant.level',3);eq('saved09.depths.familiar',"crow");eq('saved09.gear.find(i=>i.id===award09.id).affixes.length',2);
+r('start();run.enemies=[];run.spawn=999;run.player.x=0;run.player.y=0;var basef09=spawn("husk",{x:100,y:0});var fHP09=basef09.hp;run.depths.familiar.cd=0;familiarTick(run,.1)');assert(r('basef09.hp<fHP09'));assert(r('run.effects.some(e=>e.kind==="familiarStrike")'));
+r('run.enemies=[];var fury09=spawn("husk",{x:160,y:0});var v09=fury09.speed,d09=fury09.damage;applyVariant(fury09,"fury",run)');near('fury09.speed',r('v09*1.30'));near('fury09.damage',r('d09*1.35'));eq('applyVariant(fury09,"iron",run)',false);
+r('var iron09=spawn("husk",{x:180,y:0});var hp09=iron09.hp;applyVariant(iron09,"iron",run)');near('iron09.hp',r('hp09*1.65'));
+r('var regen09=spawn("husk",{x:130,y:0});applyVariant(regen09,"regen",run);regen09.hp=regen09.maxhp*.5;var wounded09=regen09.hp;run.t=2;variantTick(run,1)');near('regen09.hp',r('wounded09'));r('run.t=3;variantTick(run,1)');near('regen09.hp',r('wounded09+regen09.maxhp*.07'));
+r('var vol09=spawn("husk",{x:25,y:0});applyVariant(vol09,"volatile",run);damage(vol09,99999);var pHP09=run.player.hp;variantTick(run,.5)');eq('run.depths.blasts.length',1);near('run.player.hp',r('pHP09'));r('variantTick(run,.61)');eq('run.depths.blasts.length',0);assert(r('run.player.hp<pHP09'));eq('run.depths.kills.volatile',1);
+r('var chest09=run.expedition.sites.find(s=>s.type==="cursedChest");run.player.x=chest09.x;run.player.y=chest09.y;run.enemies=[];var oldGear09=run.gearLoot.length;var oldChestMarks09=run.expedition.marks');eq('useSite()',true);eq('useSite()',false);eq('run.depths.trial.guards.length',3);assert(r('run.depths.trial.guards.every(e=>e.variant&&isClear(run.expedition,e.x,e.y,e.r))'));eq('run.gearLoot.length',r('oldGear09'));
+r('for(const e of run.depths.trial.guards)damage(e,1e7);depthTick(run,.01)');eq('run.depths.trial',null);eq('run.depths.chests',1);eq('run.gearLoot.length',r('oldGear09+1'));eq('run.expedition.marks',r('oldChestMarks09+9'));assert(r('rankOf(run.gearLoot.at(-1).rarity)>=3'));r('finish(false,true)');eq('profile.depths.chests',1);assert(r('profile.depths.variants.volatile>=1'));
+r('setMode("menu");chooseFamiliar("none");start();var chestFail09=run.expedition.sites.find(s=>s.type==="cursedChest");run.player.x=chestFail09.x;run.player.y=chestFail09.y;useSite();var noLoot09=run.gearLoot.length;run.t+=29;depthTick(run,.01)');eq('run.depths.trial',null);eq('run.gearLoot.length',r('noLoot09'));eq('run.depths.chests',0);r('finish(false,true)');
+r('setMode("menu");profile.wins=3;profile.endgame.unlocked=1;var layouts09=new Set();for(let i=0;i<40;i++){const a=depthModifiers("crypt",i);if(a.length!==2||a[0]===a[1])throw Error("mods inválidos");layouts09.add([...a].sort().join(","))}');assert(r('layouts09.size>=8'));
+eq('chooseFamiliar("hound")',true);r('start();run.enemies=[];var hound09=spawn("husk",{x:70,y:0});var houndHP09=hound09.hp;run.depths.familiar.cd=0;familiarTick(run,.1)');assert(r('hound09.hp<houndHP09'));r('finish(false,true);setMode("menu")');eq('chooseFamiliar("wisp")',true);r('start();run.enemies=[];spawn("husk",{x:80,y:0});run.depths.familiar.cd=0;run.player.hp=run.player.maxhp-10;var wispHP09=run.player.hp;familiarTick(run,.1)');near('run.player.hp',r('wispHP09+4'));near('run.player.shield',1.5);r('finish(false,true);setMode("menu");chooseFamiliar("none")');
+for(const id of ["crypt","forge"]){
+ eq('changeMode("depths","'+id+'")',true);eq('endConfig().kind',"depths");eq('endConfig().tier',1);eq('chooseTier(0)',false);
+ r('var mods09=endConfig().mods;var exp09=endConfig();start()');eq('run.endgame.mods.join(",")',r('mods09.join(",")'));eq('run.expedition.sealsNeeded',3);assert(r('run.expedition.sites.some(s=>s.type==="cursedChest")'));near('run.endgame.bonus',r('DIFFICULTIES[1].reward+.5'));near('run.endgame.potion',r('mods09.includes("drain")?.70:1'));
+ r('var mob09=spawn("elite",{x:100,y:100});var hpMod09=DIFFICULTIES[1].hp*(mods09.includes("carapace")?1.28:1)');near('mob09.maxhp',r('MONSTERS.elite.hp*hpMod09'));near('mob09.speed',r('MONSTERS.elite.speed*DIFFICULTIES[1].speed*(mods09.includes("frenzy")?1.22:1)'));
+ r('run.enemies=[];for(const a of run.expedition.rooms.filter(a=>a.type==="seal")){run.player.x=a.x;run.player.y=a.y;updateDungeon(run);for(const e of run.enemies.filter(e=>!e.dead&&e.roomId===a.id)){damage(e,1e7,"arcane")}updateDungeon(run)}');eq('run.expedition.seals',3);
+ r('var room09=run.expedition.rooms[run.expedition.bossRoom];run.player.x=room09.x;run.player.y=room09.y;updateDungeon(run);var boss09=run.enemies.find(e=>e.isBoss);for(let i=0;i<3;i++){boss09.transition=0;damage(boss09,1e7,"arcane")}update(.01)');eq('mode',"result");eq('profile.depths.clears.'+id,1);assert(r('run.gearLoot.some(i=>rankOf(i.rarity)>=3)'));assert(nodes.get('resultEndgame').innerHTML.includes('Provação vencida'));r('var payout09=profile.marks;finish(true)');eq('profile.marks',r('payout09'));r('setMode("menu")');
+}
+eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).endgame.mode',"depths");eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).depths.clears.forge',1);
+console.log("PASS v0.9: afixos e selos, migração e persistência, 4 variantes, 3 familiares, baús com êxito/falha, duas provações, 40 sorteios, atributos e recompensas únicas.");
+
+// v1.0 — settlement, world encounters, faction standing, narrative and non-destructive ascension.
+r('profile=normalizeProfile({version:7,marks:123,wins:5,up:{steel:2},bag:starterBag(),gear:starterGear(),equipped:{weapon:"g1",armor:"g2",charm:"g3"},contracts:{forest:{wins:2},crypt:{wins:1}},endgame:{ancestral:{antlerking:1}},depths:{clears:{forge:1}},selected:"forest"});selected=profile.selected;setMode("menu")');
+eq('profile.version',7);eq('profile.marks',123);eq('profile.settlement.cycle.regions.join(",")',"forest,crypt");eq('profile.settlement.cycle.dungeon',true);eq('profile.settlement.cycle.endgame',true);eq('villageLevel()',0);eq('profile.settlement.ending',null);
+r('profile=defaultProfile();selected="forest";setMode("menu");navigateJournal("village")');assert(nodes.get("journalBody").innerHTML.includes("Pedra do Freixo"));eq('groupForTab("village")',"settlement");eq('groupForTab("events")',"expedition");eq('buildVillage("forge")',false);
+r('profile.marks=900;for(const k of Object.keys(profile.bag))profile.bag[k]=100;var initialVillageMarks=profile.marks;var price10=buildingCost("forge")');eq('buildVillage("forge")',true);eq('profile.marks',r('initialVillageMarks-price10.marks'));eq('profile.bag.resin',r('100-price10.count'));eq('buildVillage("forge")',true);eq('buildVillage("forge")',true);eq('buildVillage("forge")',false);
+eq('buildVillage("walls")',true);eq('buildVillage("chapel")',true);eq('buildVillage("infirmary")',true);eq('buildVillage("tower")',true);eq('villageLevel()',7);eq('villageTitle()',"Vila murada");eq('swearFaction("ash")',true);
+r('start()');eq('run.player.damage',36);eq('run.player.maxhp',114);near('run.player.defense',.025);eq('run.player.runePower',79);eq('run.player.potions',3);eq('run.player.magnet',133);eq('run.settlement.faction',"ash");
+r('run.kills=15;finish(true)');eq('profile.settlement.rep.ash',13);eq('factionRank(profile.settlement.rep.ash)',1);eq('profile.settlement.cycle.regions.includes("forest")',true);assert(nodes.get("resultWorld").innerHTML.includes("reputação"));r('var repOnce10=profile.settlement.rep.ash;finish(true)');eq('profile.settlement.rep.ash',r('repOnce10'));
+r('setMode("menu");start()');eq('run.player.maxhp',122);near('run.player.heal',.2);r('finish(false,true);setMode("menu");swearFaction("iron")');eq('profile.settlement.rep.ash',13);eq('profile.settlement.rep.iron',0);r('swearFaction("ash");start();finish(false,true);setMode("menu")');eq('profile.settlement.rep.ash',13);eq('canChooseEnding()',false);
+for(const [id,win] of [["invasion",true],["caravan",true],["salvage",true],["invasion",false]]){
+ r('selected="forest";profile.endgame.mode="contract";start();run.enemies=[];run.settlement.event="'+id+'";run.t=29;settlementTick(run,.01)');eq('run.settlement.eventSite',null);
+ r('run.t=30;settlementTick(run,.01);var eventSite10=run.settlement.eventSite');assert(r('eventSite10.seen&&isClear(run.expedition,eventSite10.x,eventSite10.y,32)'));r('run.player.x=eventSite10.x;run.player.y=eventSite10.y;var eventCount10=profile.settlement.events["'+id+'"];var eventMarks10=run.expedition.marks');
+ eq('useSite()',true);eq('startWorldEvent(eventSite10)',false);eq('run.settlement.activeEvent.id',id);
+ if(win&&id==="invasion"){eq('run.settlement.activeEvent.guards.length',6);assert(r('new Set(run.settlement.activeEvent.guards.map(e=>Math.round(e.x)+","+Math.round(e.y))).size>=5'));r('for(const e of run.settlement.activeEvent.guards)damage(e,1e7,"fire");settlementTick(run,.01)')}
+ if(win&&id==="caravan"){r('run.player.x=eventSite10.x+200;settlementTick(run,4)');near('run.settlement.activeEvent.progress',0);r('run.player.x=eventSite10.x;run.player.y=eventSite10.y;settlementTick(run,10)');near('run.settlement.activeEvent.progress',10);r('settlementTick(run,5)')}
+ if(win&&id==="salvage"){eq('run.settlement.activeEvent.shards.length',3);r('var shards10=[...run.settlement.activeEvent.shards];for(const s of shards10){run.player.x=s.x;run.player.y=s.y;useSite()}');assert(r('shards10.every(s=>s.done)'))}
+ if(!win)r('run.t+=36;settlementTick(run,.01)');
+ eq('run.settlement.activeEvent',null);eq('run.settlement.eventWon',win);eq('run.expedition.marks',r('eventMarks10+'+(win?10:0)));r('finish(false,true)');eq('profile.settlement.events["'+id+'"]',r('eventCount10+'+(win?1:0)));r('var counted10=profile.settlement.events["'+id+'"];finish(false,true)');eq('profile.settlement.events["'+id+'"]',r('counted10'));r('setMode("menu")');
+}
+eq('profile.settlement.cycle.event',true);assert(r('outdoorEvent("crypt")===null&&outdoorBoss("crypt")===null'));
+for(const [region,id,kind] of [["forest","rootlord","ring"],["ruins","ironcolossus","line"],["frost","paleherald","pool"]]){
+ r('profile.endgame.mode="contract";selected="'+region+'";start();run.enemies=[];run.t=70;settlementTick(run,.01);var gate10=run.settlement.bossSite');
+ eq('run.settlement.boss',id);assert(r('gate10&&gate10.seen'));r('run.player.x=gate10.x;run.player.y=gate10.y');
+ eq('useSite()',true);eq('run.settlement.activeBoss',id);eq('startWorldBoss(gate10)',false);r('var world10=run.enemies.find(e=>e.type==="'+id+'");damage(world10,1e7,"arcane")');eq('world10.stage',2);near('world10.hp',r('world10.maxhp*.7'));r('world10.transition=0;beginBossPattern(world10)');eq('run.bossHazards[0].kind',kind);r('damage(world10,1e7,"arcane");world10.transition=0;damage(world10,1e7,"arcane")');
+ eq('run.settlement.activeBoss',null);eq('run.settlement.bossWon',true);eq('run.winPending',undefined);assert(r('run.gearLoot.some(i=>i.template===WORLD_BOSSES["'+id+'"].reward&&i.rarity==="legendary")'));
+ r('finish(false,true)');eq('profile.settlement.bosses["'+id+'"]',1);eq('profile.settlement.cycle.boss',true);r('setMode("menu")')
+}
+r('selected="ruins";start();finish(true);setMode("menu");selected="crypt";start();finish(true);setMode("menu")');eq('profile.settlement.cycle.dungeon',true);eq('canChooseEnding()',true);eq('sealEnding("iron")',false);
+r('navigateJournal("chronicle");var sealMarks10=profile.marks');eq('selectEnding("ash")',true);eq('sealEnding("iron")',false);eq('sealEnding("ash")',true);eq('profile.marks',r('sealMarks10+20'));eq('sealEnding("ash")',false);eq('profile.settlement.ending',"ash");eq('canPrestige()',false);
+r('changeMode("depths","crypt");start();finish(true);setMode("menu");navigateJournal("prestige")');eq('canPrestige()',true);r('var preserve10=JSON.stringify([profile.gear,profile.bag,profile.marks,profile.settlement.buildings,profile.settlement.rep,profile.legacy,profile.endgame,profile.depths])');
+eq('ascendPrestige()',false);eq('requestPrestige()',true);eq('ascendPrestige()',true);eq('profile.settlement.rank',1);eq('profile.settlement.ending',null);eq('profile.settlement.history.join(",")',"ash");eq('profile.settlement.cycle.regions.length',0);eq('profile.settlement.cycle.boss',false);eq('JSON.stringify([profile.gear,profile.bag,profile.marks,profile.settlement.buildings,profile.settlement.rep,profile.legacy,profile.endgame,profile.depths])',r('preserve10'));eq('canPrestige()',false);
+r('var saved10=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)))');eq('saved10.settlement.rank',1);eq('saved10.settlement.history[0]',"ash");eq('saved10.settlement.bosses.rootlord',1);eq('saved10.settlement.buildings.forge',3);near('endConfig().bonus',r('DIFFICULTIES[profile.endgame.tier].reward+.5+.03'));
+r('profile.endgame.mode="contract";selected="forest";start();run.t=70;settlementTick(run,.01);var scaledGate=run.settlement.bossSite;run.player.x=scaledGate.x;run.player.y=scaledGate.y;useSite();var scaledBoss=run.enemies.find(e=>e.type==="rootlord")');near('scaledBoss.maxhp',r('MONSTERS.rootlord.hp*run.endgame.hp*1.12'));
+r('var imported10=normalizeSettlement({buildings:{forge:999,walls:-1},rep:{iron:101},faction:"no",rank:100,ending:"bad",cycle:{regions:["forest","not", "forest"]},history:["iron","invalid"]})');eq('imported10.buildings.forge',3);eq('imported10.buildings.walls',0);eq('imported10.rep.iron',100);eq('imported10.faction',null);eq('imported10.rank',10);eq('imported10.cycle.regions.join(",")',"forest");eq('imported10.history.join(",")',"iron");
+for(const ending of ["iron","ash","veil"]){
+ r('var blessings10={...normalizeSettlement(null),ending:"'+ending+'"};var bp10={damage:20,maxhp:100,runePower:60,skillMax:20,defense:0,heal:0,potions:2};settlementStats(bp10,blessings10)');
+ if(ending==="iron"){eq('bp10.damage',26);near('bp10.defense',.03)}
+ if(ending==="ash"){eq('bp10.maxhp',114);near('bp10.heal',.35)}
+ if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
+}
+console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
+eq('VERSION',"1.0.1");
+for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
+eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
+eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
+assert(r('gearHTML().includes("data-art-icon=\\\"gear:")'));
+assert(r('evolutionGuide().includes("data-art-icon=\\\"power:")'));
+assert(r('relicHTML().includes("data-art-icon=\\\"reagent:")'));
+assert(r('villageHTML().includes("data-building-art")'));
+assert(r('eventsHTML().includes("event-region-art")'));
+assert(r('renderUpgradeCard(UPG[0],0,run).innerHTML.includes("choice-painted")'));
+assert(r('artStyle("gear","blade").includes("gear.webp")'));
+eq('drawAtlasCell(null,"power","blade",0,0,10,10)',false);
+console.log("PASS v1.0.1: atlas de 81 artes, cobertura dos itens/poderes/mapas/facções, IDs e coordenadas, integração das telas e fallback.");
+
+// GitHub edition: bridge must never switch an ongoing run or mix guest/owner save slots.
+r('setMode("title");profile=defaultProfile();profile.marks=31;saveProfile()');
+eq('ermoGame.readProfile().marks',31);
+eq('ermoGame.replaceProfile({...ermoGame.newProfile(),marks:52})',true);
+eq('profile.marks',52);
+r('globalThis.ermoAccount={onSave:p=>{globalThis.accountSave=p.marks;return true},onTitle(){}};saveProfile()');
+eq('accountSave',52);
+eq('JSON.parse(localStorage.getItem(profileKey)).marks',31);
+r('setMode("menu")');
+eq('ermoGame.replaceProfile(ermoGame.newProfile())',false);
+eq('profile.marks',52);
+console.log('PASS edição pública: ponte de perfil e isolamento do armazenamento visitante/conta.');

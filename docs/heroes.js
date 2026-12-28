@@ -1,0 +1,139 @@
+"use strict";
+/* Original artwork atlas, four heroes × two facing views.
+   Art animation is separate from combat logic and hitboxes. Directional flip,
+   articulated weapon, stride, dash lean, casting and shields stay procedural. */
+const HERO_ORDER=["edrik","maura","lys","orun"];
+const HERO_HEIGHT={edrik:65,maura:63,lys:62,orun:69};
+const HERO_HAND={edrik:{front:[.31,.53],back:[.88,.53]},maura:{front:[.26,.54],back:[.79,.52]},lys:{front:[.17,.56],back:[.88,.56]},orun:{front:[.23,.55],back:[.88,.55]}};
+const heroFrames={},heroActionFrames={};
+const HERO_ACTION_HAND={
+ edrik:{runFront:[.47,.48],runBack:[.83,.37],attack:[.90,.53]},
+ maura:{runFront:[.45,.48],runBack:[.78,.34],attack:[.87,.48]},
+ lys:{runFront:[.55,.53],runBack:[.79,.35],attack:[.91,.56]},
+ orun:{runFront:[.53,.49],runBack:[.89,.31],attack:[.17,.23]}
+};
+function initHeroActionArt(){readAtlas("assets/vigias-movimento.png",4,3,256,frames=>{
+ let count=0;for(let row=0;row<3;row++)for(let col=0;col<4;col++)if(frames[row*4+col]){(heroActionFrames[HERO_ORDER[col]]??={})[["runFront","runBack","attack"][row]]=frames[row*4+col];count++}
+ $("game").dataset.heroAction=String(count)
+})}
+function heroFrameKey(pose){if((pose.swing||pose.cast)&&pose.view==="front"&&pose.progress>.12&&pose.progress<.88)return "attack";if(pose.pace>.32&&!reduced)return pose.view==="back"?"runBack":"runFront";return pose.view}
+function heroSwingAngle(pose){const q=pose.progress;return pose.dir+(pose.swing?(q<.22?-1.1-.55*q/.22:q<.64?-1.65+3.15*Math.sin((q-.22)/.42*Math.PI/2):1.5-.85*(q-.64)/.36):pose.cast?-.9:.55)}
+let heroArtReady=false;
+function heroFacing(angle){return{view:Math.sin(angle)<-.18?"back":"front",flip:Math.cos(angle)<-.07}}
+/* The generated atlas contains a light studio matte. Remove only edge-connected
+   near-neutral pixels; retain white highlights and armor inside the silhouette.
+   This is done once when decoding the original game atlas, not each frame. */
+function decodeHeroMatte(data,w,h){
+ const n=w*h,marked=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
+ function isMatte(i){const a=i*4,r=data[a],g=data[a+1],b=data[a+2];return data[a+3]<15||(Math.min(r,g,b)>=222&&Math.max(r,g,b)-Math.min(r,g,b)<=25)}
+ function visit(i){if(i<0||i>=n||marked[i]||!isMatte(i))return;marked[i]=1;queue[tail++]=i}
+ for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+ while(head<tail){const i=queue[head++],x=i%w;if(x>0)visit(i-1);if(x<w-1)visit(i+1);visit(i-w);visit(i+w)}
+ let minX=w,minY=h,maxX=-1,maxY=-1;
+ for(let i=0;i<n;i++){const a=i*4,x=i%w,y=Math.floor(i/w);if(marked[i]){data[a+3]=0;continue}
+   // Remove the narrow bright fringe at silhouette boundaries, while leaving
+   // opaque painted metal/fur intact in the interior.
+   const edge=(x>0&&marked[i-1])||(x<w-1&&marked[i+1])||(i>=w&&marked[i-w])||(i<n-w&&marked[i+w]);
+   const light=Math.min(data[a],data[a+1],data[a+2]);
+   data[a+3]=edge&&light>164?Math.round(255*Math.max(.15,Math.min(1,(247-light)/83))):255;
+   if(data[a+3]>25){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}
+ }
+ return maxX>=minX?{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1}:null
+}
+function initHunterArt(){
+ if(typeof Image!=="function")return;
+ const image=new Image();image.onload=()=>{
+  try{
+   const sheet=document.createElement("canvas");const sc=sheet.getContext("2d",{willReadFrequently:true});if(!sc)return;
+   const nextFrames={};
+   for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+     const x=Math.round(col*image.naturalWidth/4),y=Math.round(row*image.naturalHeight/2),
+     w=Math.round((col+1)*image.naturalWidth/4)-x,h=Math.round((row+1)*image.naturalHeight/2)-y;
+     sheet.width=w;sheet.height=h;sc.clearRect(0,0,w,h);sc.drawImage(image,x,y,w,h,0,0,w,h);
+     const pixels=sc.getImageData(0,0,w,h),box=decodeHeroMatte(pixels.data,w,h);if(!box||box.h<h*.55)throw Error("Invalid hero sprite");sc.putImageData(pixels,0,0);
+     const frame=document.createElement("canvas");frame.width=box.w;frame.height=box.h;
+     frame.getContext("2d").drawImage(sheet,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
+     const id=HERO_ORDER[col];(nextFrames[id]??={})[row?"back":"front"]=frame;
+   }
+   Object.assign(heroFrames,nextFrames);heroArtReady=true;
+   $("game").dataset.heroArt="ready";
+  }catch{heroArtReady=false;$("game").dataset.heroArt="fallback"}
+ };image.onerror=()=>{$("game").dataset.heroArt="fallback"};
+ image.src="assets/vigias-arena.png";
+}
+function hunterPose(p,t){
+ const anim=p.anim,kind=anim?.kind||"idle",dir=anim&&kind!=="dash"?anim.angle:Math.atan2(p.lastDir?.y??0,p.lastDir?.x??1),
+ progress=anim?clamp(1-anim.left/anim.life,0,1):0,
+ motion=p.visualMotion,pace=motion?.pace??(p.moving?1:0),step=motion?.phase??(p.walk||0)*.82,walking=pace>.12||kind==="dash",
+ swing=kind==="slash"||kind==="heavy"||kind==="skill"&&p.charId==="edrik",
+ cast=kind==="rune"||kind==="skill"&&p.charId!=="edrik",
+ pulse=Math.sin(progress*Math.PI);
+ return{dir,kind,progress,pace,walking,step,swing,cast,pulse,recoil:motion?.recoil||0,bob:reduced?0:Math.abs(Math.sin(step))*3.2*pace+Math.sin(t*2.1)*.42*(1-pace),flip:heroFacing(dir).flip,view:heroFacing(dir).view}
+}
+function drawHunterArmament(c,p,pose,hand,scale=1){
+ const v=(CHARACTERS[p.charId]||CHARACTERS.edrik).visual,item=p.gearLook?.weapon,wp=item?.template||"blade",
+ edge=item&&RARITIES[item.rarity]?RARITIES[item.rarity].color:v.glow,
+ swing=heroSwingAngle(pose),
+ dx=Math.cos(swing),dy=Math.sin(swing),nx=-dy,ny=dx,
+ reach=(wp==="runeaxe"?25:wp==="fang"?31:wp==="sabre"?34:36)*scale;
+ c.save();c.translate(hand.x,hand.y);const hilt=5*scale,base={x:dx*hilt,y:dy*hilt},tip={x:dx*reach,y:dy*reach};
+ if(pose.swing&&visualDetail()&&pose.progress>.23&&pose.progress<.81){
+   c.save();for(let i=2;i>=1;i--){const a=swing-i*.22;c.globalAlpha*=.42;line(c,Math.cos(a)*hilt,Math.sin(a)*hilt,Math.cos(a)*reach,Math.sin(a)*reach,edge,1.6*scale)}c.restore()
+ }
+ // Dark outline and metallic spine preserve the silhouette against bright terrain.
+ line(c,-dx*3,-dy*3,base.x,base.y,"#201b16",5*scale);line(c,-dx*2,-dy*2,base.x,base.y,"#a48e69",2.6*scale);
+ if(wp==="runeaxe"){
+ line(c,base.x,base.y,tip.x,tip.y,"#342f24",4.5*scale);line(c,base.x,base.y,tip.x,tip.y,"#af9e7a",2.4*scale);
+ poly(c,[[tip.x+nx*9,tip.y+ny*9],[tip.x+dx*7+nx*10,tip.y+dy*7+ny*10],[tip.x+dx*12,tip.y+dy*12],[tip.x+dx*6-nx*8,tip.y+dy*6-ny*8],[tip.x-nx*7,tip.y-ny*7]],"#9cbbc3","#273635",1.5);line(c,tip.x+dx*6+nx*9,tip.y+dy*6+ny*9,tip.x+dx*11,tip.y+dy*11,edge,1.8)
+ }else{
+ const wid=wp==="fang"?4:2.75;const bend=wp==="sabre"?4:0;
+ poly(c,[[base.x+nx*wid,base.y+ny*wid],[tip.x+nx*(1+bend),tip.y+ny*(1+bend)],[tip.x+dx*4+nx*bend,tip.y+dy*4+ny*bend],[tip.x-nx+nx*bend,tip.y-ny+ny*bend],[base.x-nx*wid,base.y-ny*wid]],"#cad7d5","#26342e",1.1);
+ line(c,base.x+nx*.3,base.y+ny*.3,tip.x+nx*bend,tip.y+ny*bend,edge,1.45);
+ line(c,base.x-nx*5,base.y-ny*5,base.x+nx*5,base.y+ny*5,"#312a20",4);line(c,base.x-nx*4,base.y-ny*4,base.x+nx*4,base.y+ny*4,v.trim,2.2)
+ }
+ if(pose.swing){line(c,tip.x,tip.y,tip.x+dx*7,tip.y+dy*7,edge,2.1)}
+ c.restore()
+}
+function drawHunterAura(c,p,t,v,pose){
+ c.save();const y=p.y+10,rr=19+Math.sin(t*2.6)*.85;
+ const col=v.glow;c.strokeStyle=col+"7c";c.lineWidth=1;
+ c.beginPath();c.ellipse(p.x,y,rr,rr*.48,0,0,Math.PI*2);c.stroke();
+ // Short class-coloured facing mark on the ground plane.
+ const a=pose.dir;c.strokeStyle=col;c.lineWidth=2;
+ line(c,p.x+Math.cos(a)*rr*.83,y+Math.sin(a)*rr*.4,p.x+Math.cos(a)*rr*1.12,y+Math.sin(a)*rr*.58,col,1.8);
+ if(pose.cast){const n=p.charId==="orun"?6:p.charId==="maura"?4:3,rad=25+pose.pulse*14;const g=c.createRadialGradient(p.x,p.y-9,2,p.x,p.y-9,rad);g.addColorStop(0,col+"60");g.addColorStop(1,col+"00");circle(c,p.x,p.y-9,rad,g);for(let i=0;i<n;i++){const q=t*3+i*6.283/n;circle(c,p.x+Math.cos(q)*rad,p.y-7+Math.sin(q)*rad*.5,1.8+pose.pulse,col)}}
+ if(p.shield>0){const sr=32+Math.sin(t*8)*2;shine(c,p.x,p.y,sr+10,"#cce5f6",.19);c.strokeStyle="#cde4ffbe";c.lineWidth=2.2;c.beginPath();c.arc(p.x,p.y,sr,0,6.283);c.stroke();for(let i=0;i<6;i++){const a=t*.7+i*6.283/6;circle(c,p.x+Math.cos(a)*sr,p.y+Math.sin(a)*sr,2.5,"#dcefff")}}
+ c.restore()
+}
+function drawHunter(c,p,t,ghost=false){
+ const id=HERO_ORDER.includes(p.charId)?p.charId:"edrik",ch=CHARACTERS[id],v=ch.visual,pose=hunterPose(p,t),key=heroFrameKey(pose),action=heroActionFrames[id]?.[key],im=action||heroFrames[id]?.[pose.view];
+ if(!heroArtReady||!im){drawHunterFallback(c,p,t,ghost);return}
+ const size=HERO_HEIGHT[id]*(action&&key==="attack"?.91:1),width=size*im.width/im.height,centerX=-width/2,y=17-size,bob=ghost?0:pose.bob;
+ c.save();c.translate(p.x,p.y);
+ if(!ghost){
+   ell(c,3,14,Math.max(19,width*.52),10,"#07100cc7");
+   ell(c,1,15,Math.max(14,width*.36),6,"#000b");
+ }
+ if(p.inv>0&&Math.floor(t*19)%2===0)c.globalAlpha*=.68;
+ c.translate(0,-bob);
+ // Keep the feet grounded; lean during running, lunges and dodges. A slight
+ // split stride moves the bottom of the sprite without deforming the costume.
+ const lean=(pose.kind==="dash"?.20:pose.swing?pose.pulse*.13:pose.pace*.074)*Math.cos(pose.dir)-pose.recoil*.085*Math.cos(pose.dir);
+ c.translate(0,15);c.rotate(lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.07:0));c.translate(0,-15);
+ const handUV=action?HERO_ACTION_HAND[id][key]:HERO_HAND[id][pose.view],hx=centerX+width*handUV[0],hy=y+size*handUV[1];
+ const hand={x:pose.flip?-hx:hx,y:hy};
+ // Rear-facing weapons pass under the character; front-facing blades are above.
+ if(pose.view==="back")drawHunterArmament(c,p,pose,hand,.98);
+ c.save();if(pose.flip)c.scale(-1,1);
+ if(pose.walking&&!reduced){
+  const split=Math.floor(im.height*.78),sh=im.height-split,top=size*split/im.height,dh=size*sh/im.height,half=Math.floor(im.width/2),lw=width*half/im.width;
+  const stride=Math.sin(pose.step)*(action?1.8:2.3)*Math.max(.25,pose.pace);
+  // Render feet first, keep the original waist and cape crisp above them.
+  c.drawImage(im,0,split-2,half,sh+2,centerX,y+top-1+stride,lw,dh+1);
+  c.drawImage(im,half,split-2,im.width-half,sh+2,centerX+lw,y+top-1-stride,width-lw,dh+1);
+  c.drawImage(im,0,0,im.width,split+2,centerX,y,width,top+size*2/im.height)
+ }else c.drawImage(im,centerX,y,width,size);
+ c.restore();
+ if(pose.view==="front")drawHunterArmament(c,p,pose,hand,.98);
+ c.restore();if(!ghost)drawHunterAura(c,p,t,v,pose)
+}

@@ -1,0 +1,74 @@
+/* The Ermo's painted visual vocabulary. Local atlases, not external downloads. */
+.art-icon{
+ display:inline-grid;place-items:center;position:relative;isolation:isolate;
+ width:1.65em;height:1.65em;flex:none;vertical-align:middle;
+ line-height:1;color:#dbc59b;border:1px solid #8f80664d;border-radius:4px;
+ overflow:hidden;background:#171b19;box-shadow:0 1px 4px #0006;
+}
+.art-icon::after{content:"";position:absolute;inset:0;background-image:var(--atlas);background-size:var(--atlas-size);background-position:var(--atlas-pos);background-repeat:no-repeat;pointer-events:none;transform:scale(1.10)}
+.art-icon.empty-slot{filter:grayscale(.92);opacity:.46}
+.region-art{display:block;position:relative;width:100%;aspect-ratio:3/1;overflow:hidden;border:1px solid #8d896b70;border-radius:3px;isolation:isolate;background:#1c2722 var(--atlas) var(--atlas-pos)/var(--atlas-size) no-repeat;box-shadow:0 3px 10px #03090680;flex:none}
+.region-art::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -18px 25px #09100a55,inset 0 0 18px #05090530}
+.camp-screen .contract-card{gap:8px;padding:11px}
+.camp-screen .contract-card .region-art{margin-bottom:2px}
+.camp-screen .contract-card.selected-card .region-art{border-color:#d6b77a;box-shadow:0 1px 14px #dbbb7340}
+.camp-screen .world-board .region-art{margin:0 0 11px}
+.camp-screen .contract-card h3{font-size:clamp(19px,1.7vw,23px)}
+.camp-screen .contract-card .tag{display:inline-flex;align-items:center;gap:4px}
+.camp-screen .tabs button .art-icon,.group-nav button .art-icon{width:25px;height:25px;border-color:#c0a47c30}
+.camp-screen .tabs button.active .art-icon,.group-nav button.active .art-icon{border-color:#e1be7c88;box-shadow:0 0 9px #e7bf7440}
+.marks .art-icon{width:25px;height:25px;border-radius:50%}
+.camp-screen .gear-item{grid-template-columns:65px minmax(0,1fr) auto;gap:13px;align-items:center}
+.gear-icon{width:64px;height:64px;overflow:hidden;background:#141b16;border:1px solid var(--rarity);box-shadow:inset 0 0 12px color-mix(in srgb,var(--rarity) 22%,transparent),0 0 9px color-mix(in srgb,var(--rarity) 16%,transparent)}
+.gear-icon>.art-icon,.relic-emblem>.art-icon,.faction-crest>.art-icon,.prestige-insignia>.art-icon{width:100%;height:100%;border:0;border-radius:inherit;box-shadow:none}
+.camp-screen .gear-slots .slot{position:relative;min-height:87px;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:9px;align-content:center;text-align:left;border:1px solid color-mix(in srgb,var(--rarity) 50%,#272e25);background:linear-gradient(125deg,#111915,#222b21)}
+.slot .slot-portrait{grid-column:1;grid-row:1/4;width:52px;height:52px;border-color:var(--rarity)}
+.gear-slots .slot small,.gear-slots .slot strong,.gear-slots .slot>span:not(.art-icon){grid-column:2;min-width:0;overflow-wrap:anywhere}
+.gear-slots .slot strong{font-size:14px}
+.gear-slots .slot>span:not(.art-icon){color:var(--rarity)}
+.material .m-icon .art-icon{width:39px;height:39px}
+.material .m-name{font-size:13px}
+.recipe h3,.depth-card-head h4{display:flex;gap:8px;align-items:center}
+.recipe h3 .recipe-icon,.depth-card-head h4 .recipe-icon{width:44px;height:44px}
+.recipe .cost span,.forge-bag>span,.weak-row .weak-tag{display:inline-flex;gap:4px;align-items:center}
+.evolution-row b .evolution-art{width:36px;height:36px;margin-right:4px}
+.relic-card{grid-template-columns:76px minmax(0,1fr)}
+.relic-emblem{border-radius:6px;overflow:hidden;border-color:#d1aa68}
+.relic-card:not(.chosen) .relic-emblem .art-icon{filter:saturate(.86)}
+.faction-crest,.prestige-insignia{width:72px;height:72px;overflow:hidden;border-radius:5px}
+.familiar-panel .familiar-painted{width:68px;height:68px}
+.familiar-card{grid-template-columns:68px minmax(0,1fr)}
+.set-piece>span:first-child{width:38px;height:38px}
+.set-piece>span .art-icon{width:34px;height:34px}
+.build-icon{position:relative;overflow:hidden;padding:0;display:grid;place-items:center}
+.build-icon>.art-icon{width:100%;height:100%;border:0;box-shadow:none}
+.build-icon small{position:absolute;right:1px;bottom:1px;border-radius:2px;background:#070d09ed;color:#fff1c9;line-height:1.25;padding:1px 3px;z-index:2}
+.choice-build-item .art-icon{width:21px;height:21px}
+.choice-build-item{grid-template-columns:21px auto}
+.card-illustration{height:clamp(112px,18vh,176px);background:radial-gradient(ellipse at 50% 45%,var(--choice-dark),#121715 75%)}
+.card-illustration .choice-painted{width:auto;height:calc(100% - 12px);aspect-ratio:1;display:grid;position:absolute;top:6px;left:50%;transform:translateX(-50%);border-color:color-mix(in srgb,var(--choice-tone) 45%,#34382f);box-shadow:0 0 32px color-mix(in srgb,var(--choice-tone) 18%,transparent);border-radius:5px}
+.choice.evo .choice-painted{border-color:#e4bd78;box-shadow:0 0 20px #d7a35048}
+.choice-tag,.choice-key{z-index:3;background:#080e0bdf}
+.story-option-art .story-painted{width:56px;height:56px;border-color:#bb9d5d70}
+.ability-slot .ability-icon.art-icon{width:30px;height:30px;border-color:#a6ab836a;border-radius:4px}
+.ability-slot.cooling .art-icon{filter:saturate(.32) brightness(.6)}
+#game .touch-buttons button .art-icon{width:56%;height:auto;aspect-ratio:1;border-radius:6px;border-color:#a79a6a60;margin:0;box-shadow:0 1px 4px #0009}
+#game .touch-buttons button.cooling .art-icon{filter:grayscale(.75) brightness(.65)}
+#game .touch-buttons button.ready .art-icon{border-color:#c6ad7c92}
+.loot-pill .art-icon,#resultLoot .art-icon,#resultGear .art-icon{width:23px;height:23px}
+@media(max-width:1050px){.faction-crest{width:54px;height:54px}.camp-screen .gear-slots .slot{grid-template-columns:42px minmax(0,1fr);padding:7px;gap:4px}.slot .slot-portrait{width:42px;height:42px}.camp-screen .gear-slots .slot strong{font-size:12px}}
+@media(max-width:900px){.camp-screen .gear-item{grid-template-columns:54px minmax(0,1fr);gap:9px}.gear-icon{width:52px;height:52px}.camp-screen .gear-item>.tiny{grid-column:2}.camp-screen .gear-slots .slot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.slot .slot-portrait{width:46px;height:46px}.camp-screen .gear-slots .slot strong{font-size:12px}}
+@media(max-width:600px){
+ .camp-screen .tabs button .art-icon,.group-nav button .art-icon{width:18px;height:18px}
+ .camp-screen .tabs button{gap:4px}.group-nav button{font-size:15px}
+ .camp-screen .gear-item{grid-template-columns:52px minmax(0,1fr);gap:8px}.gear-icon{width:50px;height:50px}
+ .material .m-icon .art-icon{width:31px;height:31px}.recipe h3 .recipe-icon{width:36px;height:36px}
+ .relic-card{grid-template-columns:52px minmax(0,1fr)}.familiar-panel .familiar-painted{width:52px;height:52px}.familiar-card{grid-template-columns:52px minmax(0,1fr)}
+ .card-illustration .choice-painted{width:calc(100% - 10px);height:auto;top:50%;left:5px;transform:translateY(-50%)}
+ .card-illustration{min-height:132px}.story-option-art .story-painted{width:44px;height:44px}
+}
+@media(max-height:540px) and (min-width:601px){.card-illustration{height:66px;min-height:66px}.card-illustration .choice-painted{height:60px;top:3px}.story-option-art .story-painted{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.art-icon,.region-art{transition:none}}
+.faction-scene{margin-bottom:15px;max-height:160px;aspect-ratio:3/1}
+/* Keep eight hunter sections usable without horizontal scrolling at normal desktop width. */
+@media(min-width:1200px){.camp-screen .tabs[data-group="hunter"] button{padding-inline:9px;gap:6px;font-size:13px}.camp-screen .tabs[data-group="hunter"] button .art-icon{width:21px;height:21px}}
