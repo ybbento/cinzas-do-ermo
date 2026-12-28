@@ -141,12 +141,14 @@ Arte 2D procedural. No exterior, a navegação das criaturas usa desvio local, e
 - QA: testes v0.3–v0.7.3; desktop e dimensões móveis simuladas (390×844 / 844×390), as quatro imagens renderizadas na arena, escolha de evolução e confirmação de evento em duas etapas. Layouts com texto mais longo permitem rolagem vertical; sem testes em hardware móvel/gamepad físico.
 
 ## Publicação independente — GitHub Pages e Google
-O diretório `docs/` contém a versão completa para publicação estática; não depende de ChatGPT. O modo visitante funciona sem backend e salva no navegador. O login Google usa Firebase Authentication e Cloud Firestore; a configuração inicial vem desativada e requer ativação em um projeto Firebase sob controle do proprietário.
+O diretório `docs/` contém a versão completa para publicação estática; não depende de ChatGPT. O modo visitante funciona sem backend e salva no navegador. O login Google usa Firebase Authentication e Cloud Firestore; a configuração pública já está conectada ao projeto Firebase do proprietário (`cinzas-do-ermo`). A autenticação e o armazenamento dependem dos serviços ativados no console. O jogo não inicializa Google Analytics.
 
-1. No [Firebase Console](https://console.firebase.google.com/), cria um projeto no plano Spark, sem ativar cobrança, cadastra um app Web e copia o objeto público `firebaseConfig` para `docs/account-config.js` (substituindo `null`). Não use segredo OAuth nem conta de serviço no código.
+1. No [Firebase Console](https://console.firebase.google.com/), cria um projeto no plano Spark, sem ativar cobrança, cadastra um app Web e copia o objeto público `firebaseConfig` para `docs/account-config.js` (na primeira configuração ou mudança de projeto). Não use segredo OAuth nem conta de serviço no código.
 2. Em Authentication, habilita Google como provedor e define o e-mail de suporte. Em Settings / Authorized domains, adiciona `ybbento.github.io`. Verifica o público externo no consentimento Google se aplicável.
 3. Cria Cloud Firestore no modo produção, plano gratuito, e publica as regras de `firestore.rules` ANTES de liberar o login. As regras limitam cada documento à UID autenticada, tamanho e revisão. Não use regras de teste públicas.
 4. Publica o novo commit no repositório. Em Settings → Pages, seleciona `main` e `/docs` (Deploy from a branch).
 5. Testa com duas contas Google distintas: primeiro acesso e cadastro, sincronização, retorno em outro navegador, logout, conflito e regras de acesso.
 
 A conta sincroniza somente o perfil do jogo, sem copiar e-mail, senha ou tokens para a base de progresso. Visitantes e contas têm perfis distintos. Se o serviço não estiver disponível, o jogo continua como visitante. O perfil online só muda no menu principal; a sessão do Google não persiste ao recarregar. Conflitos não sobrescrevem sem confirmação. O progresso antigo da hospedagem privada pode ser exportado como JSON no Arquivo → Melhorias e importado na versão pública. As regras evitam acesso cruzado, mas não constituem anticheat. Sem ranking competitivo.
+
+Teste local de regressão da integração (SDK simulado, sem rede): `node test/account.cjs`. O login real e o isolamento das regras devem ser conferidos com duas contas distintas no navegador.

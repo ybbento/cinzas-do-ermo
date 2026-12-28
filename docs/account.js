@@ -142,7 +142,8 @@ sign.addEventListener("click",signClick);sync.addEventListener("click",resolveSy
 if(!config?.apiKey||!config?.authDomain||!config?.projectId||!config?.appId){
  sign.disabled=true;report("Modo visitante · o login Google aguarda ativação pelo administrador.");
 }else{
- setBusy(true);report("Conectando ao serviço de contas…");
+ // A slow or blocked SDK must never prevent playing as a visitor.
+ sign.disabled=true;sync.disabled=true;report("Conectando ao serviço de contas… · visitante disponível");
  try{
    const version="12.8.0", baseUrl="https://www.gstatic.com/firebasejs/"+version+"/";
    const [app,auth,db]=await Promise.all([import(baseUrl+"firebase-app.js"),import(baseUrl+"firebase-auth.js"),import(baseUrl+"firebase-firestore.js")]);
