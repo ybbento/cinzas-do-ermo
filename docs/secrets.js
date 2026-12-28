@@ -94,7 +94,7 @@ function fieldTick(r,dt){
 }
 function fieldHUD(r){
  const f=r.field,id=f?.tool,d=id&&FIELD_RECIPES[id],label=d?d.name:"Sem utensílio",left=f?.charges||0,cd=f?.cd||0,key=currentInput()==="gamepad"?"R3":currentInput()==="touch"?"TOQUE":"V";
- const b=$("dockField"),t=$("touchField");b.querySelector("kbd").textContent=key;b.querySelector(".field-name").textContent=label;b.querySelector(".field-count").textContent=cd>0?cd.toFixed(1)+"s":left+" usos";b.querySelector(".ability-icon").textContent=d?.icon||"◇";t.querySelector("span").textContent=d?.icon||"◇";t.querySelector("small").textContent="Kit · "+left;
+ const b=$("dockField"),t=$("touchField");b.querySelector("kbd").textContent=key;b.querySelector(".field-name").textContent=label;b.querySelector(".field-count").textContent=cd>0?cd.toFixed(1)+"s":left+" usos";b.querySelector(".ability-icon").textContent=d?.icon||"◇";t.querySelector("span").textContent=d?.icon||"◇";t.querySelector("small").textContent=cd>0?cd.toFixed(1)+"s":"Kit · "+left;t.classList.toggle("empty-kit",!left);
  for(const el of [b,t]){el.disabled=!left||cd>0;el.classList.toggle("ready",!!left&&cd<=0);el.classList.toggle("cooling",!left||cd>0)}
  $("frontierHud").textContent=r.frontier?.enabled?"Ameaça "+pressureLabel(r.frontier.pressure)+" · "+r.frontier.pressure+"/100"+(r.frontier.inside?" · Gruta":r.frontier.active?" · "+SITE_TYPES[r.frontier.active.site.type].name:"")+(r.frontier.active?" · "+(r.frontier.active.site.type==="seRival"?r.frontier.active.player+" × "+r.frontier.active.rival:r.frontier.active.guards.filter(e=>e.dead).length+"/"+r.frontier.active.guards.length)+" · "+Math.max(0,Math.ceil(r.frontier.active.until-r.t))+"s":""):"";
 }

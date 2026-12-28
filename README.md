@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.5: Os Segredos do Ermo
+# Cinzas do Ermo — v1.5.1: Os Segredos do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -8,8 +8,14 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - Ataque automático com a arma equipada; F/clique: golpe forte, contra-ataque ou execução quando disponível.
 - Mantenha C / botão direito do mouse / LT (L2) / botão Guarda no toque para aparar ou bloquear na direção encarada. Solte para recuperar fôlego.
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
-- G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
+- G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Correções v1.5.1 — interface móvel
+- HUD compacto automático em telas com até 600 px de largura ou paisagem com até 550 px de altura: vida, nível, abates, fôlego, combo, tempo, objetivo e alerta ativo; chefe com barras e fraqueza. Mapa e informações secundárias passam para um caderno pausado, com retomada imediata, incluindo clima, ameaças, rastros, poderes, resistências, preparação e ingredientes. Teclado e controle também podem abrir o caderno com M / View nessas dimensões. Em telas maiores, o HUD completo e mapa ao vivo continuam.
+- Controles de toque mais junto às bordas, barra de experiência fina, recargas legíveis, kit sem estoque e interação indisponível ocultos até necessários. Margens seguras para recortes de tela. Menus, conta, fichas de escolha, controles, resultados e eventos com rolagem; sem esconder as notas dos contratos.
+- Teste visual manual reproduzível: [prévia isolada de telas](https://ybbento.github.io/cinzas-do-ermo/qa/mobile.html), seleciona resolução, no jogo abre Controles → Sempre mostrar toque. O iframe de teste não acessa os perfis, não permite login nem guarda o progresso.
+- Nenhum ajuste nas regras do combate, perfil, Firebase ou recompensas.
 
 ## Novidades v1.5 — Os Segredos do Ermo
 - **Ameaça regional:** cinco biomas de superfície com pressão persistente de 0 a 100. Caçadas significativas (+4 a +20 conforme abates/vitória) elevam pressão da região visitada; demais perdem quatro pontos. Em alerta (30+), 9% das rolagens de hordas após 30 s podem ser espécies migrantes; instável (60+), 18%, cadência até 8% maior e evento Rastro de Migração. Conter o bando reduz a pressão em 20 no encerramento. Migrantes são espécies existentes oriundas de outros biomas; masmorras, treino e modos de endgame não alteram pressão.

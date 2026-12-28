@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/mobile.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -560,3 +560,17 @@ r('run.t+=1;var flank15=ecoDirective(run,amb15,makeGrid(),170,.05)');eq('flank15
 r('setVisualPreference("auto");for(let i=0;i<180;i++)trackFrameCost(45)');eq('adaptiveLight',true);eq('visualDetail()',false);r('for(let i=0;i<350;i++)trackFrameCost(14)');eq('adaptiveLight',false);eq('inView({x:100000,y:0},{x:0,y:0})',false);
 r('run.player.lastDir={x:1,y:0};for(const template of ["leather","plate","mantle","cloak"]){run.player.gearLook.armor={template,rarity:"rare"};draw()}run.field={tool:"snare",charges:1,cd:0,traps:[],used:0};fieldUse();draw();finish(false,true)');
 console.log("PASS v1.5: predação real sem recompensa ao jogador, fuga, emboscada, flanco, redução automática de detalhe, culling e renderização das quatro armaduras/armadilha.");
+
+// v1.5.1: compact map opens a paused ledger, copies current objectives and
+// does not modify persistent progress. Desktop still toggles a live minimap.
+r('selected="forest";profile=defaultProfile();start();let beforeMobile=JSON.stringify(profile);let mobileClock=run.t;globalThis.oldMedia=matchMedia;globalThis.matchMedia=()=>({matches:true})');
+eq("compactViewport()",true);
+r('toggleMap()');eq("mode","paused");eq('$("expeditionLedger").open',true);
+eq('run.t',r('mobileClock'));r("update(5)");eq("run.t",r("mobileClock"));
+assert(nodes.get("ledgerFacts").childNodes.length>=5);
+assert(nodes.get("ledgerMapLegend").textContent.includes("locais"));
+eq("JSON.stringify(profile)",r("beforeMobile"));r('$("resumeBtn").onclick()');eq("mode","playing");eq('$("expeditionLedger").open',false);
+r('globalThis.matchMedia=oldMedia;toggleMap()');eq("mode","playing");eq("run.expedition.mapOpen",true);
+r('toggleMap()');eq("run.expedition.mapOpen",false);
+r('profile.trackRare=true;start();updateHud()');assert(nodes.get("compactAlert").textContent.includes("RASTRO"));
+console.log("PASS v1.5.1: mapa compacto pausa/retoma sem progresso alterado; caderno atualizado; minimapa desktop preservado; alerta de rastreamento.");

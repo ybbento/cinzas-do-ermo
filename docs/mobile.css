@@ -1,0 +1,188 @@
+/* v1.5.1 — compact, safe-area-aware game HUD + scrollable journal.
+   Desktop keeps its full live HUD; compact view moves secondary information
+   into the paused expedition ledger, rather than shrinking text to fit. */
+.mobile-map-btn,#compactAlert{display:none}
+.expedition-ledger{margin:12px 0;text-align:left;background:#111c16;border:1px solid #bda77673;border-radius:4px;overflow-wrap:anywhere}
+.expedition-ledger summary{min-height:44px;padding:12px;color:#f0d8a8;font-weight:650;cursor:pointer;line-height:1.4}
+.expedition-ledger[open] summary{border-bottom:1px solid #bda77650}
+#pauseScreen:has(.expedition-ledger[open]) .small-modal{width:min(760px,100%)}
+.ledger-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;padding:12px}
+.ledger-content h3{font:400 19px/1.2 Georgia;color:#e9c995;margin:0 0 6px}
+.ledger-content p{font:13px/1.45 system-ui;color:#d6e0d2;margin:4px 0}
+.ledger-map canvas{width:100%;height:auto;display:block;border:1px solid #9caa7680;background:#101b19}
+.ledger-facts{display:grid;gap:8px;min-width:0}
+.ledger-facts section{border-bottom:1px solid #bda77630;padding:0 0 8px;min-width:0}
+@media(max-width:600px){.ledger-content{grid-template-columns:1fr}.ledger-map canvas{max-width:340px;margin:auto}}
+/* One scroll owner per tall dialog: no negative scroll origin from centered
+   flex children, no clipped action buttons or nested max-height panels. */
+#game .modal{justify-content:flex-start;justify-content:safe center;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden}
+#game .modal>.small-modal,#game .modal>.controls-modal,#game .modal>.choice-shell,#game .modal>.story-modal{flex-shrink:0}
+#game .modal>.small-modal{margin-block:auto}
+@media(max-width:600px),(orientation:landscape) and (max-height:550px){
+ #game{--safe-t:max(6px,env(safe-area-inset-top));--safe-b:max(6px,env(safe-area-inset-bottom));--safe-l:max(8px,env(safe-area-inset-left));--safe-r:max(8px,env(safe-area-inset-right))}
+ #game[data-mode="playing"] .topbar{height:auto;padding:0;top:var(--safe-t);left:auto;right:var(--safe-r);background:none}
+ #game[data-mode="playing"] .topbar .brand,#game[data-mode="playing"] .input-chip,#game[data-mode="playing"] #soundBtn{display:none}
+ #game[data-mode="playing"] .topactions{gap:6px}
+ #game[data-mode="playing"] .topbar .iconbtn{width:44px;height:44px;font-size:21px;background:#131e17e8;border-color:#c1ad775c}
+ #game[data-mode="playing"] .mobile-map-btn{display:flex;flex-direction:column;justify-content:center;align-items:center;width:54px;gap:1px;line-height:1}
+ #game[data-mode="playing"] .mobile-map-btn small{font:600 10px/1 system-ui;color:#efddb7}
+ #game:not([data-mode="playing"]):not([data-mode="menu"]):not([data-mode="title"]) .topbar{display:none}
+ #game:not([data-mode="playing"]) #hud{display:none!important}
+ #game[data-mode="playing"] .hud-top{top:calc(var(--safe-t) + 49px);left:var(--safe-l);right:var(--safe-r);gap:6px;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-items:start}
+ #game .hud-top .player-status,#game .hud-top .objective-stack{gap:4px}
+ #game .hud-top .vital{padding:6px;background:#101915e6;min-width:0;width:100%;box-shadow:none}
+ #game .hud-top .vital-top,#game .hud-top .vital-sub{font-size:11px;letter-spacing:0;gap:3px;flex-wrap:wrap}
+ #game .hud-top .vital-top b{font-size:12px;white-space:nowrap}
+ #game .hud-top .hp-track{height:7px;margin-top:4px}
+ #game .hud-top .vital-sub{margin-top:4px}
+ #game .hud-top .char-hud,#game .hud-top .buffs,#game .hud-top .build-strip,#game .hud-top #guardStyle{display:none}
+ #game .hud-top .combat-panel{padding:5px 6px;margin:0;box-shadow:none;background:#111b14d9}
+ #game .hud-top .combo-heading{font-size:10px;gap:5px;letter-spacing:0}
+ #game .hud-top .combo-heading b{font-size:10px;white-space:normal;overflow-wrap:anywhere}
+ #game .hud-top .guard-instrument{padding:0;border:none;margin:3px 0 0}
+ #game .hud-top .guard-heading{font-size:11px;margin:4px 0 0}
+ #game .hud-top .guard-track{height:4px;margin-top:3px}
+ #game .hud-top .combat-feedback{font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+ #game .hud-top .contract{width:100%;min-width:0;padding:5px 7px;background:#101915d9;box-shadow:none;text-align:left;overflow-wrap:anywhere}
+ #game .hud-top .contract strong{font:600 24px/1.15 system-ui;font-variant-numeric:tabular-nums;display:block;margin:0 0 3px;color:#f9dfac}
+ #game .hud-top .contract #objective{font-size:12px;line-height:1.25;color:#f5ecd7;display:block;margin:0}
+ #game .hud-top .contract small{display:none!important}
+ #game .hud-top .contract #compactAlert:not(:empty){display:block!important;font:600 11px/1.3 system-ui;color:#efcb90;margin-top:4px;max-width:100%;letter-spacing:0}
+ #game .hud-top .bossbar{width:100%;min-width:0;padding:5px 7px;box-shadow:none;overflow-wrap:anywhere}
+ #game .hud-top .bossbar>div:first-child{font-size:11px;line-height:1.2;gap:4px}
+ #game .hud-top .bossbar .track{height:6px;margin-top:3px}
+ #game .hud-top #bossWeak{font:11px/1.25 system-ui;display:block;margin-top:3px;white-space:normal}
+ #game .hud-top #bossPostureText{font-size:10px}
+ #game .hud-top #explorePanel{display:none!important}
+ #game[data-input="touch"] .bottomhud{bottom:var(--safe-b);left:var(--safe-l);right:var(--safe-r);transform:none;width:auto;max-width:none;padding:0 2px;background:transparent;border:0;box-shadow:none}
+ #game[data-input="touch"] .bottomhud .xp-row{font-size:10px;line-height:1.15;text-shadow:0 1px 4px #000}
+ #game[data-input="touch"] .bottomhud .xp-row b{font-size:11px}
+ #game[data-input="touch"] .bottomhud .xp-track{height:4px;margin-top:2px;background:#0d1713d8}
+ #game[data-input="touch"] .ability-dock,#game .bottomhud>small{display:none!important}
+ #game .joystick{width:clamp(85px,22vw,116px);height:clamp(85px,22vw,116px);bottom:calc(var(--safe-b) + 25px);left:var(--safe-l);box-shadow:0 2px 9px #0005;background:radial-gradient(circle,#17271d78,#11201695)}
+ #game .touch-buttons{--touch-key:clamp(44px,11.5vw,54px);right:var(--safe-r);bottom:calc(var(--safe-b) + 25px);display:grid;grid-template-columns:repeat(4,var(--touch-key));grid-template-rows:repeat(2,var(--touch-key));gap:5px;pointer-events:none}
+ #game .touch-buttons button,#game .touch-buttons button:nth-child(3),#game .touch-buttons button:nth-child(4){width:100%;height:100%;min-width:0;min-height:0;pointer-events:auto;border-radius:12px;font-size:20px;line-height:1;background:radial-gradient(circle at 45% 35%,#344331be,#161f18cc 80%);box-shadow:0 2px 6px #0006;gap:2px}
+ #game .touch-buttons button small{font-size:10px;line-height:1.15;white-space:nowrap}
+ #game .touch-buttons button [data-action-art],#game .touch-buttons button>span{max-width:24px;max-height:24px;line-height:1}
+ #game .touch-buttons button.cooling{background:#101912c7;opacity:.86}
+ #game .touch-buttons #touchHeavy{background:#5b4528d4}
+ #game .touch-buttons #touchInteract:not(.ready),#game .touch-buttons #touchField.empty-kit{visibility:hidden;pointer-events:none}
+ #game[data-input="touch"] #interactHint{left:var(--safe-l);right:auto;bottom:calc(var(--safe-b) + 150px);max-width:min(45vw,220px);transform:none;text-align:left}
+ #game[data-input="touch"] #interactHint button{line-height:1.25;font-size:12px;min-height:44px;max-width:100%;padding:6px 9px;white-space:normal;overflow-wrap:anywhere}
+ #game .loot-toast{display:none}
+ #game .toast{top:auto;bottom:calc(var(--safe-b) + 150px);left:50%;transform:translateX(-50%);width:max-content;max-width:70%;font:600 14px/1.3 system-ui;letter-spacing:0;padding:4px 8px;background:#121e16b0;border-radius:4px;text-shadow:0 1px 3px #000}
+ #game:not([data-input="touch"]) .bottomhud{bottom:var(--safe-b);max-width:600px;padding:5px 6px;width:calc(100% - 2 * var(--safe-l))}
+ #game:not([data-input="touch"]) .ability-dock{margin-top:4px;gap:3px}
+ #game:not([data-input="touch"]) .ability-slot{min-height:42px;padding:3px;gap:2px}
+ #game:not([data-input="touch"]) .ability-slot .ability-icon{font-size:17px;max-height:20px}
+ #game:not([data-input="touch"]) .ability-slot .ability-info>span{display:none}
+ #game:not([data-input="touch"]) .ability-slot .ability-info>b{font-size:10px;white-space:normal}
+ #game:not([data-input="touch"]) .interact-hint{bottom:calc(var(--safe-b) + 85px)}
+ #game .modal{padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);justify-content:flex-start;align-items:center;gap:8px;scroll-padding:8px}
+ #game .modal>.small-modal,#game .modal>.controls-modal,#game .modal>.choice-shell,#game .modal>.story-modal{margin:0 auto;max-height:none;max-width:100%;overflow:visible}
+ #game .modal>.small-modal{padding:16px;width:min(560px,100%)}
+ #game .small-modal h2{font-size:29px;margin:3px 0 8px}
+ #game #pauseScreen:has(.expedition-ledger[open]) #resumeBtn{position:sticky;top:0;z-index:3;box-shadow:0 3px 12px #0009}
+ #game .small-modal .primary{margin:12px auto 6px;min-height:44px}
+ #game .small-modal .secondary{min-height:44px}
+ #game .modal>.controls-modal{width:min(1000px,100%);padding:14px}
+ #game .controls-modal>header{position:sticky;top:0;background:#1a2921;z-index:2;margin-bottom:12px;padding:4px}
+ #game .controls-grid dd{font-size:14px}
+ #game .choice-shell{padding:0;gap:9px}
+ #game .choice-screen .choice{min-width:0;transform:none;overflow:hidden}
+ #game .choice-content{min-width:0;overflow-wrap:anywhere}
+ #game .choice-screen .choice .desc,#game .story-description{font-size:13px;line-height:1.4}
+ #game .choice-stat,#game .req-line,#game .choice-rank,#game .choice-path small{font-size:12px;line-height:1.3}
+ #game .choice-footer #choiceFooter{white-space:normal;text-align:left;font-size:12px}
+ #game .choice-confirm,#game .story-confirm{min-height:38px;display:grid;place-items:center;font-size:13px}
+ #game .story-screen .story-modal{padding:13px}
+ #game .story-screen .story-modal>#storyText{font-size:15px;line-height:1.45}
+ #game .story-footer{flex-wrap:wrap}
+ #game .story-footer button{min-height:44px}
+ #game .camp-screen.menu{padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);grid-template-rows:44px 44px minmax(0,1fr) auto 54px}
+ #game .camp-header{padding-right:46px}
+ #game .group-nav{justify-content:stretch;gap:2px}
+ #game .group-nav button{min-width:0;flex:1;font-size:16px;min-height:42px;padding:3px 5px;white-space:nowrap}
+ #game .group-nav button span{font-size:16px}
+ #game .camp-screen .tabs{flex:none;overflow-x:auto;overflow-y:hidden;padding:3px 0}
+ #game .camp-screen .tabs button{min-height:40px;font-size:13px;padding:5px 10px}
+ #game .camp-screen .journal-main{min-height:0;overflow:hidden;padding:4px 0}
+ #game .camp-screen .journal-body{overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding:6px;overflow-x:hidden;overflow-wrap:anywhere}
+ #game .camp-screen .journal-title{display:none}
+ #game .camp-screen .journal-toolbar input{font-size:16px;min-height:38px}
+ #game .camp-screen .journal-toolbar{flex-shrink:0;margin:4px 0}
+ #game .camp-screen .journal-toolbar label{display:none}
+ #game .camp-screen .journal-body[data-tab="contracts"]>.section-note{display:block}
+ #game .camp-screen .summary-row,#game .camp-screen .selected strong,#game .camp-screen #selectedChallenge,#game .camp-screen .summary-row b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+ #game .camp-screen .camp-loadout{min-height:0;max-height:none;overflow:auto}
+ #game .camp-screen .hunt-button{min-height:44px}
+ #game .camp-footer{padding-top:4px}
+ #game .camp-screen .contract-card{padding:10px}
+ #game .camp-screen .contract-card p{font-size:13px;line-height:1.45}
+ #game .camp-screen .contract-card .tag,#game .camp-screen .contract-card .difficulty{font-size:11px}
+ #game .scar-tracker{flex-wrap:wrap}
+ #game .scar-tracker button{max-width:100%}
+ #game .notification{max-width:calc(100% - 2 * var(--safe-l));overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #game[data-mode="playing"] .hud-top{top:var(--safe-t);right:calc(var(--safe-r) + 112px);grid-template-columns:clamp(130px,24vw,188px) minmax(0,1fr);gap:8px}
+ #game .hud-top .contract,#game .hud-top .bossbar{max-width:440px}
+ #game .joystick{width:clamp(84px,26vh,113px);height:clamp(84px,26vh,113px)}
+ #game .touch-buttons{--touch-key:clamp(44px,13vh,54px)}
+ #game[data-input="touch"] #interactHint{bottom:calc(var(--safe-b) + 142px);max-width:clamp(130px,25vw,205px)}
+ #game .toast{bottom:calc(var(--safe-b) + 26px);max-width:calc(100% - 365px)}
+ #game .camp-screen.menu{grid-template-columns:minmax(0,1fr) clamp(155px,25vw,216px);grid-template-rows:44px 44px minmax(0,1fr) 52px;column-gap:9px}
+ #game .camp-screen .journal{grid-column:1;grid-row:3}
+ #game .camp-screen .camp-loadout{grid-column:2;grid-row:3;display:block;padding:4px;border-left:1px solid #bba26c66;border-top:0}
+ #game .camp-screen .camp-portrait{display:none}
+ #game .camp-screen .expedition{padding:3px 5px;gap:4px}
+ #game .camp-screen .loadout-summary{display:flex;flex-direction:column;gap:3px}
+ #game .camp-screen .summary-row{display:block;min-height:36px;padding:5px}
+ #game .camp-screen .summary-row b{font-size:12px}
+ #game .camp-screen .selected strong{font-size:17px}
+ #game .camp-screen #selectedChallenge,#game .camp-screen .selected-weather{font-size:12px}
+ #game .camp-footer{grid-row:4}
+ #game .camp-footer-hints>span{display:none}
+ #game .camp-screen .journal-body[data-tab="contracts"]{grid-template-columns:1fr}
+ #game .title-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;justify-content:stretch;gap:12px;padding:calc(var(--safe-t) + 48px) var(--safe-r) var(--safe-b) var(--safe-l);overflow:auto}
+ #game .title-content{grid-column:2;grid-row:1;width:100%;max-width:480px;max-height:none;overflow:visible;margin:0;padding:0;align-self:start}
+ #game .title-name h1{font-size:clamp(34px,8vh,50px);line-height:.95;margin:5px 0 10px}
+ #game .title-option{min-height:44px;font-size:19px;padding:5px 9px;gap:8px}
+ #game .title-nav{gap:3px}
+ #game .title-prompt{margin-top:7px}
+ #game .title-record{position:static;grid-column:1;grid-row:1;justify-self:start;align-self:end;flex-wrap:wrap;gap:10px;max-width:100%;margin-bottom:5px}
+ #game .title-record b{font-size:18px}
+ #game .title-record small{font-size:12px}
+ #game .title-overlay{position:fixed}
+ #game .choice-header{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)}
+ #game .choice-heading h2{font-size:24px;line-height:1.05}
+ #game .choice-stats{flex-wrap:wrap}
+ #game .choice-stats>span{padding:2px 3px}
+ #game .choice-content{padding:8px;gap:5px}
+ #game .card-illustration{height:46px;min-height:46px}
+ #game .card-illustration canvas{height:62px;transform:translateY(-8px)}
+}
+@media(orientation:landscape) and (max-height:550px) and (max-width:600px){
+ #game .choice-screen .choice-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game .choice-screen .choice{display:flex;flex-direction:column}
+ #game .card-illustration{height:46px;width:100%;display:block;border-right:0}
+ #game .choice-screen .choice-name{font-size:19px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #game .title-screen{align-items:flex-start;justify-content:flex-start;padding:calc(var(--safe-t) + 54px) var(--safe-r) var(--safe-b) var(--safe-l);flex-direction:column;gap:15px}
+ #game .title-content{width:100%;max-height:none;overflow:visible;margin:0}
+ #game .title-record{position:static;align-self:stretch;flex-wrap:wrap;margin-top:8px}
+ #game .camp-screen .camp-loadout{max-height:100px}
+ #game .camp-screen .summary-row b{font-size:11px}
+ #game .camp-screen .summary-row{min-height:32px}
+ #game .camp-screen .selected strong{font-size:16px}
+ #game .camp-screen .group-nav button{font-size:15px;gap:3px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #game .camp-screen .group-nav button span{display:none}
+ #game .choice-header{grid-template-columns:1fr}
+ #game .choice-character,#game .choice-stats{grid-row:auto}
+ #game .choice-stats{justify-content:flex-start;flex-wrap:wrap}
+ #game .touch-buttons{--touch-key:44px;gap:4px}
+ #game .joystick{width:85px;height:85px}
+}
