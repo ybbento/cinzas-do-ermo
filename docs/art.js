@@ -9,6 +9,7 @@ const ART_ATLASES={
  biome:{file:"biomes.webp",cols:2,rows:4,ids:["forest","ruins","mire","frost","ash","crypt","forge","chronicle"]}
 };
 const ART_KEYS={
+ gear:{spear:["power","reach"],greatsword:["power","blade"],mace:["gear","hammer"]},
  recipe:{fire:["reagent","fire"],salt:["reagent","saltOil"],venom:["reagent","venom"],potion:["reagent","potion"],tonic:["reagent","tonic"]},
  relic:{hearth:["reagent","hearth"],hourglass:["reagent","hourglass"],star:["reagent","star"],antler:["reagent","antler"],prism:["reagent","prism"],brand:["settlement","brand"]},
  skill:{edrik:["power","reach"],maura:["power","cauldron"],lys:["power","silverstorm"],orun:["power","saltcrown"]},
@@ -46,7 +47,7 @@ function initArtUI(){
  for(const b of document.querySelectorAll(".tabs [data-tab]"))applyArtIcon(b.querySelector("span"),"tab",b.dataset.tab);
  applyArtIcon(document.querySelectorAll(".marks > span")[0],"gear","mark");
  for(const [sel,group,id] of [['[data-jump="characters"] .summary-icon',"gear","shield"],['[data-jump="gear"] .summary-icon',"gear","satchel"]])applyArtIcon(document.querySelectorAll(sel)[0],group,id);
- for(const [id,group,key] of [["dockHeavy","power","heavy"],["dockRune","power","rune"],["dockDash","power","swift"],["dockPotion","recipe","potion"],["touchHeavy","power","heavy"],["touchRune","power","rune"],["touchDash","power","swift"],["touchPotion","recipe","potion"],["touchInteract","settlement","map"]])applyArtIcon(document.getElementById(id)?.querySelector("[data-action-art]"),group,key);
+ for(const [id,group,key] of [["dockGuard","gear","shield"],["touchGuard","gear","shield"],["dockHeavy","power","heavy"],["dockRune","power","rune"],["dockDash","power","swift"],["dockPotion","recipe","potion"],["touchHeavy","power","heavy"],["touchRune","power","rune"],["touchDash","power","swift"],["touchPotion","recipe","potion"],["touchInteract","settlement","map"]])applyArtIcon(document.getElementById(id)?.querySelector("[data-action-art]"),group,key);
 }
 function updateSkillArt(charId){
  for(const id of ["dockSkill","touchSkill"])applyArtIcon(document.getElementById(id)?.querySelector("[data-action-art]"),"skill",charId);

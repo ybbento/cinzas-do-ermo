@@ -1,14 +1,24 @@
-# Cinzas do Ermo — v1.2: A Arte da Peleia
+# Cinzas do Ermo — v1.3: A Forja dos Vigias
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
 ## Como jogar
 Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/` localmente.
 - WASD/setas ou joystick por toque: mover.
-- Ataque automático com espada; F/clique: golpe forte.
+- Ataque automático com a arma equipada; F/clique: golpe forte, contra-ataque ou execução quando disponível.
+- Mantenha C / botão direito do mouse / LT (L2) / botão Guarda no toque para aparar ou bloquear na direção encarada. Solte para recuperar fôlego.
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
 - P/Escape: pausa.
+
+## Novidades v1.3 — A Forja dos Vigias
+- Quatro estilos de luta: Edrik (duelista, +20% pressão no contra-ataque), Maura (corte alquímico, ruptura com dano adicional de veneno), Lys (dança da geada, intervalo de ataque 15% menor em movimento e +12 alcance, ruptura de 128%), Orun (muralha rúnica, +25% pressão, defesa fortalecida). Cada estilo possui janela de aparo, redução de dano e consumo de fôlego próprios.
+- Sete categorias/modelos de arma: espada, sabre, presa, machado, lança (estocada estreita, alcance +24), espadão (arco amplo, lento e pesado), maça (alta pressão, alcance -12). As três novas armas podem ser forjadas comuns usando marcas e materiais, ou obtidas em loot com raridades, selos, afixos e efeitos lendários específicos. Armamentos procedurais e efeitos de estocada/execução; ícones de equipamento reaproveitam o atlas existente.
+- Guarda frontal ativa: janela de aparo de 0,16–0,23 s conforme vigia, recompensa um impacto válido com contra-ataque de 1,4 s. Depois da janela, bloqueia 55–80% do dano frontal se houver fôlego suficiente. Ataques pelas costas e guarda rompida não são mitigados. Defender reduz a velocidade e suspende ataques automáticos; soltar permite recuperar fôlego após breve intervalo. Esquiva e demais ações liberam a guarda. Suporte a teclado, mouse, gamepad padrão e toque.
+- Execução: com golpe forte disponível, contra-ataque inativo e inimigo comum próximo com postura quebrada e vida ≤28%, F/clique ou ação equivalente o finaliza. Não ignora fases nem limites de vida de chefes. HUD indica oportunidade.
+- Pátio dos Vigias no menu Vilarejo: treino livre em arena separada, alvo de madeira ou duelo com sentinela, arma equipada ou sete empréstimos comuns. Interação reinicia o alvo, cair recupera o personagem, sair pela pausa volta ao vilarejo. Sem custos, recompensas, gasto de estoque, maestria ou gravação do progresso.
+- Maestria persistente individual (4 vigias × 7 armas): cinco patentes nos limiares 0/12/35/75/125 pontos. Acertos básicos, fortes, contra-ataques e execuções concedem 1/2/3/3 pontos respectivamente, máximo 30 por caçada, +8 em caso de vitória com uso da arma. Cada nível acima do inicial dá +2% de dano e +4% de pressão aos golpes da arma. A forja e a árvore de talentos exibem a evolução. Campo opcional normalizado no mesmo perfil v7, mantendo saves, Firebase e demais sistemas.
+- Testes de lógica e renderização simulada, migração e ponte de conta. Balanceamento, jogabilidade em aparelhos físicos e login real precisam de playtest.
 
 ## Novidades v1.2 — A Arte da Peleia
 - Três ataques automáticos encadeados (corte, reverso e ruptura): multiplicadores 1,00 / 1,10 / 1,45, arco e pressão crescentes. Apenas golpes efetivamente conectados contam, a sequência reinicia ao sofrer dano ou após 2,1 s sem acerto. Espada, sabre, ferro serrilhado e machado têm trajetórias/tempos de animação e pressão diferentes; as recargas e atributos de equipamento existentes são preservados.

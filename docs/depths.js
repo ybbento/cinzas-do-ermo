@@ -68,7 +68,7 @@ function enchantGear(id){
  const c=enchantCost(i);profile.marks-=c.marks;profile.bag[c.mat]-=c.count;i.enchant={id:c.id,level:c.n};saveProfile();renderMenu();notify(ENCHANTS[c.id].name+" · nível "+c.n);sfx("upgrade");return true
 }
 let forgeView="reinforce";
-function forgeHTML(){return '<div class="forge-switch"><button class="tiny '+(forgeView==="reinforce"?"on":"alt")+'" data-forgeview="reinforce">Reforçar armas</button><button class="tiny '+(forgeView==="enchant"?"on":"alt")+'" data-forgeview="enchant">Encantar equipamentos</button></div>'+(forgeView==="enchant"?enchantHTML():forgeWeaponHTML())}
+function forgeHTML(){return '<div class="forge-switch"><button class="tiny '+(forgeView==="reinforce"?"on":"alt")+'" data-forgeview="reinforce">Reforçar armas</button><button class="tiny '+(forgeView==="enchant"?"on":"alt")+'" data-forgeview="enchant">Encantar equipamentos</button></div>'+(forgeView==="enchant"?enchantHTML():weaponCraftHTML()+weaponMasteryHTML()+forgeWeaponHTML())}
 function switchForgeView(view){if(!["reinforce","enchant"].includes(view))return;forgeView=view;$("journalBody").scrollTop=0;renderMenu()}
 function enchantHTML(){
  let h='<section class="depth-panel"><h3>Encantamentos</h3><p class="section-note">Aplica até três níveis de um selo conforme o tipo do equipamento. O reforço e os afixos permanecem.</p>';

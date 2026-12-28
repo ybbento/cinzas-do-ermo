@@ -1,0 +1,34 @@
+/* v1.3 – integrated guard, weapon styles and village practice. */
+.guard-instrument{margin-top:6px;border-top:1px solid #99835735;padding-top:5px}
+#guardStyle{font-size:10px;color:#b6cab8;display:block;line-height:1.2}
+.guard-heading{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.7px;color:#c1cfb7;margin-top:5px}
+.guard-track{height:4px;background:#0a1210;border:1px solid #738b725c;margin-top:2px}
+.guard-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#689b81,#d1dca3)}
+#game[data-input="keyboard"] .ability-dock,#game[data-input="gamepad"] .ability-dock{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ability-slot.guard-slot .ability-info b{color:#c4dbc6}
+.ability-slot.guarding,#game .touch-buttons button.guarding{border-color:#e8cf8e!important;box-shadow:0 0 12px #ebcf7c80;background:#3d4832}
+.ability-slot.guard-low,#game .touch-buttons button.guard-low{border-color:#b57162!important}
+.ability-slot.execute-ready,#game .touch-buttons button.execute-ready{border-color:#ffd48a!important;outline:2px solid #e8b664;background:#574124}
+.ability-slot.execute-ready .ability-info b{color:#ffd68e}
+.fight-style{border-left:2px solid #9e9668;padding-left:8px;color:#d2dcbf!important}
+.forge13{background:linear-gradient(130deg,#1b271e,#121b16);border:1px solid #8d7a4f76;padding:12px;margin:12px 0;border-radius:3px}
+.forge13 h3{font:400 23px Georgia,serif;color:#ead3a7;margin:0 0 6px}
+.forge13 p{font-size:12px;color:#bac8b7;margin:5px 0 10px;line-height:1.4}
+.forge13-list,.weapon-mastery{display:grid;gap:6px}
+.forge13-list article,.weapon-mastery article{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;padding:7px;background:#101a15;border:1px solid #99855930}
+.forge13-list .art-icon,.weapon-mastery .art-icon{height:34px;width:34px}
+.forge13-list b,.weapon-mastery b{display:block;color:#e9d0a8;font:600 14px system-ui}
+.forge13-list small,.weapon-mastery small{display:block;color:#b9c5b2;font-size:11px;margin-top:3px}
+.weapon-mastery{grid-template-columns:repeat(2,minmax(0,1fr))}
+.weapon-mastery article{grid-template-columns:30px minmax(0,1fr)}
+.weapon-mastery .art-icon{width:28px;height:28px}.weapon-xp{height:4px;background:#28352a;margin-top:4px}.weapon-xp i{display:block;height:100%;background:#cbac74}
+.practice-drills,.practice-weapons{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.practice-start{margin:6px 0;min-height:42px;width:100%;font-size:13px}
+.training-card>small{display:block;color:#b2bead;font-size:11px}
+#game .touch-buttons{grid-template-columns:repeat(4,clamp(43px,11vw,60px));grid-template-rows:repeat(2,clamp(43px,11vw,60px))}
+#game .touch-buttons #touchDash{grid-column:2;grid-row:2}
+#game .touch-buttons #touchGuard{grid-column:3;grid-row:2}
+#game .touch-buttons #touchInteract{grid-column:4;grid-row:2}
+@media(max-width:600px),(max-height:550px){.guard-instrument{margin-top:4px;padding-top:3px}.guard-heading{margin-top:3px;font-size:8px}#guardStyle{font-size:9px}.forge13{padding:9px}.forge13 h3{font-size:20px}.weapon-mastery{grid-template-columns:1fr}}
+@media(max-height:550px) and (min-width:601px){#game .touch-buttons{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px)}}
+@media(max-width:380px){#game .touch-buttons{grid-template-columns:repeat(4,40px);grid-template-rows:repeat(2,40px);gap:5px}}

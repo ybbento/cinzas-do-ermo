@@ -10,12 +10,15 @@ const COMBAT_WEAPONS={
  blade:{style:"Espada",pressure:1,arc:1,speed:1,wind:1},
  sabre:{style:"Sabre",pressure:.86,arc:1.04,speed:.9,wind:-1},
  fang:{style:"Presa",pressure:.85,arc:.89,speed:.88,wind:1},
- runeaxe:{style:"Machado",pressure:1.32,arc:1.13,speed:1.13,wind:1}
+ runeaxe:{style:"Machado",pressure:1.32,arc:1.13,speed:1.13,wind:1},
+ spear:{style:"Lança",pressure:.9,arc:.48,speed:.88,wind:1,tempo:.94,reach:24,thrust:true},
+ greatsword:{style:"Espadão",pressure:1.28,arc:1.18,speed:1.25,wind:-1,tempo:1.23,reach:6},
+ mace:{style:"Maça",pressure:1.55,arc:.85,speed:1.13,wind:1,tempo:1.13,reach:-12}
 };
 function combatWeapon(p){return COMBAT_WEAPONS[p.gearLook?.weapon?.template]||COMBAT_WEAPONS.blade}
 function initCombat(r){
  r.player.combat={chain:0,chainLeft:0,dodgeLeft:0,dodgeUsed:false,dodgeOrigin:null,dashDir:null,counterLeft:0,feedback:"",feedbackLeft:0};
- r.combatStats={combos:0,breaks:0,perfects:0,counters:0};
+ r.combatStats={combos:0,breaks:0,perfects:0,counters:0};initForgeCombat(r);
 }
 function combatTick(p,dt){
  const c=p.combat;if(!c)return;
@@ -97,11 +100,14 @@ function combatCounterReady(p){return (p.combat?.counterLeft||0)>0}
 function combatConsumeCounter(p){if(!combatCounterReady(p))return false;p.combat.counterLeft=0;return true}
 function combatCounterHit(){run.combatStats.counters++;combatFeedback("CONTRA-ATAQUE!",1.15);sfx("counter")}
 function drawCombatFX(c,e){
- if(!["comboBlade","counterBlade","postureBreak","perfectDodge","impactSpark"].includes(e.kind))return false;
+ if(!["comboBlade","counterBlade","postureBreak","perfectDodge","impactSpark","guardFlash","executionBlade","thrust"].includes(e.kind))return false;
  const f=clamp(e.t/e.life,0,1),al=1-f,r=e.r||25;
  c.save();c.translate(e.x,e.y);
  const col=e.kind==="perfectDodge"?"#b4f8ef":e.kind==="counterBlade"?"#a2eee7":e.kind==="postureBreak"?"#f1c77e":e.color||"#e9d4ab";
- if(e.kind==="comboBlade"||e.kind==="counterBlade"){
+ if(e.kind==="thrust"){const a=e.angle||0,dx=Math.cos(a),dy=Math.sin(a),spread=4+f*8;c.globalAlpha=al;line(c,dx*r*.20,dy*r*.20,dx*r*(.72+.28*f),dy*r*(.72+.28*f),col,5);c.globalAlpha=al*.65;line(c,dx*r*.35-dy*spread,dy*r*.35+dx*spread,dx*r,dy*r,col,1.7);line(c,dx*r*.35+dy*spread,dy*r*.35-dx*spread,dx*r,dy*r,col,1.7)}
+ else if(e.kind==="executionBlade"){const a=e.angle||0;c.globalAlpha=al;line(c,-Math.cos(a)*r,-Math.sin(a)*r,Math.cos(a)*r,Math.sin(a)*r,"#ffde98",6);line(c,-Math.cos(a+.7)*r*.7,-Math.sin(a+.7)*r*.7,Math.cos(a+.7)*r*.7,Math.sin(a+.7)*r*.7,"#f2b86b",3)}
+ else if(e.kind==="guardFlash"){c.globalAlpha=al;c.strokeStyle=e.color||col;c.lineWidth=4;c.beginPath();c.arc(0,0,r*(.75+f*.45),e.angle-1.55,e.angle+1.55);c.stroke()}
+ else if(e.kind==="comboBlade"||e.kind==="counterBlade"){
   const direction=e.direction||1,a=e.angle||0,arc=e.arc||1.7,front=a+direction*(f-.5)*arc*1.55;
   const rad=r*(.78+.22*f),start=front-direction*arc*.83,end=front+direction*.23;
   c.globalAlpha=al*.84;c.strokeStyle=col;c.lineWidth=e.step===2||e.kind==="counterBlade"?8:4;c.beginPath();c.arc(0,0,rad,start,end,direction<0);c.stroke();
@@ -135,4 +141,4 @@ function combatHUD(r,boss){
  $("bossPosture").classList.toggle("hidden",!boss);
  if(boss){$("bossPostureText").textContent=boss.broken>0?"VULNERÁVEL · "+boss.broken.toFixed(1)+"s":boss.postureImmune>0?"RECUPERANDO POSTURA":"POSTURA";$("bossPostureFill").style.width=100*clamp(boss.broken>0?boss.broken/COMBAT_RULES.breakBoss:boss.posture/boss.postureMax,0,1)+"%";$("bossPosture").classList.toggle("broken",boss.broken>0)}
 }
-function combatResult(r){const s=r.combatStats;$("resultCombat").textContent="Combos: "+s.combos+" · Posturas: "+s.breaks+" · Esquivas perfeitas: "+s.perfects+" · Contra-ataques: "+s.counters}
+function combatResult(r){const s=r.combatStats;$("resultCombat").textContent="Combos: "+s.combos+" · Posturas: "+s.breaks+" · Esquivas perfeitas: "+s.perfects+" · Contra-ataques: "+s.counters+" · Bloqueios: "+s.blocks+" · Aparos: "+s.parries+" · Execuções: "+s.executions}

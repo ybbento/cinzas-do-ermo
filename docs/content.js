@@ -1,5 +1,5 @@
 "use strict";
-const VERSION="1.2";
+const VERSION="1.3";
 const DAMAGE_TYPES={steel:{name:"Aço",color:"#ddd0b6",icon:"⚔"},fire:{name:"Fogo",color:"#ef9b54",icon:"♨"},salt:{name:"Sal ritual",color:"#c8d8ed",icon:"✧"},arcane:{name:"Rúnico",color:"#c4aeff",icon:"✦"},venom:{name:"Venenoso",color:"#91cf8f",icon:"♧"}};
 const MATERIALS={
  resin:{name:"Resina de brasa",icon:"♨",color:"#e7a16a"},salt:{name:"Sal pálido",icon:"✧",color:"#b4cde6"},tooth:{name:"Presa serrilhada",icon:"◈",color:"#c3be9f"},herb:{name:"Erva rubra",icon:"❧",color:"#cb7777"},essence:{name:"Essência opaca",icon:"✦",color:"#b0a4d8"},fungus:{name:"Fungo ácido",icon:"♧",color:"#98c99e"}
@@ -54,7 +54,10 @@ const GEAR={
  ashcharm:{name:"Selo de Carvão",slot:"charm",icon:"✧",desc:"Um pequeno selo guardado por caçadores.",stats:{runePower:5,magnet:8}},
  moon:{name:"Amuleto da Lua Pálida",slot:"charm",icon:"☾",desc:"Favorece a recuperação e a coleta.",stats:{heal:.16,magnet:13}},
  dusk:{name:"Gema do Crepúsculo",slot:"charm",icon:"◈",desc:"Ajuda a encontrar o ponto fraco da criatura.",stats:{crit:.035,range:5}},
- bellcharm:{name:"Fragmento do Sino",slot:"charm",icon:"✦",desc:"Acelera o retorno da técnica exclusiva.",stats:{abilityCut:.06,defense:.015}}
+ bellcharm:{name:"Fragmento do Sino",slot:"charm",icon:"✦",desc:"Acelera o retorno da técnica exclusiva.",stats:{abilityCut:.06,defense:.015}},
+ spear:{name:"Lança do Batedor",slot:"weapon",icon:"↟",desc:"Estocadas estreitas e longas; perfila as criaturas.",stats:{range:16,damage:2}},
+ greatsword:{name:"Espadão do Freixo",slot:"weapon",icon:"⚔",desc:"Cortes amplos e lentos, com grande força.",stats:{damage:5,range:10}},
+ mace:{name:"Maça da Vigília",slot:"weapon",icon:"✣",desc:"Curto alcance e grande pressão contra a postura.",stats:{damage:3,defense:.012}}
 };
 const STAT_DEFS={damage:{name:"Dano",percent:false},maxhp:{name:"Vitalidade",percent:false},speed:{name:"Velocidade",percent:false},range:{name:"Alcance",percent:false},runePower:{name:"Dano rúnico",percent:false},magnet:{name:"Coleta",percent:false},heal:{name:"Regen/s",percent:false},crit:{name:"Crítico",percent:true},defense:{name:"Defesa",percent:true},intervalCut:{name:"Recarga da espada",percent:true,minus:true},abilityCut:{name:"Recarga da habilidade",percent:true,minus:true}};
 const EVOLUTIONS=[

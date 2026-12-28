@@ -27,7 +27,7 @@ function initHeroActionArt(){readAtlas("assets/vigias-movimento.png",4,3,256,fra
  $("game").dataset.heroAction=String(count)
 })}
 function heroFrameKey(pose,reduceMotion=reduced){if(pose.view==="side")return !reduceMotion&&pose.pace>.25&&!pose.swing&&!pose.cast?(Math.sin(pose.step||0)>=0?"sideA":"sideB"):"sideIdle";if((pose.swing||pose.cast)&&pose.view==="front"&&pose.progress>.12&&pose.progress<.88)return "attack";if(pose.pace>.32&&!reduceMotion)return pose.view==="back"?"runBack":"runFront";return pose.view}
-function heroSwingAngle(pose){const q=pose.progress,dir=pose.direction||1,arc=pose.arc||1.65;return pose.dir+(pose.swing?dir*(q<.18?-arc*.7-arc*.3*q/.18:q<.67?-arc+2*arc*Math.sin((q-.18)/.49*Math.PI/2):arc-arc*.56*(q-.67)/.33):pose.cast?-.9:.55)}
+function heroSwingAngle(pose){const q=pose.progress,dir=pose.direction||1,arc=pose.arc||1.65;if(pose.thrust&&pose.swing)return pose.dir+Math.sin(q*Math.PI)*.08;if(pose.guard)return pose.dir-.65;return pose.dir+(pose.swing?dir*(q<.18?-arc*.7-arc*.3*q/.18:q<.67?-arc+2*arc*Math.sin((q-.18)/.49*Math.PI/2):arc-arc*.56*(q-.67)/.33):pose.cast?-.9:.55)}
 let heroArtReady=false;
 function heroFacing(angle){const y=Math.sin(angle);return{view:Math.abs(y)<.52?"side":y<0?"back":"front",flip:Math.cos(angle)<-.07}}
 /* The generated atlas contains a light studio matte. Remove only edge-connected
@@ -72,31 +72,37 @@ function initHunterArt(){
  image.src="assets/vigias-arena.png";
 }
 function hunterPose(p,t){
- const anim=p.anim,kind=anim?.kind||"idle",dir=anim&&kind!=="dash"?anim.angle:Math.atan2(p.lastDir?.y??0,p.lastDir?.x??1),
+ const anim=p.anim,kind=anim?.kind||"idle",dir=anim&&kind!=="dash"&&!p.combat?.guard?anim.angle:Math.atan2(p.lastDir?.y??0,p.lastDir?.x??1),
  progress=anim?clamp(1-anim.left/anim.life,0,1):0,
  motion=p.visualMotion,pace=motion?.pace??(p.moving?1:0),step=motion?.phase??(p.walk||0)*.82,walking=pace>.12||kind==="dash",
- swing=kind==="slash"||kind==="heavy"||kind==="counter"||kind==="skill"&&p.charId==="edrik",
+ swing=kind==="slash"||kind==="heavy"||kind==="counter"||kind==="execution"||kind==="skill"&&p.charId==="edrik",
  cast=kind==="rune"||kind==="skill"&&p.charId!=="edrik",
  pulse=Math.sin(progress*Math.PI);
- return{dir,kind,progress,pace,walking,step,swing,cast,pulse,direction:anim?.direction||1,arc:anim?.arc||1.65,combo:anim?.combo??0,recoil:motion?.recoil||0,bob:reduced?0:Math.abs(Math.sin(step))*3.2*pace+Math.sin(t*2.1)*.42*(1-pace),flip:heroFacing(dir).flip,view:heroFacing(dir).view}
+ return{dir,kind,progress,pace,walking,step,swing,cast,pulse,direction:anim?.direction||1,arc:anim?.arc||1.65,combo:anim?.combo??0,thrust:!!anim?.thrust,guard:!!p.combat?.guard,recoil:motion?.recoil||0,bob:reduced?0:Math.abs(Math.sin(step))*3.2*pace+Math.sin(t*2.1)*.42*(1-pace),flip:heroFacing(dir).flip,view:heroFacing(dir).view}
 }
 function drawHunterArmament(c,p,pose,hand,scale=1){
  const v=(CHARACTERS[p.charId]||CHARACTERS.edrik).visual,item=p.gearLook?.weapon,wp=item?.template||"blade",
  edge=item&&RARITIES[item.rarity]?RARITIES[item.rarity].color:v.glow,
  swing=heroSwingAngle(pose),
  dx=Math.cos(swing),dy=Math.sin(swing),nx=-dy,ny=dx,
- reach=(wp==="runeaxe"?25:wp==="fang"?31:wp==="sabre"?34:36)*scale;
- c.save();c.translate(hand.x,hand.y);const hilt=5*scale,base={x:dx*hilt,y:dy*hilt},tip={x:dx*reach,y:dy*reach};
+ reach=(wp==="spear"?53:wp==="greatsword"?49:wp==="mace"?30:wp==="runeaxe"?25:wp==="fang"?31:wp==="sabre"?34:36)*scale;
+ c.save();c.translate(hand.x,hand.y);if(pose.thrust&&pose.swing&&!reduced)c.translate(dx*pose.pulse*13,dy*pose.pulse*13);const hilt=5*scale,base={x:dx*hilt,y:dy*hilt},tip={x:dx*reach,y:dy*reach};
  if(pose.swing&&visualDetail()&&pose.progress>.23&&pose.progress<.81){
    c.save();for(let i=2;i>=1;i--){const a=swing-i*.22;c.globalAlpha*=.42;line(c,Math.cos(a)*hilt,Math.sin(a)*hilt,Math.cos(a)*reach,Math.sin(a)*reach,edge,1.6*scale)}c.restore()
  }
  // Dark outline and metallic spine preserve the silhouette against bright terrain.
  line(c,-dx*3,-dy*3,base.x,base.y,"#201b16",5*scale);line(c,-dx*2,-dy*2,base.x,base.y,"#a48e69",2.6*scale);
- if(wp==="runeaxe"){
+ if(wp==="spear"){
+   line(c,-dx*16,-dy*16,tip.x,tip.y,"#362b20",5.4*scale);line(c,-dx*16,-dy*16,tip.x,tip.y,"#9a7b53",2.9*scale);
+   poly(c,[[tip.x-dx*6+nx*5,tip.y-dy*6+ny*5],[tip.x+dx*13,tip.y+dy*13],[tip.x-dx*6-nx*5,tip.y-dy*6-ny*5]],"#d4e1de","#283632",1.1);line(c,tip.x-dx*5,tip.y-dy*5,tip.x+dx*9,tip.y+dy*9,edge,1.6)
+ }else if(wp==="mace"){
+   line(c,base.x,base.y,tip.x,tip.y,"#4c3827",5*scale);line(c,base.x,base.y,tip.x,tip.y,"#ad9270",2.4*scale);
+   const mx=tip.x+dx*5,my=tip.y+dy*5;poly(c,Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,rad=i%2?6:12;return[mx+Math.cos(a)*rad,my+Math.sin(a)*rad]}),"#9aa9a6","#313c36",1.5);circle(c,mx,my,5,"#aebbb7");circle(c,mx,my,2.1,edge);
+ }else if(wp==="runeaxe"){
  line(c,base.x,base.y,tip.x,tip.y,"#342f24",4.5*scale);line(c,base.x,base.y,tip.x,tip.y,"#af9e7a",2.4*scale);
  poly(c,[[tip.x+nx*9,tip.y+ny*9],[tip.x+dx*7+nx*10,tip.y+dy*7+ny*10],[tip.x+dx*12,tip.y+dy*12],[tip.x+dx*6-nx*8,tip.y+dy*6-ny*8],[tip.x-nx*7,tip.y-ny*7]],"#9cbbc3","#273635",1.5);line(c,tip.x+dx*6+nx*9,tip.y+dy*6+ny*9,tip.x+dx*11,tip.y+dy*11,edge,1.8)
  }else{
- const wid=wp==="fang"?4:2.75;const bend=wp==="sabre"?4:0;
+ const wid=wp==="greatsword"?5.5:wp==="fang"?4:2.75;const bend=wp==="sabre"?4:0;
  poly(c,[[base.x+nx*wid,base.y+ny*wid],[tip.x+nx*(1+bend),tip.y+ny*(1+bend)],[tip.x+dx*4+nx*bend,tip.y+dy*4+ny*bend],[tip.x-nx+nx*bend,tip.y-ny+ny*bend],[base.x-nx*wid,base.y-ny*wid]],"#cad7d5","#26342e",1.1);
  line(c,base.x+nx*.3,base.y+ny*.3,tip.x+nx*bend,tip.y+ny*bend,edge,1.45);
  line(c,base.x-nx*5,base.y-ny*5,base.x+nx*5,base.y+ny*5,"#312a20",4);line(c,base.x-nx*4,base.y-ny*4,base.x+nx*4,base.y+ny*4,v.trim,2.2)
@@ -131,7 +137,7 @@ function drawHunter(c,p,t,ghost=false){
  // Keep the feet grounded; lean during running, lunges and dodges. A slight
  // split stride moves the bottom of the sprite without deforming the costume.
  const lean=(pose.kind==="dash"?.30:pose.kind==="counter"?pose.pulse*.23:pose.swing?pose.pulse*(pose.combo===2?.22:.13):pose.pace*.074)*Math.cos(pose.dir)-pose.recoil*.085*Math.cos(pose.dir);
- if(!reduced&&pose.swing)c.translate(Math.cos(pose.dir)*pose.pulse*(pose.kind==="counter"?8:pose.combo===2?5:2),Math.sin(pose.dir)*pose.pulse*2);c.translate(0,15);c.rotate(reduced?0:lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.14:0));c.translate(0,-15);
+ if(!reduced&&pose.swing)c.translate(Math.cos(pose.dir)*pose.pulse*(pose.kind==="execution"?13:pose.kind==="counter"?8:pose.thrust?10:pose.combo===2?5:2),Math.sin(pose.dir)*pose.pulse*2);c.translate(0,15);c.rotate(reduced?0:lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.14:0));c.translate(0,-15);
  const handUV=side?HERO_SIDE_HAND[id][key]:action?HERO_ACTION_HAND[id][key]:HERO_HAND[id][pose.view],hx=centerX+width*handUV[0],hy=y+size*handUV[1];
  const hand={x:pose.flip?-hx:hx,y:hy};
  // Rear-facing weapons pass under the character; front-facing blades are above.

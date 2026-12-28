@@ -2,13 +2,13 @@
 /* Presentation/input layer: standard Gamepad API, controller navigation, and multi-touch.
    No changes to profile storage, simulation timing, combat cooldowns or rewards. */
 const CAMP_GROUPS={expedition:["contracts","campaign","events","endgame"],hunter:["characters","gear","sets","talents","specs","forge","alchemy","relics"],settlement:["village","factions","chronicle","prestige"],archive:["bestiary","world","camp"]};
-const PAD_BUTTON={dash:0,rune:1,heavy:2,skill:3,interact:4,potion:5,map:8,pause:9,up:12,down:13,left:14,right:15};
+const PAD_BUTTON={dash:0,rune:1,heavy:2,skill:3,interact:4,potion:5,guard:6,map:8,pause:9,up:12,down:13,left:14,right:15};
 const INPUT_KEY="cinzas-do-ermo-input-v1";
 let activeInput="keyboard",inputPreference="auto",padMove={x:0,y:0},padIndex=null,padPrior=[],padKind="xbox",padRepeat={direction:null,at:0},padFocused=null,padConnected=false,padConnectionText="",controlsReturn="title";
 function gamepadVector(x,y,deadzone=.2){x=Number.isFinite(x)?x:0;y=Number.isFinite(y)?y:0;const d=Math.hypot(x,y);if(d<=deadzone)return{x:0,y:0};const strength=Math.min(1,(d-deadzone)/(1-deadzone));return{x:x/d*strength,y:y/d*strength}}
 function padPressed(pad,index){const v=pad.buttons?.[index];return typeof v==="number"?v>.5:!!(v?.pressed||v?.value>.5)}
 function standardPads(pads){return Array.from(pads||[]).filter(p=>p&&p.connected!==false&&p.mapping==="standard")}
-function padLabels(){return padKind==="ps"?{heavy:"□",skill:"△",rune:"○",dash:"×",potion:"R1",interact:"L1",back:"○",map:"Share",pause:"Options"}:{heavy:"X",skill:"Y",rune:"B",dash:"A",potion:"RB",interact:"LB",back:"B",map:"View",pause:"Menu"}}
+function padLabels(){return padKind==="ps"?{guard:"L2",heavy:"□",skill:"△",rune:"○",dash:"×",potion:"R1",interact:"L1",back:"○",map:"Share",pause:"Options"}:{guard:"LT",heavy:"X",skill:"Y",rune:"B",dash:"A",potion:"RB",interact:"LB",back:"B",map:"View",pause:"Menu"}}
 function currentInput(){return inputPreference==="touch"?"touch":activeInput==="touch"&&inputPreference==="keyboard"?"keyboard":activeInput}
 function setInput(kind){if(kind==="touch"&&inputPreference==="keyboard")kind="keyboard";if(activeInput===kind)return;activeInput=kind;if(kind!=="gamepad"){padMove={x:0,y:0};clearPadFocus()}if(kind!=="touch"){joy.x=joy.y=0;resetStick()}syncInputUI();if(kind==="gamepad"&&mode!=="playing")focusPadFirst()}
 function syncInputUI(){
@@ -17,7 +17,7 @@ function syncInputUI(){
  $("titlePrompt").textContent=pad?(padKind==="ps"?"× Confirmar · ○ Voltar · direcional":"A Confirmar · B Voltar · direcional"):touching?"Toque para escolher":"Mouse ou teclado · controle compatível";
  $("menuHint").textContent=pad?(padKind==="ps"?"L1 / R1 Abas · × Confirmar · ○ Voltar":"LB / RB Abas · A Confirmar · B Voltar"):touching?"Escolhe tua próxima caçada":"Esc Voltar · seleciona tua caçada";
  $("backKey").textContent=pad?labels.back:touching?"‹":"Esc";
- for(const [key,k] of [["Heavy","F"],["Skill","R"],["Rune","Q"],["Dash","␣"],["Potion","E"]]){const el=$("dock"+key).querySelector("kbd");if(el)el.textContent=pad?labels[key.toLowerCase()]:k}
+ for(const [key,k] of [["Guard","C"],["Heavy","F"],["Skill","R"],["Rune","Q"],["Dash","␣"],["Potion","E"]]){const el=$("dock"+key).querySelector("kbd");if(el)el.textContent=pad?labels[key.toLowerCase()]:k}
  $("mapBtn").textContent=pad?labels.map:touching?"▣":"M";$("mapBtn").title=pad?labels.map+" · Mapa":touching?"Mapa":"M · Mapa";
  const hint=document.querySelector?.(".bottomhud>small");if(hint)hint.textContent=pad?"Analógico · Mover  |  "+labels.interact+" · Explorar  |  "+labels.map+" · Mapa  |  "+labels.pause+" · Pausa":"WASD · Mover  |  Espada automática  |  G · Explorar  |  M · Mapa  |  Esc · Pausa";
  $("inputPreference").value=inputPreference;if(mode==="choice"||mode==="story")choiceInputHints();
@@ -82,6 +82,7 @@ function pollGamepad(now,sample){
    if(just(PAD_BUTTON.pause)){setMode("paused");padMove={x:0,y:0};focusPadFirst();return}
    // Preserve facing for a dash pressed in the same frame as the movement stick.
    if(Math.hypot(padMove.x,padMove.y)>.1&&run?.player)run.player.lastDir={...padMove};
+   if(just(PAD_BUTTON.guard))guardStart("gamepad");else if(!down[PAD_BUTTON.guard])guardRelease("gamepad");
    for(const [id,fn] of [["dash",dash],["rune",castRune],["heavy",()=>heavy(false)],["skill",charSkill],["interact",useSite],["potion",potion],["map",toggleMap]]){if(mode==="playing"&&just(PAD_BUTTON[id]))fn()}
    return
  }
