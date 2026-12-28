@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.6: Os Juramentos do Ermo
+# Cinzas do Ermo — v1.7: A Guerra do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,15 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Novidades v1.7 — A Guerra do Ermo
+- **Campanha territorial opcional:** em Vilarejo → Guerra, ativa a campanha ou inicia o primeiro cerco. Cinco territórios correspondem aos biomas externos, cada um com controlador, facção rival, pressão territorial, corrupção e posto. Turnos avançam ao encerrar um contrato comum com 25 s, 12 abates ou vitória, ou uma operação relevante; não avançam offline, em treino, sobrevivência infinita ou provação.
+- A cada turno, uma fronteira recebe pressão/corrupção. Rival assume postos não capturados ao atingir 60 de pressão; postos conquistados podem ser perdidos a partir de 80. Reconstruções desaceleram a pressão e permanecem existentes após a perda. Contratos comuns vencidos reduzem corrupção e pressão na respectiva região. Conquistas preservam a aliança escolhida na operação; mudar de facção não transfere automaticamente os postos.
+- **Cinco postos:** Aldeia do Lume, Bastião do Sino, Povoado das Juncas, Torre da Geada e Posto de Cinábrio. Conquista para reconstruir em até dois níveis. Cada nível concede +6 de vida máxima e +4 de poder rúnico nas caçadas comuns e cercos daquele bioma; nível II acrescenta um elixir. Custos em marcas e materiais. Bônus inativos enquanto o território estiver perdido.
+- **Cercos:** arenas delimitadas com obstáculo e dois círculos de conquista (portão oeste e estandarte leste). Mantém a posição por 8 s cada, com progresso reduzido ao sair; derrota o comandante em até 220 s. Primeira conquista de região rende 26 marcas, repetição 17, mais material, equipamento épico e reputação da facção jurada. Primeira derrota de cada comandante corrompido concede lendário. Recompensas somente no resultado vitorioso.
+- **Quatro chefes exclusivos:** Capitão dos Grilhões (territórios com corrupção abaixo de 60); Matriarca do Espinhal (poças de veneno), Fundidor das Cinzas (fendas em leque de fogo) e Soberano do Véu Partido (anéis de gelo) nos territórios com corrupção ≥60. Três fases, invulnerabilidade entre fases, resistências e silhuetas próprias desenhadas em Canvas; registrados no bestiário.
+- **Invasões a Pedra do Freixo:** ameaça de 0–100, defesa disponível em 60. Protege a muralha contra três ondas de inimigos que avançam e reduzem integridade; a Paliçada central acrescenta 15 de integridade por nível. Limite de 150 s. A invasão a partir de 90 ou defesa fracassada danifica suprimentos (−1 elixir nas caçadas comuns, mínimo 1); defesa vitoriosa restaura suprimentos, reduz ameaça em 55 e rende 24 marcas, materiais e equipamento épico.
+- Operações conservam equipamento, preparação, míticos e habilidades, mas têm dificuldade própria sem maldições. Não contam como vitórias de contratos comuns, capítulos centrais nem juramentos. Perfil v7 recebe campo opcional de guerra, compatível com perfil anterior e Firestore. A interface usa o caderno rolável e HUD compacto.
 
 ## Novidades v1.6 — Os Juramentos do Ermo
 - **Quadro de Juramentos** em Expedição: três ordens com objetivos diferentes (exploração, abates e sentinelas, esquivas/aparos e ruptura de postura). Um juramento ativo; selecioná-lo prepara o bioma e o modo de contrato comum. Os objetivos têm de ser cumpridos na mesma caçada; a recompensa é entregue no resultado, inclusive ao terminar sem vitória. Se não forem cumpridos, recomeçam na próxima tentativa.

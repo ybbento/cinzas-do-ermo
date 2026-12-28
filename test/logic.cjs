@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/mobile.js","docs/oaths.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/mobile.js","docs/oaths.js","docs/war.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -41,7 +41,7 @@ r('selected="forest";profile.gear=[{id:"g31",template:"blade",rarity:"legendary"
 r('profile.gear=[{id:"g41",template:"runeaxe",rarity:"legendary"},{id:"g42",template:"cloak",rarity:"legendary"},{id:"g43",template:"bellcharm",rarity:"legendary"}];profile.equipped={weapon:"g41",armor:"g42",charm:"g43"};start();run.enemies=[];globalThis.foe=spawn("husk");foe.x=0;foe.y=0;foe.hp=10000;foe.maxhp=10000;run.player.crit=0;let originalHP=foe.hp;castRune()');near("originalHP-foe.hp",r("run.player.runePower*1.3"));r('addLoot("tooth");addLoot("tooth");addLoot("tooth")');eq("run.loot.tooth",4);r('run.player.skillCd=10;foe.hp=1;damage(foe,99,"steel")');near("run.player.skillCd",9.5);
 console.log("PASS efeitos exclusivos dos 12 modelos lendários.");
 // v0.5: v4 profile migration; chained missions and guaranteed rewards; underground routes, walls, sealed encounters.
-r('globalThis.legacy=normalizeProfile({version:4,marks:99,up:{steel:3},bag:starterBag(),gear:starterGear().map((i,n)=>({...i,forge:n===0?3:0})),mastery:{edrik:{earned:3,nodes:["edge","sweep"]}},exploration:{opened:21,discovered:45},character:"edrik",selected:"ruins",equipped:{weapon:"g1",armor:"g2",charm:"g3"}});profile=legacy;selected="forest"');eq("profile.version",7);eq("profile.gear[0].forge",3);eq("profile.mastery.edrik.earned",3);eq("profile.exploration.opened",21);eq("profile.campaign.lament.step",0);eq("Object.keys(CONTRACTS).length",7);eq("Object.keys(MONSTERS).length",29);eq("Object.keys(BOSS_PHASE_NAMES).length",18);
+r('globalThis.legacy=normalizeProfile({version:4,marks:99,up:{steel:3},bag:starterBag(),gear:starterGear().map((i,n)=>({...i,forge:n===0?3:0})),mastery:{edrik:{earned:3,nodes:["edge","sweep"]}},exploration:{opened:21,discovered:45},character:"edrik",selected:"ruins",equipped:{weapon:"g1",armor:"g2",charm:"g3"}});profile=legacy;selected="forest"');eq("profile.version",7);eq("profile.gear[0].forge",3);eq("profile.mastery.edrik.earned",3);eq("profile.exploration.opened",21);eq("profile.campaign.lament.step",0);eq("Object.keys(CONTRACTS).length",7);eq("Object.keys(MONSTERS).length",33);eq("Object.keys(BOSS_PHASE_NAMES).length",22);
 r('start();run.expedition.opened=1;finish(false,true)');eq("profile.campaign.lament.progress",1);eq("profile.campaign.lament.step",0);
 r('start();run.expedition.opened=2;finish(false)');eq("profile.campaign.lament.step",1);eq("profile.campaign.lament.progress",0);assert(nodes.get("resultQuest").innerHTML.includes("Marcas na trilha"));r("globalThis.mark5=profile.marks;finish(false)");eq("profile.marks",r("mark5"));
 r('selected="frost";start();run.killed={frostling:7,snowhound:7};finish(false)');eq("profile.campaign.lament.step",2);assert(r('profile.gear.some(i=>i.rarity==="rare")'));
@@ -64,7 +64,7 @@ for(const [id,count] of [["crypt",7],["forge",9]]){
 eq("profile.campaign.lament.step",4);eq("profile.campaign.cinder.step",4);assert(r('profile.gear.filter(i=>i.rarity==="legendary").length>=2'));eq("normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).campaign.cinder.step",4);assert(r("campaignHTML().includes('concluída')"));
 console.log("PASS v0.5: migração v4, oito missões, recompensas únicas, dois biomas, quatro novos chefes, 60 masmorras conectadas e reprodutíveis, paredes, baú, selos, reforços, vitória e persistência.");
 // v0.6 — profile migrations, equipment thresholds, 8 specializations, permanent mutually exclusive story choices and optional bosses.
-r('profile=normalizeProfile({version:5,marks:123,up:{steel:2},bag:starterBag(),mastery:{edrik:{earned:5,nodes:["edge","sweep"]}},exploration:{opened:41,discovered:70},campaign:{lament:{step:2,progress:0}},gear:starterGear().map((i,n)=>({...i,forge:n===0?4:0})),gearSeq:3,equipped:{weapon:"g1",armor:"g2",charm:"g3"},character:"edrik",selected:"crypt"});selected="forest";setMode("menu")');eq("profile.version",7);eq("profile.marks",123);eq("profile.mastery.edrik.earned",5);eq("profile.gear[0].forge",4);eq("profile.campaign.lament.step",2);eq("profile.exploration.opened",41);eq("Object.keys(profile.legacy.choices).length",0);eq("Object.keys(profile.specialization).length",0);eq("Object.keys(SETS).length",4);eq("Object.values(SPECIALIZATIONS).flat().length",8);eq("Object.keys(MONSTERS).length",29);eq("Object.keys(BOSS_PHASE_NAMES).length",18);
+r('profile=normalizeProfile({version:5,marks:123,up:{steel:2},bag:starterBag(),mastery:{edrik:{earned:5,nodes:["edge","sweep"]}},exploration:{opened:41,discovered:70},campaign:{lament:{step:2,progress:0}},gear:starterGear().map((i,n)=>({...i,forge:n===0?4:0})),gearSeq:3,equipped:{weapon:"g1",armor:"g2",charm:"g3"},character:"edrik",selected:"crypt"});selected="forest";setMode("menu")');eq("profile.version",7);eq("profile.marks",123);eq("profile.mastery.edrik.earned",5);eq("profile.gear[0].forge",4);eq("profile.campaign.lament.step",2);eq("profile.exploration.opened",41);eq("Object.keys(profile.legacy.choices).length",0);eq("Object.keys(profile.specialization).length",0);eq("Object.keys(SETS).length",4);eq("Object.values(SPECIALIZATIONS).flat().length",8);eq("Object.keys(MONSTERS).length",33);eq("Object.keys(BOSS_PHASE_NAMES).length",22);
 r('profile=defaultProfile();selected="forest";setMode("menu");profile.gear=Object.keys(GEAR).map((template,i)=>({id:"g"+(i+1),template,rarity:"common",forge:0}));profile.gearSeq=12;profile.equipped={weapon:profile.gear.find(i=>i.template==="blade").id,armor:profile.gear.find(i=>i.template==="plate").id,charm:profile.gear.find(i=>i.template==="moon").id};start()');eq('hasSet(run.player,"iron",2)',true);eq('hasSet(run.player,"iron")',false);eq("run.player.damage",33);eq("run.player.maxhp",124);r('finish(false,true);setMode("menu");equipSet("iron");start();charSkill()');eq('hasSet(run.player,"iron")',true);near("run.player.shield",2.2);assert(r("run.player.defense>=.05"));
 r('finish(false,true);setMode("menu");equipSet("wind");start();run.player.hp=50;run.player.attackCd=.8;dash()');eq('hasSet(run.player,"wind")',true);eq("run.player.hp",57);eq("run.player.attackCd",0);
 r('finish(false,true);setMode("menu");equipSet("saltcircle");start();castRune()');eq("run.player.runeCd",7);assert(r("run.player.runePower>90"));
@@ -109,14 +109,14 @@ r('finish(false,true);setMode("menu");changeMode("contract");start();run.level=3
 console.log("PASS v0.7: migração v6, 4 dificuldades, 4 maldições, 6 relíquias, 3 ancestrais, 4 ondas infinitas, persistência, 3 evoluções e melhorias infinitas.");
 
 // v0.7.1 — UI integration: section navigation, search normalization, action dock, and preserved gameplay states.
-eq('Object.keys(journalSections).length',20);
+eq('Object.keys(journalSections).length',21);
 eq('normalizeSearch("  Óleo de SAL Pálido ")',"oleo de sal palido");
 r('setMode("menu");navigateJournal("bestiary")');assert.equal(nodes.get("journalTitle").textContent,"Bestiário");assert.equal(nodes.get("journalSection").value,"bestiary");
 r('navigateJournal("gear")');assert.equal(nodes.get("journalTitle").textContent,"Equipamentos");
 r('navigateJournal("invalid")');eq("menuTab","gear");
 r('profile=defaultProfile();selected="forest";start()');assert.equal(nodes.get("game").dataset.mode,"playing");nodes.get("dockSkill").onclick();assert(r("run.player.skillCd>0"));nodes.get("dockRune").onclick();assert(r("run.player.runeCd>0"));nodes.get("dockHeavy").onclick();assert(r("run.player.heavyCd>0"));nodes.get("dockDash").onclick();assert(r("run.player.dashCd>0"));r('run.player.hp=10');nodes.get("dockPotion").onclick();assert(r("run.player.hp>10"));
 r('setMode("paused")');assert.equal(nodes.get("game").dataset.mode,"paused");assert.equal(nodes.get("hud").inert,true);assert(nodes.get("pauseDetail").textContent.includes("Vale das Brumas"));r('setMode("playing")');assert.equal(nodes.get("hud").inert,false);
-console.log("PASS v0.7.1: 20 seções, normalização de busca, navegação, cinco botões de habilidade, pausa e modo visual.");
+console.log("PASS v0.7.1: 21 seções, normalização de busca, navegação, cinco botões de habilidade, pausa e modo visual.");
 
 // v0.7.2 — simulated browser-standard gamepad, UI routing, and multitouch pointer state.
 eq('gamepadVector(.1,.05).x',0);
@@ -320,7 +320,7 @@ for(const ending of ["iron","ash","veil"]){
  if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
 }
 console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
-eq('VERSION',"1.6");
+eq('VERSION',"1.7");
 for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
 eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
 eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
@@ -672,3 +672,83 @@ eq('oathBoss16.hp',r('oathBossHP16'));
 r('oathBoss16.transition=0;run.oathPowers.chainCd=0;oathPowerTick(run,.05)');assert(r('oathBoss16.hp<oathBossHP16'));
 r('run.enemies=[];var oathWall16=spawn("husk",{x:150,y:0});oathWall16.x=150;oathWall16.y=0;oathWall16.hp=10000;var oathMap16=run.expedition;run.expedition={dungeon:true,floor:new Set()};run.oathPowers.chainCd=0;oathPowerTick(run,.05);run.expedition=oathMap16');eq('oathWall16.hp',10000);
 console.log("PASS v1.6: poderes respeitam transições invulneráveis e paredes.");
+
+// v1.7 — isolated campaign state, migration, faction conflicts, repair.
+r('profile=defaultProfile();selected="forest";setMode("menu");navigateJournal("war")');
+eq('profile.war.enabled',false);eq('profile.war.turn',0);eq('profile.war.threat',18);
+eq('Object.keys(profile.war.regions).length',5);assert(nodes.get("journalBody").innerHTML.includes("Torre da Geada"));
+eq('normalizeProfile({version:7}).war.enabled',false);
+eq('normalizeWar({turn:-7,threat:600,regions:{forest:{owner:"<img>",claimed:true,post:9,rival:"<script>"}}}).regions.forest.owner',"ash");
+eq('normalizeWar({regions:{forest:{owner:"watch",claimed:true,post:9}}}).regions.forest.post',2);
+eq('normalizeWar({regions:{forest:{owner:"watch",claimed:true}}}).regions.forest.conquests',1);
+eq('warPlan("defense")',null);eq('warPlan("siege","crypt")',null);eq('warRepair("forest")',false);
+r('start();run.t=40;run.kills=18;finish(false,true)');eq('profile.war.turn',0);
+r('setMode("menu");warEnable();start();run.t=1;finish(false,true)');eq('profile.war.turn',0);
+r('setMode("menu");start(true);finish(false,true)');eq('profile.war.turn',0);
+r('profile.endgame.mode="endless";start();run.t=50;finish(false,true)');eq('profile.war.turn',0);
+r('profile.endgame.mode="contract";for(let i=0;i<3;i++){start();run.t=35;run.kills=15;finish(false,true)}');
+eq('profile.war.turn',3);assert(r('profile.war.threat>=60'));assert(r('!!warPlan("defense")'));eq('profile.war.regions.forest.contest',20);
+r('profile.war.turn=0;profile.war.regions.forest.contest=59;var oldOwner17=profile.war.regions.forest.owner;start();run.t=31;finish(false,true)');
+assert(r('profile.war.regions.forest.owner!==oldOwner17'));eq('profile.war.last.type',"shift");
+// Captured posts can be lost to pressure, but the paid upgrades remain.
+r('profile.war.regions.forest={...profile.war.regions.forest,owner:"watch",rival:"iron",claimed:true,post:2,contest:75,conquests:1};profile.war.turn=0;start();run.t=30;finish(false,true)');
+eq('profile.war.regions.forest.claimed',false);eq('profile.war.regions.forest.owner',"iron");eq('profile.war.regions.forest.post',2);eq('profile.war.last.type',"lost");
+console.log("PASS v1.7: campanha opcional, normalização, turnos significativos, rivalidades, tomada/perda territorial, reparos preservados.");
+
+// Gameplay: both capture circles must be occupied, boss is spawned only after
+// both stages, three real boss phases, no old campaign or contract credits.
+r('profile=defaultProfile();selected="forest";setMode("menu");swearFaction("veil");profile.oaths.active="scout";var prevOath17=JSON.stringify(profile.oaths);var prevCampaign17=JSON.stringify(profile.campaign);var prevEndgame17=JSON.stringify(profile.endgame);var normalWin17=profile.wins');
+eq('warLaunch("siege","mire")',true);eq('mode',"playing");eq('run.endgame.kind',"war");eq('run.contractId',"mire");eq('run.oath',null);eq('run.warMission.boss',"thornmatron");eq('run.expedition.sites.length',2);eq('run.warMission.stage',0);eq('isClear(run.expedition,-235,0,13)',true);eq('isClear(run.expedition,235,0,13)',true);
+r('run.t=.6;warTick(run,.1)');assert(r('run.enemies.length>0'));eq('run.warMission.charge',0);
+r('run.player.x=-235;run.player.y=0;warTick(run,4)');eq('run.warMission.charge',4);
+r('run.player.x=0;warTick(run,2)');eq('run.warMission.charge',3);
+r('run.player.x=-235;warTick(run,5)');eq('run.warMission.stage',1);eq('run.expedition.sites[0].done',true);eq('run.bossSpawned',false);
+r('run.player.x=235;warTick(run,8)');eq('run.warMission.stage',2);eq('run.bossSpawned',true);
+eq('run.warMission.bossUnit.type',"thornmatron");
+r('var warBoss17=run.warMission.bossUnit;beginBossPattern(warBoss17)');
+assert(r('run.bossHazards.some(h=>h.kind==="pool"&&h.element==="venom")'));
+r('damage(warBoss17,1e6,"fire")');eq('warBoss17.stage',2);assert(r('warBoss17.hp>0'));eq('damage(warBoss17,10000,"fire")',0);
+r('warBoss17.transition=0;damage(warBoss17,1e6,"fire")');eq('warBoss17.stage',3);
+r('warBoss17.transition=0;damage(warBoss17,1e6,"fire")');eq('run.warMission.success',true);eq('run.winPending',true);
+r('update(.01)');eq('mode',"result");eq('profile.war.regions.mire.claimed',true);eq('profile.war.regions.mire.owner',"veil");eq('profile.war.regions.mire.corruption',0);eq('profile.war.regions.mire.conquests',1);eq('profile.war.sieges',1);eq('profile.war.bosses.thornmatron',1);eq('profile.bestiary.thornmatron',1);eq('profile.gear.at(-1).rarity',"legendary");eq('profile.settlement.rep.veil',6);
+eq('profile.wins',r('normalWin17'));eq('JSON.stringify(profile.oaths)',r('prevOath17'));eq('JSON.stringify(profile.campaign)',r('prevCampaign17'));eq('JSON.stringify(profile.endgame)',r('prevEndgame17'));
+assert(nodes.get("resultWorld").innerHTML.includes("conquistado"));eq('profile.war.turn',1);
+r('var warMarks17=profile.marks;finish(true)');eq('profile.marks',r('warMarks17'));eq('profile.war.sieges',1);
+r('$("retryBtn").onclick()');eq('mode',"menu");eq('menuTab',"war");eq('warCanSiege("mire")',false);
+r('profile.marks=100;profile.bag.fungus=20');eq('warRepair("mire")',true);eq('profile.war.regions.mire.post',1);eq('profile.marks',80);eq('profile.bag.fungus',17);
+eq('warRepair("mire")',true);eq('profile.war.regions.mire.post',2);eq('warRepair("mire")',false);
+r('selected="mire";start()');eq('run.player.potions',3);var mireHP17=r('run.player.maxhp'),mireRune17=r('run.player.runePower');r('selected="forest";start()');eq('run.player.potions',2);eq('run.player.maxhp',mireHP17-12);eq('run.player.runePower',mireRune17-8);
+eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).war.regions.mire.post',2);
+console.log("PASS v1.7: duas posições, chefe real com três fases, recompensa e reputação únicas, isolamento das missões/juramentos, reconstrução e bônus locais.");
+
+// Corrupted-only commanders, distinct hazards and render pass.
+r('profile=defaultProfile();setMode("menu");var warPatterns17=[];for(const id of ["forest","ruins","mire","frost","ash"]){let q=warPlan("siege",id);warPatterns17.push(q.boss)}');
+assert.deepEqual(Array.from(r('warPatterns17')),["gatecaptain","gatecaptain","thornmatron","veilwarden","cinderknell"]);
+r('profile.war.regions.forest.corruption=60');eq('warPlan("siege","forest").boss',"thornmatron");
+r('warLaunch("siege","frost");var warFakeCtx17=new Proxy({}, {get:(o,k)=>o[k]||(k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{}),set:(o,k,v)=>(o[k]=v,true)});for(const id of Object.keys(WAR_BOSSES)){let e=spawn(id,{x:100,y:0});e.stage=3;run.bossHazards=[];warPattern(e,3,1);if(!run.bossHazards.length)throw Error(id);drawWarMonster(warFakeCtx17,e,0,0);drawWarMonster(warFakeCtx17,e,0,0,true)}drawWarArena(warFakeCtx17,run)');
+r('finish(false,true)');eq('profile.war.sieges',0);eq('profile.war.regions.frost.claimed',false);
+// Timeout cannot grant capture. No standard bosses or old side events spawn.
+r('setMode("menu");warLaunch("siege","forest");run.t=run.contract.time;update(.01)');eq('mode',"result");eq('profile.war.sieges',0);eq('profile.war.losses',1);eq('profile.war.regions.forest.claimed',false);
+console.log("PASS v1.7: comandantes exclusivos, fraquezas e padrões, desenho de arena e criaturas, retirada/tempo limite sem conquista.");
+
+// Village assault: the invaders move toward the wall, deal actual structure
+// damage, all three waves must be repelled; failure affects ordinary supplies.
+r('profile=defaultProfile();profile.war.enabled=true;profile.war.threat=75;profile.settlement.buildings.walls=2;setMode("menu")');eq('warLaunch("defense")',true);
+eq('run.warMission.maxIntegrity',130);eq('run.warMission.wave',0);
+r('run.t=1.1;warTick(run,.1)');eq('run.warMission.wave',1);eq('run.warMission.waveUnits.length',4);
+r('var invader17=run.warMission.waveUnits[0];invader17.x=220;invader17.y=0;run.player.x=-230;run.player.y=100;warEnemyDirective(run,invader17,.1,70)');assert(r('invader17.x<220'));
+r('invader17.x=35;invader17.y=0;invader17.stun=0;var wall17=run.warMission.integrity;warTick(run,1)');assert(r('run.warMission.integrity<wall17'));
+r('run.warMission.integrity=0;warTick(run,.01);update(.01)');eq('mode',"result");eq('profile.war.supplyBroken',true);eq('profile.war.defenses',0);eq('profile.war.losses',1);
+r('selected="forest";start()');eq('run.player.potions',1);r('finish(false,true);setMode("menu");warLaunch("defense")');
+r('run.t=1.1;warTick(run,.1);run.player.x=0;run.player.y=0;for(let n=1;n<=3;n++){if(run.warMission.wave!==n)throw Error("wave "+n);for(const e of run.warMission.waveUnits)damage(e,1e6,"fire");warTick(run,.05);if(n<3){run.t=run.warMission.nextWave+.01;warTick(run,.05)}}');
+eq('run.warMission.success',true);r('update(.01)');eq('profile.war.defenses',1);eq('profile.war.supplyBroken',false);assert(r('profile.war.threat<60'));
+eq('profile.gear.at(-1).rarity',"epic");assert(nodes.get("resultWorld").innerHTML.includes("defendida"));
+r('selected="forest";start()');eq('run.player.potions',2);
+console.log("PASS v1.7: invasão, IA da muralha e perda de integridade, três ondas, derrota com suprimentos afetados e defesa restaura o Freixo.");
+// Full frame-loop smoke test with actual inputs/motion, AI, capture, boss spawn,
+// upgrades and painting on the pre-existing simulated Canvas context.
+r('profile=defaultProfile();selected="forest";setMode("menu");setInputPreference("keyboard");warLaunch("siege","forest");run.player.hp=run.player.maxhp=10000;for(let i=0;i<1500&&mode!=="result";i++){if(mode==="choice")$("choiceCards").childNodes[0].onclick();if(mode!=="playing")break;keys.clear();const m=run.warMission,target=m.stage===0?-235:m.stage===1?235:0;if(Math.abs(run.player.x-target)>25)keys.add(run.player.x>target?"a":"d");if(Math.abs(run.player.y)>20)keys.add(run.player.y>0?"w":"s");if(i%90===0)castRune();if(i%55===0)heavy();update(.05);if(i%120===0)draw()}keys.clear()');
+assert(r('run.warMission.stage===2&&run.warMission.bossUnit?.type==="gatecaptain"'));
+assert(r('Number.isFinite(run.player.hp)&&run.enemies.length<=25'));
+eq('run.settlement.activeEvent',null);eq('run.rare',null);eq('run.frontier.enabled',false);
+console.log("PASS v1.7: ciclo real de atualização com movimento, IA, melhorias, objetivos e renderização da arena.");

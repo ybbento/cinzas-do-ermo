@@ -14,6 +14,7 @@ for(const [id,m] of Object.entries(DUAL_HUNTS)){MONSTERS[id]={...m,rareBoss:true
 Object.assign(SITE_TYPES,{rareTrack:{name:"Vestígio raro",icon:"⌖",color:"#ddc17e",hint:"Investigar vestígio"},rareLair:{name:"Covil da criatura rara",icon:"✷",color:"#e5a76f",hint:"Desafiar criatura rara"}});
 function resistance(p,kind){const d=RESISTANCE_TYPES[kind==="shadow"?"arcane":kind];return d?clamp(p[d.stat]||0,0,.60):0}
 function incomingKind(e,attack=e?.attackKind){
+ if(e?.type&&WAR_BOSSES[e.type])return WAR_BOSSES[e.type].element;
  if(e?.type&&DUAL_HUNTS[e.type])return DUAL_HUNTS[e.type].element;
  if(["venom","spitFan"].includes(attack))return "venom";
  if(["orb","hexFan"].includes(attack))return "arcane";
