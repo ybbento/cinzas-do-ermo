@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -320,7 +320,7 @@ for(const ending of ["iron","ash","veil"]){
  if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
 }
 console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
-eq('VERSION',"1.0.1");
+eq('VERSION',"1.1");
 for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
 eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
 eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
@@ -334,6 +334,30 @@ assert(r('artStyle("gear","blade").includes("gear.webp")'));
 eq('drawAtlasCell(null,"power","blade",0,0,10,10)',false);
 console.log("PASS v1.0.1: atlas de 81 artes, cobertura dos itens/poderes/mapas/facções, IDs e coordenadas, integração das telas e fallback.");
 
+// v1.1 — deterministic rendering, independent of collision/reward logic.
+eq('ARENA_MATERIALS.join(",")',"forest,ruins,mire,frost,ash,crypt,forge,trail");
+assert(r('Object.values(CONTRACTS).every(c=>ARENA_MATERIALS.includes(c.biome))'));
+for(const id of ["forest","ruins","mire","frost","ash","crypt","forge"]){
+ r('var foliage11=[];for(let i=-10;i<10;i++)for(let j=-10;j<10;j++){const a=foliagePlan("'+id+'",i,j,123),b=foliagePlan("'+id+'",i,j,123);if(JSON.stringify(a)!==JSON.stringify(b))throw Error("vegetação não determinística");if(a)foliage11.push(a)}');
+ assert(r('foliage11.every(a=>ARENA_FOLIAGE.includes(a.id)&&Math.abs(a.y-trailY(a.x))>=42&&Math.hypot(a.x,a.y)>=32)'));
+ assert(r(id==="crypt"||id==="forge"?'foliage11.length===0':'foliage11.length>20&&foliage11.length<=400'));
+}
+eq('heroFacing(0).view',"side");eq('heroFacing(Math.PI).view',"side");eq('heroFacing(Math.PI).flip',true);
+eq('heroFrameKey({view:"side",pace:0})',"sideIdle");
+eq('heroFrameKey({view:"side",pace:1,step:1})',"sideA");eq('heroFrameKey({view:"side",pace:1,step:4})',"sideB");
+eq('heroFrameKey({view:"side",pace:1,step:1,swing:true})',"sideIdle");
+eq('heroFrameKey({view:"side",pace:1,step:1},true)',"sideIdle");
+assert(r('arenaLightLevel(CONTRACTS.forest,{dark:.8})>arenaLightLevel(CONTRACTS.forest,{dark:0})'));
+near('arenaLightLevel(CONTRACTS.crypt,null)',.57);
+assert(r('arenaSun({hour:6,dark:0},CONTRACTS.forest).length>arenaSun({hour:12,dark:0},CONTRACTS.forest).length'));
+eq('arenaDepthOrder([{y:12,r:10},{y:40,r:10}],[{y:6,r:8}],{y:4}).map(a=>a.kind).join(",")',"enemy,prop,player,prop");
+eq('arenaDepthOrder([{y:0,r:0}],[{y:0,r:0}],null).map(a=>a.kind).join(",")',"prop,enemy");
+r('var scene11={player:{x:0,y:0},t:4,world:{dark:.8},effects:[],expedition:{rooms:[],sites:Array.from({length:60},(_,i)=>({type:"chest",x:i,y:i,seen:true,done:false}))}}');
+assert(r('collectArenaLights(scene11,{x:0,y:0},CONTRACTS.forest).length<=14'));
+eq('collectArenaLights(scene11,{x:0,y:0},CONTRACTS.forest)[0].x',0);
+for(const file of ["terrain.webp","foliage.webp","hero-side.webp"]){const h=fs.readFileSync("docs/assets/v11/"+file);assert.equal(h.toString("ascii",0,4),"RIFF");assert.equal(h.toString("ascii",8,12),"WEBP")}
+console.log("PASS v1.1: materiais, vegetação determinística fora da trilha, orientação, poses, movimento reduzido, luz diurna/noturna e de masmorra, ordenação e limite de luzes.");
+
 // GitHub edition: bridge must never switch an ongoing run or mix guest/owner save slots.
 r('setMode("title");profile=defaultProfile();profile.marks=31;saveProfile()');
 eq('ermoGame.readProfile().marks',31);
@@ -346,3 +370,15 @@ r('setMode("menu")');
 eq('ermoGame.replaceProfile(ermoGame.newProfile())',false);
 eq('profile.marks',52);
 console.log('PASS edição pública: ponte de perfil e isolamento do armazenamento visitante/conta.');
+r(`globalThis.ermoRenderCalls=0;
+var mockGradient={addColorStop:(offset,col)=>{if(typeof col!=="string"||col.startsWith("#")&&![4,5,7,9].includes(col.length))throw Error("invalid CSS "+col)}};
+var mockAPIs={createPattern:()=>({}),createRadialGradient:(...args)=>{if(args.some(n=>!Number.isFinite(n))||args[2]<0||args[5]<0)throw Error("bad gradient "+args);return mockGradient},createLinearGradient:()=>mockGradient,measureText:()=>({width:40}),getImageData:()=>({data:new Uint8Array(4)}),setTransform(){},drawImage(){ermoRenderCalls++},save(){},restore(){},scale(){},translate(){},rotate(){},fillRect(){},strokeRect(){},clearRect(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},ellipse(){},stroke(){},fill(){},fillText(){},strokeText(){},setLineDash(){},rect(){},clip(){}};
+Object.assign(ctx,mockAPIs);
+var oldCreate11=document.createElement;document.createElement=(tag)=>{const node=oldCreate11(tag);if(tag==="canvas")node.getContext=()=>({...mockAPIs,globalAlpha:1});return node};
+for(const id of ARENA_MATERIALS)arenaTextures.set(id,{width:512,height:512});
+for(const id of ARENA_FOLIAGE)arenaFoliage.set(id,{width:128,height:192});
+for(const id of HERO_ORDER)heroSideFrames[id]={sideIdle:{width:90,height:256},sideA:{width:180,height:256},sideB:{width:180,height:256}};
+profile=defaultProfile();setVisualPreference("detailed");
+for(const id of Object.keys(CONTRACTS)){selected=id;setMode("menu");start();run.player.lastDir={x:1,y:0};draw();finish(false,true);setMode("menu")}
+`);
+console.log("PASS smoke-test de renderização simulada: 7 regiões, cenários e vigias.");

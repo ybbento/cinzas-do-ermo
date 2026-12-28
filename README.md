@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.0.1: A Arte do Ermo
+# Cinzas do Ermo — v1.1: A Reconstrução do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -9,6 +9,13 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
 - P/Escape: pausa.
+
+## Novidades v1.1 — A Reconstrução do Ermo
+- Atlas original com oito materiais de terreno (sete biomas e a trilha), texturas repetíveis espelhadas e transições suaves; pisos de masmorra e bordas de paredes preservam a geometria procedural. A arte anterior permanece como fallback.
+- Doze recortes de vegetação e pequenos objetos, distribuídos deterministicamente por bioma e fora da trilha; balanço de folhagem e árvores, sem alterar colisões, exploração ou sorteios.
+- Sombras no chão acompanhando o ciclo de luz, iluminação local do jogador, pontos de interesse, lava, tochas subterrâneas e habilidades; neblina em camadas e vinheta. Luzes com limite de quantidade e máscara de baixa resolução. Avisos de ataques, projéteis e números de dano acima da névoa.
+- Profundidade por ordenação vertical de cenário, jogador e criaturas. Os quatro vigias recebem doze poses laterais originais (repouso e duas fases de corrida), espelhadas à esquerda/direita e adaptadas ao ritmo do movimento. Mantidas as poses frontais/traseiras e a animação de armas existente.
+- Os três atlas são WebP e os recortes carregam uma vez, com fallback. Preferências de efeitos leves e movimento reduzido preservadas. Sem mudança de regras, balanceamento, perfil v7, acesso ou configuração Firebase. Testes de regressão cobrem a lógica e os novos componentes determinísticos, mais um smoke-test de renderização simulada dos sete biomas; desempenho em celulares e controles físicos ainda requer playtest.
 
 ## Novidades v1.0.1 — A Arte do Ermo
 - Direção de arte original de fantasia sombria: objetos e habilidades com silhuetas reconhecíveis, pintura realista e iluminação contrastada, molduras de raridade; referências de linguagem visual consultadas: [Ravenswatch](https://store.steampowered.com/app/2071280/), [galeria da comunidade](https://steamcommunity.com/app/2071280/announcements/), [Death Must Die](https://store.steampowered.com/app/2334730/), [inventário ilustrado](https://steamcommunity.com/app/2334730), [Curse of the Dead Gods](https://store.steampowered.com/app/1123770/). Nenhuma arte ou interface desses jogos foi importada ou reproduzida.

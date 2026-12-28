@@ -5,7 +5,17 @@
 const HERO_ORDER=["edrik","maura","lys","orun"];
 const HERO_HEIGHT={edrik:65,maura:63,lys:62,orun:69};
 const HERO_HAND={edrik:{front:[.31,.53],back:[.88,.53]},maura:{front:[.26,.54],back:[.79,.52]},lys:{front:[.17,.56],back:[.88,.56]},orun:{front:[.23,.55],back:[.88,.55]}};
-const heroFrames={},heroActionFrames={};
+const heroFrames={},heroActionFrames={},heroSideFrames={};
+const HERO_SIDE_HAND={
+ edrik:{sideIdle:[.64,.55],sideA:[.81,.35],sideB:[.83,.35]},
+ maura:{sideIdle:[.64,.56],sideA:[.84,.32],sideB:[.86,.32]},
+ lys:{sideIdle:[.66,.56],sideA:[.81,.33],sideB:[.83,.33]},
+ orun:{sideIdle:[.51,.52],sideA:[.77,.45],sideB:[.78,.45]}
+};
+function initHeroSideArt(){readAtlas("assets/v11/hero-side.webp",4,3,256,frames=>{
+ let count=0;for(let row=0;row<3;row++)for(let col=0;col<4;col++)if(frames[row*4+col]){(heroSideFrames[HERO_ORDER[col]]??={})[["sideIdle","sideA","sideB"][row]]=frames[row*4+col];count++}
+ $("game").dataset.heroSide=String(count)
+})}
 const HERO_ACTION_HAND={
  edrik:{runFront:[.47,.48],runBack:[.83,.37],attack:[.90,.53]},
  maura:{runFront:[.45,.48],runBack:[.78,.34],attack:[.87,.48]},
@@ -16,10 +26,10 @@ function initHeroActionArt(){readAtlas("assets/vigias-movimento.png",4,3,256,fra
  let count=0;for(let row=0;row<3;row++)for(let col=0;col<4;col++)if(frames[row*4+col]){(heroActionFrames[HERO_ORDER[col]]??={})[["runFront","runBack","attack"][row]]=frames[row*4+col];count++}
  $("game").dataset.heroAction=String(count)
 })}
-function heroFrameKey(pose){if((pose.swing||pose.cast)&&pose.view==="front"&&pose.progress>.12&&pose.progress<.88)return "attack";if(pose.pace>.32&&!reduced)return pose.view==="back"?"runBack":"runFront";return pose.view}
+function heroFrameKey(pose,reduceMotion=reduced){if(pose.view==="side")return !reduceMotion&&pose.pace>.25&&!pose.swing&&!pose.cast?(Math.sin(pose.step||0)>=0?"sideA":"sideB"):"sideIdle";if((pose.swing||pose.cast)&&pose.view==="front"&&pose.progress>.12&&pose.progress<.88)return "attack";if(pose.pace>.32&&!reduceMotion)return pose.view==="back"?"runBack":"runFront";return pose.view}
 function heroSwingAngle(pose){const q=pose.progress;return pose.dir+(pose.swing?(q<.22?-1.1-.55*q/.22:q<.64?-1.65+3.15*Math.sin((q-.22)/.42*Math.PI/2):1.5-.85*(q-.64)/.36):pose.cast?-.9:.55)}
 let heroArtReady=false;
-function heroFacing(angle){return{view:Math.sin(angle)<-.18?"back":"front",flip:Math.cos(angle)<-.07}}
+function heroFacing(angle){const y=Math.sin(angle);return{view:Math.abs(y)<.52?"side":y<0?"back":"front",flip:Math.cos(angle)<-.07}}
 /* The generated atlas contains a light studio matte. Remove only edge-connected
    near-neutral pixels; retain white highlights and armor inside the silhouette.
    This is done once when decoding the original game atlas, not each frame. */
@@ -106,9 +116,11 @@ function drawHunterAura(c,p,t,v,pose){
  c.restore()
 }
 function drawHunter(c,p,t,ghost=false){
- const id=HERO_ORDER.includes(p.charId)?p.charId:"edrik",ch=CHARACTERS[id],v=ch.visual,pose=hunterPose(p,t),key=heroFrameKey(pose),action=heroActionFrames[id]?.[key],im=action||heroFrames[id]?.[pose.view];
- if(!heroArtReady||!im){drawHunterFallback(c,p,t,ghost);return}
- const size=HERO_HEIGHT[id]*(action&&key==="attack"?.91:1),width=size*im.width/im.height,centerX=-width/2,y=17-size,bob=ghost?0:pose.bob;
+ const id=HERO_ORDER.includes(p.charId)?p.charId:"edrik",ch=CHARACTERS[id],v=ch.visual,pose=hunterPose(p,t);
+ if(pose.view==="side"&&!heroSideFrames[id]?.sideIdle)pose.view=Math.sin(pose.dir)<-.18?"back":"front";
+ const key=heroFrameKey(pose),side=pose.view==="side",action=side?heroSideFrames[id]?.[key]||heroSideFrames[id]?.sideIdle:heroActionFrames[id]?.[key],im=action||heroFrames[id]?.[pose.view];
+ if(!im){drawHunterFallback(c,p,t,ghost);return}
+ const size=HERO_HEIGHT[id]*(action&&key==="attack"?.91:side&&key!=="sideIdle"?.95:1),width=size*im.width/im.height,centerX=-width/2,y=17-size,bob=ghost?0:pose.bob;
  c.save();c.translate(p.x,p.y);
  if(!ghost){
    ell(c,3,14,Math.max(19,width*.52),10,"#07100cc7");
@@ -120,12 +132,12 @@ function drawHunter(c,p,t,ghost=false){
  // split stride moves the bottom of the sprite without deforming the costume.
  const lean=(pose.kind==="dash"?.20:pose.swing?pose.pulse*.13:pose.pace*.074)*Math.cos(pose.dir)-pose.recoil*.085*Math.cos(pose.dir);
  c.translate(0,15);c.rotate(lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.07:0));c.translate(0,-15);
- const handUV=action?HERO_ACTION_HAND[id][key]:HERO_HAND[id][pose.view],hx=centerX+width*handUV[0],hy=y+size*handUV[1];
+ const handUV=side?HERO_SIDE_HAND[id][key]:action?HERO_ACTION_HAND[id][key]:HERO_HAND[id][pose.view],hx=centerX+width*handUV[0],hy=y+size*handUV[1];
  const hand={x:pose.flip?-hx:hx,y:hy};
  // Rear-facing weapons pass under the character; front-facing blades are above.
  if(pose.view==="back")drawHunterArmament(c,p,pose,hand,.98);
  c.save();if(pose.flip)c.scale(-1,1);
- if(pose.walking&&!reduced){
+ if(pose.walking&&!reduced&&!side){
   const split=Math.floor(im.height*.78),sh=im.height-split,top=size*split/im.height,dh=size*sh/im.height,half=Math.floor(im.width/2),lw=width*half/im.width;
   const stride=Math.sin(pose.step)*(action?1.8:2.3)*Math.max(.25,pose.pace);
   // Render feet first, keep the original waist and cape crisp above them.
@@ -134,6 +146,6 @@ function drawHunter(c,p,t,ghost=false){
   c.drawImage(im,0,0,im.width,split+2,centerX,y,width,top+size*2/im.height)
  }else c.drawImage(im,centerX,y,width,size);
  c.restore();
- if(pose.view==="front")drawHunterArmament(c,p,pose,hand,.98);
+ if(pose.view!=="back")drawHunterArmament(c,p,pose,hand,.98);
  c.restore();if(!ghost)drawHunterAura(c,p,t,v,pose)
 }

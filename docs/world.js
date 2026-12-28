@@ -98,9 +98,9 @@ function worldResultHTML(p){return [p.hazard?'<p>☽ Contrato adverso · +'+p.ha
 /* Readable conditions; lightweight gradients and bounded particle counts.
    Daylight responds continuously to the clock. Reduced motion keeps the
    gameplay cues and the atmospheric colors while disabling moving overlays. */
-function worldAtmosphere(c,contract,w,t,cam,width,height){
+function worldAtmosphere(c,contract,w,t,cam,width,height,lightingApplied=false){
  if(!w)return;const cfg=WORLD_WEATHER[w.weather],dark=w.dark,cx=width*.5,cy=height*.5,rad=Math.hypot(width,height)*.66;
- c.save();if(!contract.dungeon){
+ c.save();if(!contract.dungeon&&!lightingApplied){
   if(dark<.4){const g=c.createLinearGradient(0,0,width*.6,height);g.addColorStop(0,"#fbd4861d");g.addColorStop(.75,"#eac39100");c.globalAlpha=1-dark;c.fillStyle=g;c.fillRect(0,0,width,height)}
   if(w.phase==="Crepúsculo"||w.phase==="Alvorada"){c.globalAlpha=.11;c.fillStyle=w.phase==="Crepúsculo"?"#a75029":"#dfb46f";c.fillRect(0,0,width,height)}
   c.globalAlpha=1;const shade=c.createRadialGradient(cx,cy,Math.min(width,height)*.11,cx,cy,rad);shade.addColorStop(0,"rgba(14,24,45,"+(dark*.11).toFixed(3)+")");shade.addColorStop(.52,"rgba(14,24,45,"+(dark*.34).toFixed(3)+")");shade.addColorStop(1,"rgba(8,17,34,"+(dark*.59).toFixed(3)+")");c.fillStyle=shade;c.fillRect(0,0,width,height)

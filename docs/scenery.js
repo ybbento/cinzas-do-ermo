@@ -37,7 +37,7 @@ function drawNaturalProp(c,q,contract,near){
  const tree=["pine","deadTree","willow","snowpine","charred"].includes(id),seed=hash(x,y,23);
  if(id==="charred"&&visualDetail())shine(c,x,y-r*.2,r*1.24,"#a94b22",.23);
  if(tree&&!near&&seed>.54)drawScenerySprite(c,seed>.78?"stump":"shrub",x+r*.8,y+r*.1,r*.46,{flip:seed>.8});
- return drawScenerySprite(c,id,x,y,r,{flip:seed>.5,sway:tree&&visualDetail()?Math.sin(menuTime*.8+seed*8)*.012:0})
+ return drawScenerySprite(c,id,x,y,r,{flip:seed>.5,sway:tree&&visualDetail()?Math.sin((run?.t??menuTime)*1.25+seed*8)*(["storm","rain","blizzard"].includes(run?.world?.weather)?.032:.017):0})
 }
 function siteArtId(s){
  if(s.type==="worldShard")return "chest";if(s.type==="worldEvent"||s.type==="worldBoss")return "altar";
