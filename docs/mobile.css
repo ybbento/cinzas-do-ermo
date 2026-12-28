@@ -200,8 +200,8 @@
  #game[data-input="touch"] .camp-screen .mobile-journal-nav select{min-width:0;flex:1;max-width:100%;min-height:40px;padding:6px 28px 6px 10px;border:1px solid #bda56c88;border-radius:4px;color:#f4dfb2;background:#1b2a20;font:600 16px/1.2 system-ui;appearance:auto}
 }
 @media(orientation:landscape) and (max-height:550px){
- #game #menu:not([data-prep-open="true"]){grid-template-columns:minmax(0,1fr)}
- #game #menu:not([data-prep-open="true"]) .camp-loadout{display:none}
+ #game #menu:has(#campPrepToggle):not([data-prep-open="true"]){grid-template-columns:minmax(0,1fr)}
+ #game #menu:has(#campPrepToggle):not([data-prep-open="true"]) .camp-loadout{display:none}
  #game #menu[data-prep-open="true"]{grid-template-columns:minmax(0,1fr) clamp(175px,34vw,250px)}
  #game .compact-prep-toggle{display:block;white-space:nowrap;min-height:44px}
  #game .camp-help{min-height:44px;padding:7px 9px}

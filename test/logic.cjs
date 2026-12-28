@@ -577,3 +577,6 @@ console.log("PASS v1.5.1: mapa compacto pausa/retoma sem progresso alterado; cad
 r('setMode("menu");setCompactPrep(true)');eq('$("menu").dataset.prepOpen',"true");
 r('navigateJournal("alchemy")');eq('$("menu").dataset.prepOpen',"false");eq("menuTab","alchemy");
 console.log("PASS v1.5.1: preparação recolhível, navegação mantém a área do caderno.");
+r('globalThis.oldGetEl=document.getElementById;document.getElementById=id=>["campPrepToggle","mobileMapBtn","expeditionLedger","ledgerFacts","ledgerMap","compactAlert"].includes(id)?null:oldGetEl(id);setMode("menu");navigateJournal("contracts");start();setMode("paused");setMode("playing");toggleMap();document.getElementById=oldGetEl');
+eq("mode","playing");eq("run.expedition.mapOpen",true);
+console.log("PASS v1.5.1: scripts novos toleram HTML anterior em cache sem controles novos.");

@@ -8,10 +8,10 @@ function updateCompactAlert(r){
    r.settlement?.activeEvent?$("eventHud").textContent:
    r.depths?.trial||r.expedition?.trial?$("exploreText").textContent:
    r.rare&&!r.rare.won&&!r.rare.failed?$("rareHud").textContent:"";
- const el=$("compactAlert");if(el.textContent!==urgent)el.textContent=urgent;
+ const el=$("compactAlert");if(el&&el.textContent!==urgent)el.textContent=urgent;
 }
 function refreshExpeditionLedger(){
- if(!run)return;
+ if(!run||!$("ledgerMap")||!$("ledgerFacts"))return;
  // Read the same HUD fields used during the run, so conditions cannot diverge.
  if(run.expedition)run.expedition.mapDirty=true;updateHud();
  const can=$("ledgerMap"),source=$("minimap"),c=can.getContext("2d");
@@ -42,7 +42,7 @@ function refreshExpeditionLedger(){
  section("Ingredientes recolhidos",Object.entries(run.loot).filter(([,n])=>n>0).map(([id,n])=>MATERIALS[id].name+" × "+n));
 }
 function openExpeditionLedger(){
- if(mode!=="playing"||!run)return;
+ if(mode!=="playing"||!run||!$("expeditionLedger"))return;
  setMode("paused");$("expeditionLedger").open=true;
  // Scroll is deliberately left at the top; the return button is always first.
  $("pauseScreen").scrollTop=0;
@@ -50,6 +50,6 @@ function openExpeditionLedger(){
 
 function setCompactPrep(open){
  $("menu").dataset.prepOpen=String(!!open);
- const button=$("campPrepToggle");button.setAttribute("aria-expanded",String(!!open));
+ const button=$("campPrepToggle");if(!button)return;button.setAttribute("aria-expanded",String(!!open));
  button.textContent=open?"Ocultar preparo":"Preparação";
 }
