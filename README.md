@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.1: A Reconstrução do Ermo
+# Cinzas do Ermo — v1.2: A Arte da Peleia
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -9,6 +9,14 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
 - P/Escape: pausa.
+
+## Novidades v1.2 — A Arte da Peleia
+- Três ataques automáticos encadeados (corte, reverso e ruptura): multiplicadores 1,00 / 1,10 / 1,45, arco e pressão crescentes. Apenas golpes efetivamente conectados contam, a sequência reinicia ao sofrer dano ou após 2,1 s sem acerto. Espada, sabre, ferro serrilhado e machado têm trajetórias/tempos de animação e pressão diferentes; as recargas e atributos de equipamento existentes são preservados.
+- Postura individual (barra dourada): golpes básicos, fortes e runas exercem pressão, com influência das fraquezas do alvo. Pesados e blindados em guarda mitigam 18% dos golpes de aço que exercem pressão. Postura se recupera após 1,5 s sem pressão; a quebra cancela a preparação de ataque e causa vulnerabilidade (+25% de dano por 2 s, ou 1,1 s nos chefes). Imunidade curta à nova quebra, fases e limites de vida dos chefes preservados; hazards já detonados permanecem ativos.
+- Esquiva: direção travada no início (teclas, analógico físico ou virtual; na ausência de entrada usa a última direção). A invulnerabilidade básica continua, mas uma janela de 0,16 s recompensa o impacto evitado, inclusive ao sair do alcance no instante do ataque. Apenas uma esquiva perfeita por investida; pulsos de poças persistentes não contam.
+- Contra-ataque: esquiva perfeita recarrega o golpe forte e abre uma janela de 1,4 s. Usa o mesmo comando F/clique, X/□ ou botão de toque para um golpe de +50% em relação ao forte normal, alcance maior e pressão superior. A janela é consumida no uso, expira ou é perdida se sofrer dano; sem alvo no alcance, o golpe é desperdiçado.
+- Animação híbrida e efeitos originais: reversão da lâmina, arco ampliado da ruptura, investida visual do personagem, recuo e apoucamento de criaturas atordoadas, rastros, faíscas e anéis de esquiva. Avisos cancelados não ficam flutuando. Modo leve, movimento reduzido, HUD compacto, barras de postura do chefe e de combo, indicação no botão de golpe forte e estatísticas ao final. Sons de confirmação sintetizados pelo mixer existente, sem alterar a trilha.
+- Estado de combate vive somente na caçada; perfil v7, regras Firestore, login Google e todos os controles permanecem intactos. Testes de regressão e de combate podem ser executados com `node test/logic.cjs` e `node test/account.cjs`.
 
 ## Novidades v1.1 — A Reconstrução do Ermo
 - Atlas original com oito materiais de terreno (sete biomas e a trilha), texturas repetíveis espelhadas e transições suaves; pisos de masmorra e bordas de paredes preservam a geometria procedural. A arte anterior permanece como fallback.

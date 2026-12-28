@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -320,7 +320,7 @@ for(const ending of ["iron","ash","veil"]){
  if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
 }
 console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
-eq('VERSION',"1.1");
+eq('VERSION',"1.2");
 for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
 eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
 eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
@@ -370,6 +370,45 @@ r('setMode("menu")');
 eq('ermoGame.replaceProfile(ermoGame.newProfile())',false);
 eq('profile.marks',52);
 console.log('PASS edição pública: ponte de perfil e isolamento do armazenamento visitante/conta.');
+// v1.2 — real combat outcomes, timing, collision and one-use counter; no persistent schema changes.
+r('globalThis.ermoAccount=null;profile=defaultProfile();selected="forest";setMode("menu");start();run.enemies=[];var p12=run.player;p12.x=p12.y=0;p12.crit=0;run.prep.oil=null;var foe12=spawn("husk",{x:65,y:0});foe12.hp=foe12.maxhp=2000;foe12.postureMax=1000;var base12=p12.damage');
+for(const [step,power] of [[0,1],[1,1.10],[2,1.45]]){
+ r('foe12.x=65;foe12.y=0;var hp12=foe12.hp;sword()');near('hp12-foe12.hp',r('base12')*power);eq('p12.anim.combo',step);
+ eq('p12.combat.chain',(step+1)%3);eq('p12.anim.direction',step===1?-1:1)
+}
+eq('run.combatStats.combos',1);near('foe12.posture',61);
+r('foe12.x=65;foe12.y=0;sword();combatTick(p12,2.11)');eq('p12.combat.chain',0);
+r('foe12.x=65;foe12.y=0;sword();hitPlayer(1,-10,0)');eq('p12.combat.chain',0);
+r('p12.x=p12.y=0;p12.inv=p12.hitCd=0;run.enemies=[];var guard12=spawn("elite",{x:70,y:0});guard12.hp=guard12.maxhp=4000;guard12.postureMax=60;guard12.posture=0;guard12.state="walk"');
+eq('postureGuard(guard12)',true);near('damage(guard12,100,"steel",false,15)',82*.85);
+r('beginAttack(guard12,"slam");var owner12=guard12.id;');eq('postureGuard(guard12)',false);eq('run.effects.some(e=>e.attackOwner===owner12)',true);
+r('damage(guard12,20,"arcane",false,100)');eq('guard12.broken',2);eq('guard12.state',"walk");eq('guard12.attackTime',0);eq('run.effects.some(e=>e.attackOwner===owner12)',false);
+near('damage(guard12,100,"steel")',125*.85);eq('run.combatStats.breaks',1);
+r('var hpPos12={x:guard12.x,y:guard12.y};updateEnemies(.05)');eq('guard12.x',r('hpPos12.x'));eq('guard12.y',r('hpPos12.y'));
+r('postureTick(guard12,2);damage(guard12,1,"steel",false,500)');eq('guard12.broken',0);eq('guard12.posture',0);
+r('postureTick(guard12,1);damage(guard12,1,"steel",false,20);postureTick(guard12,3)');assert(r('guard12.posture<20'));
+r('var iron12=spawn("husk"),oldPosture12=iron12.postureMax;applyVariant(iron12,"iron",run)');assert(r('iron12.postureMax>oldPosture12'));eq('postureGuard(iron12)',true);
+r('p12.x=p12.y=0;run.enemies=[];var boss12=spawn("boss",{x:80,y:0});boss12.stage=2;boss12.hp=boss12.maxhp*.65;boss12.posture=boss12.postureMax-1;beginBossPattern(boss12);var nHaz12=run.bossHazards.length');
+assert(r('nHaz12>0'));r('var keepHaz12={attackOwner:999,age:0,delay:1};run.bossHazards.push(keepHaz12);damage(boss12,1,"arcane",false,50)');
+near('boss12.broken',1.1);eq('run.bossHazards.some(h=>h.attackOwner===boss12.id)',false);eq('run.bossHazards.includes(keepHaz12)',true);
+r('damage(boss12,1e7,"salt")');eq('boss12.stage',3);near('boss12.hp',r('boss12.maxhp*.35'));eq('boss12.broken',0);eq('boss12.posture',0);eq('damage(boss12,100,"salt",false,1000)',0);
+r('run.enemies=[];p12.x=p12.y=0;p12.inv=p12.hitCd=0;p12.dashCd=0;p12.lastDir={x:1,y:0};p12.heavyCd=2;dash();var hpD12=p12.hp;hitPlayer(20,0,0)');
+eq('p12.hp',r('hpD12'));eq('run.combatStats.perfects',1);near('p12.combat.counterLeft',1.4);eq('p12.heavyCd',0);r('hitPlayer(20,0,0)');eq('run.combatStats.perfects',1);
+r('var rip12=spawn("husk",{x:65,y:0});rip12.hp=rip12.maxhp=3000;rip12.postureMax=1000;rip12.x=65;rip12.y=0;var beforeRip12=rip12.hp;heavy()');
+near('beforeRip12-rip12.hp',r('p12.damage*p12.heavyPower*1.5'));eq('p12.combat.counterLeft',0);eq('run.combatStats.counters',1);eq('p12.anim.kind',"counter");r('heavy()');eq('run.combatStats.counters',1);
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;dash();combatTick(p12,.17);hitPlayer(20,0,0)');eq('run.combatStats.perfects',1);eq('p12.hp',r('hpD12'));
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;p12.x=p12.y=0;dash();p12.x=40;combatThreat(20,0,0,q=>Math.hypot(q.x,q.y)<20)');eq('run.combatStats.perfects',2);
+r('setMode("paused");var held12=p12.combat.counterLeft;update(3)');eq('p12.combat.counterLeft',r('held12'));r('setMode("playing");combatTick(p12,1.41)');eq('combatCounterReady(p12)',false);
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;p12.x=p12.y=0;keys.add("d");dash();keys.clear();keys.add("w");update(.03);keys.clear()');eq('p12.combat.dashDir.x',1);eq('p12.combat.dashDir.y',0);
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;dash();hitPlayer(5,p12.x,p12.y,false)');eq('run.combatStats.perfects',2);
+r('p12.dash=0;p12.dashCd=0;p12.inv=.25;p12.hitCd=0;hitPlayer(5,p12.x,p12.y)');eq('run.combatStats.perfects',2);
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;dash();hitPlayer(5,0,0);p12.inv=p12.hitCd=0;p12.dash=0;hitPlayer(5,0,0)');eq('run.combatStats.perfects',3);eq('combatCounterReady(p12)',false);
+r('p12.dashCd=0;p12.inv=p12.hitCd=0;run.enemies=[];dash();hitPlayer(5,0,0);heavy()');eq('run.combatStats.counters',1);eq('combatCounterReady(p12)',false);
+assert(r('combatWeapon({gearLook:{weapon:{template:"runeaxe"}}}).pressure>combatWeapon({gearLook:{weapon:{template:"sabre"}}}).pressure'));
+assert(r('heroSwingAngle({dir:0,progress:.35,swing:true,direction:1})!==heroSwingAngle({dir:0,progress:.35,swing:true,direction:-1})'));
+r('finish(false,true)');assert(nodes.get("resultCombat").textContent.includes("Esquivas perfeitas: 4"));
+eq("profile.version",7);eq('Object.hasOwn(profile,"combatStats")',false);
+console.log("PASS v1.2: 3 golpes e multiplicadores, pressão/guarda/recuperação, quebra e cancelamento de telegráficos, chefes e fases, esquiva precisa/near-miss/atrasada, pausa, direção travada, contra-ataque único, perda/expiração e estatísticas.");
 r(`globalThis.ermoRenderCalls=0;
 var mockGradient={addColorStop:(offset,col)=>{if(typeof col!=="string"||col.startsWith("#")&&![4,5,7,9].includes(col.length))throw Error("invalid CSS "+col)}};
 var mockAPIs={createPattern:()=>({}),createRadialGradient:(...args)=>{if(args.some(n=>!Number.isFinite(n))||args[2]<0||args[5]<0)throw Error("bad gradient "+args);return mockGradient},createLinearGradient:()=>mockGradient,measureText:()=>({width:40}),getImageData:()=>({data:new Uint8Array(4)}),setTransform(){},drawImage(){ermoRenderCalls++},save(){},restore(){},scale(){},translate(){},rotate(){},fillRect(){},strokeRect(){},clearRect(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},ellipse(){},stroke(){},fill(){},fillText(){},strokeText(){},setLineDash(){},rect(){},clip(){}};
@@ -379,6 +418,6 @@ for(const id of ARENA_MATERIALS)arenaTextures.set(id,{width:512,height:512});
 for(const id of ARENA_FOLIAGE)arenaFoliage.set(id,{width:128,height:192});
 for(const id of HERO_ORDER)heroSideFrames[id]={sideIdle:{width:90,height:256},sideA:{width:180,height:256},sideB:{width:180,height:256}};
 profile=defaultProfile();setVisualPreference("detailed");
-for(const id of Object.keys(CONTRACTS)){selected=id;setMode("menu");start();run.player.lastDir={x:1,y:0};draw();finish(false,true);setMode("menu")}
+for(const id of Object.keys(CONTRACTS)){selected=id;setMode("menu");start();run.player.lastDir={x:1,y:0};effect("comboBlade",run.player.x,run.player.y,{r:80,angle:0,arc:1.8,direction:-1,life:.4,step:2});effect("postureBreak",run.player.x,run.player.y,{r:35,life:.5});effect("perfectDodge",run.player.x,run.player.y,{r:45,life:.6});effect("counterBlade",run.player.x,run.player.y,{r:110,angle:0,arc:2.45,life:.4});draw();finish(false,true);setMode("menu")}
 `);
 console.log("PASS smoke-test de renderização simulada: 7 regiões, cenários e vigias.");

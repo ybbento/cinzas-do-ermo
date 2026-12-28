@@ -20,13 +20,13 @@ function creaturePose(e,t,angle){
  transition=e.transition>0?Math.min(1,e.transition/1.2):0,travel=e.state!=="windup"&&!transition,
  attackAngle=(e.state==="windup"||pounce||strike)&&e.dir?Math.atan2(e.dir.y,e.dir.x):angle,
  fly=family==="spirit";
- const prep=wind*wind,impact=strike*strike,r=e.r||15;
- return{family,phase,step,wind,prep,pounce,strike,impact,transition,flip:Math.cos(attackAngle)<0,angle:attackAngle,
+ const prep=wind*wind,impact=strike*strike,r=e.r||15,recoil=clamp((e.impact||0)/.15,0,1),broken=e.broken>0;
+ return{family,phase,step,wind,prep,pounce,strike,impact,transition,broken,flip:Math.cos(attackAngle)<0,angle:attackAngle,
   bob:fly?Math.sin(t*2.8+(e.phase||0))*r*.14+2:travel?Math.abs(step)*r*(family==="heavy"?.035:.083):0,
-  push:pounce?r*.43:impact*r*.19-prep*r*.13,
-  tilt:(pounce?.16:impact*.12-prep*.09)*Math.cos(attackAngle),
+  push:pounce?r*.43:impact*r*.19-prep*r*.13-recoil*r*.14,
+  tilt:(pounce?.16:impact*.12-prep*.09-recoil*.16-(broken?.17:0))*Math.cos(attackAngle),
   sx:1+prep*(family==="beast"?.12:.07)+(pounce?.12:impact*.08),
-  sy:1-prep*(family==="beast"?.17:.10)+(pounce?-.06:impact*.045)
+  sy:1-prep*(family==="beast"?.17:.10)+(pounce?-.06:impact*.045)-(broken?.16:recoil*.045)
  }
 }
 function creatureDimensions(e,im){const family=creatureFamily(e.type),r=e.r||MONSTERS[e.type].r,body=e.isBoss||MONSTERS[e.type].attack==="boss"?2.95:family==="beast"?2.12:family==="arthropod"?2.05:family==="heavy"?2.92:2.85,aspect=im.width/im.height;let h=r*body,w=h*aspect,cap=r*(family==="beast"||family==="arthropod"?3.9:3.35);if(w>cap){w=cap;h=w/aspect}return{w,h,feet:r*.69,top:r*.69-h}}
@@ -43,7 +43,7 @@ function drawCreatureDecal(c,e,t,pose,m){
 }
 function drawCreatureCutout(c,im,d,pose,e){
  const w=d.w,h=d.h,x=-w/2,y=d.top,phase=pose.phase;
- if(reduced||pose.family==="spirit"||pose.wind||pose.strike||pose.pounce||pose.transition){c.drawImage(im,x,y,w,h);return}
+ if(reduced||pose.broken||pose.family==="spirit"||pose.wind||pose.strike||pose.pounce||pose.transition){c.drawImage(im,x,y,w,h);return}
  // Articulated lower body: shift each foot/paw on opposing beats. A small
  // overlap at the joints keeps the torso continuous, even at subpixel scales.
  const split=Math.floor(im.height*(pose.family==="arthropod"?.58:.70)),dh=h*(im.height-split)/im.height,half=Math.floor(im.width/2),lw=w*half/im.width,top=y+h*split/im.height;

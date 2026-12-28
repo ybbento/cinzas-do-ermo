@@ -1,0 +1,24 @@
+/* v1.2 — compact combat instrumentation, preserving the mobile action layout. */
+.combat-panel{margin-top:5px;padding:6px 9px;background:linear-gradient(100deg,#111a15e6,#101611d9);border:1px solid #9c81515c;border-left:2px solid #b89c62;box-shadow:0 2px 8px #0005;min-width:0}
+.combo-heading{display:flex;gap:6px;align-items:center;color:#d8c49b;font-size:10px;letter-spacing:.7px}
+.combo-heading>b{margin-left:auto;color:#e5d7bc;letter-spacing:0;font-size:11px;font-weight:600;white-space:nowrap}
+.combo-pips{display:flex;gap:5px;align-items:center}
+.combo-pips i{display:block;width:8px;height:8px;transform:rotate(45deg);border:1px solid #a48b58;background:#1d241a}
+.combo-pips[data-step="1"] i:first-child,.combo-pips[data-step="2"] i:nth-child(-n+2){background:#d7af64;box-shadow:0 0 7px #e7c47a7a}
+.combo-pips[data-step="2"] i:last-child{border-color:#ffdf98}
+.combat-track{height:3px;background:#070b09;border:1px solid #a58b5638;overflow:hidden;margin-top:5px}
+.combat-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#b17d40,#f1cf84)}
+.combat-feedback{color:#f3d394;font-size:10px;font-weight:700;line-height:1.3;margin-top:5px;letter-spacing:.25px}
+.combat-feedback.counter-ready{color:#b8fff0}
+.ability-slot.counter-ready,#game .touch-buttons button.counter-ready{border-color:#b1f8e5!important;outline:2px solid #7fe3c9;box-shadow:0 0 13px #7be6c95e;background-color:#254239}
+.ability-slot.counter-ready .ability-info b{color:#b8f8ee}
+.bossbar .boss-posture{margin-top:5px;display:block}
+.boss-posture small{display:block;font-size:9px;letter-spacing:.5px;color:#e1c484}
+.boss-posture.broken small{color:#fff0af}
+.boss-posture.broken i{background:linear-gradient(90deg,#ffd37e,#fff5bd)}
+.combat-manual{margin:12px 0;padding:11px 13px;border:1px solid #8a784e66;background:#101a15}
+.combat-manual h3{font-family:Georgia,serif;color:#ead5ad;font-size:19px;margin:0 0 8px}
+.combat-manual p{font-size:12px;line-height:1.45;margin:5px 0;color:#c4cbbb}
+.combat-manual b{color:#e1cfa5}
+.result-combat{border-block:1px solid #96815344;color:#dec79e;font-size:12px;padding:7px 0;margin:6px 0;text-align:center}
+@media(max-width:600px),(max-height:550px){.combat-panel{padding:4px 6px;margin-top:3px}.combo-heading{gap:5px;font-size:9px;letter-spacing:0}.combo-heading>b{font-size:10px}.combo-pips{gap:4px}.combo-pips i{width:6px;height:6px}.combat-feedback{font-size:9px;letter-spacing:0;margin-top:3px}.combat-track{margin-top:3px}.bossbar .boss-posture{margin-top:3px}}

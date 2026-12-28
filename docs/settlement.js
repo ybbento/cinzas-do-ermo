@@ -210,9 +210,9 @@ function worldEventDraw(c,r){
 function worldBossPattern(e,stage,seq){
  const p=run.player,b=WORLD_BOSSES[e.type],a=Math.atan2(p.y-e.y,p.x-e.x);e.state="windup";e.attackKind="phasePattern";e.windup=stage===3?.86:1.15;e.attackTime=e.windup;e.dir={x:Math.cos(a),y:Math.sin(a)};
  const damage=e.damage*.82,color=b.color;
- if(e.type==="rootlord"){for(let i=0;i<(stage===3?4:3);i++)hazard("ring",e.x,e.y,{r:105+i*90,width:20,delay:e.windup+i*.32,damage,color});if(stage===3)hazard("pool",p.x,p.y,{r:70,delay:e.windup+.45,life:2,damage:damage*.7,color})}
- else if(e.type==="ironcolossus"){for(let i=0;i<(stage===3?7:5);i++)hazard("line",e.x,e.y,{angle:a+(i-(stage===3?3:2))*.34,r:500,width:24,delay:e.windup,damage,color});if(stage===3)hazard("ring",e.x,e.y,{r:128,width:20,delay:e.windup+.45,damage,color})}
- else{for(let i=0;i<(stage===3?5:3);i++){const rad=i===0?0:100+i*11;hazard("pool",p.x+Math.cos(a+i*2.399)*rad,p.y+Math.sin(a+i*2.399)*rad,{r:65,delay:e.windup+i*.15,life:2.5,damage:damage*.72,color})}if(stage===3)for(const off of [-.3,.3])hazard("line",e.x,e.y,{angle:a+off,r:485,width:20,delay:e.windup+.5,damage,color})}
+ if(e.type==="rootlord"){for(let i=0;i<(stage===3?4:3);i++)hazard("ring",e.x,e.y,{attackOwner:e.id,r:105+i*90,width:20,delay:e.windup+i*.32,damage,color});if(stage===3)hazard("pool",p.x,p.y,{attackOwner:e.id,r:70,delay:e.windup+.45,life:2,damage:damage*.7,color})}
+ else if(e.type==="ironcolossus"){for(let i=0;i<(stage===3?7:5);i++)hazard("line",e.x,e.y,{attackOwner:e.id,angle:a+(i-(stage===3?3:2))*.34,r:500,width:24,delay:e.windup,damage,color});if(stage===3)hazard("ring",e.x,e.y,{attackOwner:e.id,r:128,width:20,delay:e.windup+.45,damage,color})}
+ else{for(let i=0;i<(stage===3?5:3);i++){const rad=i===0?0:100+i*11;hazard("pool",p.x+Math.cos(a+i*2.399)*rad,p.y+Math.sin(a+i*2.399)*rad,{attackOwner:e.id,r:65,delay:e.windup+i*.15,life:2.5,damage:damage*.72,color})}if(stage===3)for(const off of [-.3,.3])hazard("line",e.x,e.y,{attackOwner:e.id,angle:a+off,r:485,width:20,delay:e.windup+.5,damage,color})}
 }
 function drawWorldBossFallback(c,e,t,angle,portrait){
  const b=WORLD_BOSSES[e.type],r=e.r,col=e.flash>0?"#eee5cf":b.color,dark=b.dark,bob=portrait||reduced?0:Math.sin(t*4+(e.phase||0))*3;

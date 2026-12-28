@@ -27,7 +27,7 @@ function initHeroActionArt(){readAtlas("assets/vigias-movimento.png",4,3,256,fra
  $("game").dataset.heroAction=String(count)
 })}
 function heroFrameKey(pose,reduceMotion=reduced){if(pose.view==="side")return !reduceMotion&&pose.pace>.25&&!pose.swing&&!pose.cast?(Math.sin(pose.step||0)>=0?"sideA":"sideB"):"sideIdle";if((pose.swing||pose.cast)&&pose.view==="front"&&pose.progress>.12&&pose.progress<.88)return "attack";if(pose.pace>.32&&!reduceMotion)return pose.view==="back"?"runBack":"runFront";return pose.view}
-function heroSwingAngle(pose){const q=pose.progress;return pose.dir+(pose.swing?(q<.22?-1.1-.55*q/.22:q<.64?-1.65+3.15*Math.sin((q-.22)/.42*Math.PI/2):1.5-.85*(q-.64)/.36):pose.cast?-.9:.55)}
+function heroSwingAngle(pose){const q=pose.progress,dir=pose.direction||1,arc=pose.arc||1.65;return pose.dir+(pose.swing?dir*(q<.18?-arc*.7-arc*.3*q/.18:q<.67?-arc+2*arc*Math.sin((q-.18)/.49*Math.PI/2):arc-arc*.56*(q-.67)/.33):pose.cast?-.9:.55)}
 let heroArtReady=false;
 function heroFacing(angle){const y=Math.sin(angle);return{view:Math.abs(y)<.52?"side":y<0?"back":"front",flip:Math.cos(angle)<-.07}}
 /* The generated atlas contains a light studio matte. Remove only edge-connected
@@ -75,10 +75,10 @@ function hunterPose(p,t){
  const anim=p.anim,kind=anim?.kind||"idle",dir=anim&&kind!=="dash"?anim.angle:Math.atan2(p.lastDir?.y??0,p.lastDir?.x??1),
  progress=anim?clamp(1-anim.left/anim.life,0,1):0,
  motion=p.visualMotion,pace=motion?.pace??(p.moving?1:0),step=motion?.phase??(p.walk||0)*.82,walking=pace>.12||kind==="dash",
- swing=kind==="slash"||kind==="heavy"||kind==="skill"&&p.charId==="edrik",
+ swing=kind==="slash"||kind==="heavy"||kind==="counter"||kind==="skill"&&p.charId==="edrik",
  cast=kind==="rune"||kind==="skill"&&p.charId!=="edrik",
  pulse=Math.sin(progress*Math.PI);
- return{dir,kind,progress,pace,walking,step,swing,cast,pulse,recoil:motion?.recoil||0,bob:reduced?0:Math.abs(Math.sin(step))*3.2*pace+Math.sin(t*2.1)*.42*(1-pace),flip:heroFacing(dir).flip,view:heroFacing(dir).view}
+ return{dir,kind,progress,pace,walking,step,swing,cast,pulse,direction:anim?.direction||1,arc:anim?.arc||1.65,combo:anim?.combo??0,recoil:motion?.recoil||0,bob:reduced?0:Math.abs(Math.sin(step))*3.2*pace+Math.sin(t*2.1)*.42*(1-pace),flip:heroFacing(dir).flip,view:heroFacing(dir).view}
 }
 function drawHunterArmament(c,p,pose,hand,scale=1){
  const v=(CHARACTERS[p.charId]||CHARACTERS.edrik).visual,item=p.gearLook?.weapon,wp=item?.template||"blade",
@@ -106,7 +106,7 @@ function drawHunterArmament(c,p,pose,hand,scale=1){
 }
 function drawHunterAura(c,p,t,v,pose){
  c.save();const y=p.y+10,rr=19+Math.sin(t*2.6)*.85;
- const col=v.glow;c.strokeStyle=col+"7c";c.lineWidth=1;
+ const col=combatCounterReady(p)?"#b8f8ee":v.glow;c.strokeStyle=col+"7c";c.lineWidth=1;
  c.beginPath();c.ellipse(p.x,y,rr,rr*.48,0,0,Math.PI*2);c.stroke();
  // Short class-coloured facing mark on the ground plane.
  const a=pose.dir;c.strokeStyle=col;c.lineWidth=2;
@@ -130,8 +130,8 @@ function drawHunter(c,p,t,ghost=false){
  c.translate(0,-bob);
  // Keep the feet grounded; lean during running, lunges and dodges. A slight
  // split stride moves the bottom of the sprite without deforming the costume.
- const lean=(pose.kind==="dash"?.20:pose.swing?pose.pulse*.13:pose.pace*.074)*Math.cos(pose.dir)-pose.recoil*.085*Math.cos(pose.dir);
- c.translate(0,15);c.rotate(lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.07:0));c.translate(0,-15);
+ const lean=(pose.kind==="dash"?.30:pose.kind==="counter"?pose.pulse*.23:pose.swing?pose.pulse*(pose.combo===2?.22:.13):pose.pace*.074)*Math.cos(pose.dir)-pose.recoil*.085*Math.cos(pose.dir);
+ if(!reduced&&pose.swing)c.translate(Math.cos(pose.dir)*pose.pulse*(pose.kind==="counter"?8:pose.combo===2?5:2),Math.sin(pose.dir)*pose.pulse*2);c.translate(0,15);c.rotate(reduced?0:lean);c.scale(1+(pose.swing?.035*pose.pulse:0),1-(pose.kind==="dash"?.14:0));c.translate(0,-15);
  const handUV=side?HERO_SIDE_HAND[id][key]:action?HERO_ACTION_HAND[id][key]:HERO_HAND[id][pose.view],hx=centerX+width*handUV[0],hy=y+size*handUV[1];
  const hand={x:pose.flip?-hx:hx,y:hy};
  // Rear-facing weapons pass under the character; front-facing blades are above.

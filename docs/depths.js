@@ -96,7 +96,7 @@ function depthsHTML(){
 function applyVariant(e,id,r){
  if(e.isBoss||!Object.hasOwn(VARIANTS,id)||e.variant)return false;e.variant=id;e.variantLastHit=r.t;e.xp*=1.5;
  if(id==="fury"){e.speed*=1.30;e.damage*=1.35}
- if(id==="iron"){e.maxhp*=1.65;e.hp=e.maxhp}
+ if(id==="iron"){e.maxhp*=1.65;e.hp=e.maxhp;if(e.postureMax)initPosture(e)}
  return true
 }
 function variantSpawn(e,r,forced=null){
@@ -111,7 +111,7 @@ function variantDeath(e,r){
 }
 function variantTick(r,dt){
  for(const e of r.enemies)if(!e.dead&&e.variant==="regen"&&r.t-e.variantLastHit>=2.5)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*.07*dt);
- for(const b of r.depths.blasts){b.left-=dt;if(b.left<=0){effect("volatileBlast",b.x,b.y,{r:b.r,life:.5,type:"fire"});particles(b.x,b.y,VARIANTS.volatile.color,16,145);if(dist(b,r.player)<b.r+r.player.r&&dungeonLOS(r.expedition,b,r.player))hitPlayer(b.damage,b.x,b.y)}}
+ for(const b of r.depths.blasts){b.left-=dt;if(b.left<=0){effect("volatileBlast",b.x,b.y,{r:b.r,life:.5,type:"fire"});particles(b.x,b.y,VARIANTS.volatile.color,16,145);combatThreat(b.damage,b.x,b.y,q=>dist(b,q)<b.r+r.player.r&&dungeonLOS(r.expedition,b,q))}}
  r.depths.blasts=r.depths.blasts.filter(b=>b.left>0)
 }
 function initDepths(r){
