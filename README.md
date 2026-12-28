@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.5.1: Os Segredos do Ermo
+# Cinzas do Ermo — v1.5.2: Os Segredos do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,13 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Correções v1.5.2 — interface móvel e acessibilidade
+- Em Controles → Interface no celular, escolhe HUD Essencial (padrão) ou Compacto completo; o essencial deixa vida, fôlego, tempo, objetivo, alerta de risco, chefe e barra de experiência visíveis, enquanto detalhes de nível/abates/combo ficam no caderno pausado. A versão de computador mantém o HUD completo.
+- Escolhe o lado do analógico, tamanho dos botões (respeitando a largura/altura disponíveis e mínimo de 44 px) e transparência dos fundos sem apagar textos. Ajustes locais ao aparelho e botão para restaurar o padrão; não alteram o perfil ou a conta.
+- Escolhas de nível no toque compacto: abre cada uma das três fichas sem gastar a melhoria. A descrição, atributos e evolução ficam em uma região rolável; o botão separado de confirmação permanece visível. Teclado e gamepad preservam a escolha original. 
+- No vilarejo horizontal com toque, o seletor agrupado substitui a linha redundante de categorias; mais área para leitura. A navegação de controle físico continua com as abas.
+- Nenhuma nova regra de jogo. Verifica o layout na [prévia isolada](https://ybbento.github.io/cinzas-do-ermo/qa/mobile.html), também com resolução 480 × 270.
 
 ## Correções v1.5.1 — interface móvel
 - HUD compacto automático em telas com até 600 px de largura ou paisagem com até 550 px de altura: vida, nível, abates, fôlego, combo, tempo, objetivo e alerta ativo; chefe com barras e fraqueza. Mapa e informações secundárias passam para um caderno pausado, com retomada imediata, incluindo clima, ameaças, rastros, poderes, resistências, preparação e ingredientes. Teclado e controle também podem abrir o caderno com M / View nessas dimensões. Em telas maiores, o HUD completo e mapa ao vivo continuam.

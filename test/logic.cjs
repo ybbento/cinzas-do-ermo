@@ -580,3 +580,35 @@ console.log("PASS v1.5.1: preparação recolhível, navegação mantém a área 
 r('globalThis.oldGetEl=document.getElementById;document.getElementById=id=>["campPrepToggle","mobileMapBtn","expeditionLedger","ledgerFacts","ledgerMap","compactAlert"].includes(id)?null:oldGetEl(id);setMode("menu");navigateJournal("contracts");start();setMode("paused");setMode("playing");toggleMap();document.getElementById=oldGetEl');
 eq("mode","playing");eq("run.expedition.mapOpen",true);
 console.log("PASS v1.5.1: scripts novos toleram HTML anterior em cache sem controles novos.");
+
+// v1.5.2: mobile preferences are validated and persist locally, never in profile.
+r('profile=defaultProfile();setMode("menu");var prefProfile152=JSON.stringify(profile);var save152=localStorage.getItem(profileKey)');
+eq('normalizeMobilePreferences({hud:"full",hand:"right",size:"large",opacity:"invalid"}).hud',"full");
+eq('normalizeMobilePreferences({hud:"full",hand:"right",size:"large",opacity:"invalid"}).opacity',"normal");
+eq('normalizeMobilePreferences(null).hand',"left");
+eq('setMobilePreference("hud","full")',true);
+eq('setMobilePreference("hand","right")',true);
+eq('setMobilePreference("size","large")',true);
+eq('setMobilePreference("opacity","soft")',true);
+eq('setMobilePreference("opacity","unknown")',false);
+eq('setMobilePreference("__proto__","full")',false);
+eq('JSON.parse(localStorage.getItem(MOBILE_PREFS_KEY)).hand',"right");
+eq('$("game").dataset.mobileSize',"large");
+eq('JSON.stringify(profile)',r('prefProfile152'));eq('localStorage.getItem(profileKey)',r('save152'));
+r('mobilePreferences={...MOBILE_DEFAULTS};initMobilePreferences()');eq("mobilePreferences.hand","right");
+r('$("mobileReset").onclick()');eq("mobilePreferences.hud","essential");eq("mobilePreferences.hand","left");
+eq('cycleMobilePreference("mobileSize")',true);eq('mobilePreferences.size',"large");
+r('$("mobileReset").onclick()');
+// Real upgrade callbacks: browsing does not spend the level; only confirmation
+// applies the selected upgrade; keyboard/controller continue to work normally.
+r('selected="forest";start();setInputPreference("touch");setInput("touch");globalThis.matchMedia=()=>({matches:true});run.pending=1;chooseUpgrade();var upgradeSnapshot152=JSON.stringify(run.up)');
+eq('mobileChoiceEnabled()',true);eq('$("game").dataset.mobileChoice',"true");eq('$("mobileChoiceNav").childNodes.length',3);
+r('$("mobileChoiceNav").childNodes[1].onclick()');eq('mobileChoiceIndex',1);eq('run.pending',1);eq('JSON.stringify(run.up)',r('upgradeSnapshot152'));
+r('var selected152=$("choiceCards").childNodes[1].dataset.upgrade;var rank152=run.up[selected152]||0;setInput("gamepad")');
+eq('mobileChoiceEnabled()',false);eq('$("game").dataset.mobileChoice',"false");
+r('setInput("touch");$("mobileChoiceConfirm").onclick()');eq('run.up[selected152]',r('rank152')+1);eq('run.pending',0);eq('mode',"playing");
+r('$("mobileChoiceConfirm").onclick()');eq('run.up[selected152]',r('rank152')+1);
+r('run.pending=1;chooseUpgrade();globalThis.matchMedia=oldMedia;syncMobilePresentation()');eq('mobileChoiceEnabled()',false);eq('$("game").dataset.mobileChoice',"false");r('$("choiceCards").childNodes[0].onclick()');eq('mode',"playing");
+r('setInputPreference("auto");globalThis.matchMedia=oldMedia;globalThis.oldGet152=document.getElementById;document.getElementById=id=>["mobilePreferences","mobileChoice","mobileChoiceNav","mobileChoiceScroll","mobileChoicePreview","mobileChoiceConfirm","mobileHud","mobileHand","mobileSize","mobileOpacity","mobileReset"].includes(id)?null:oldGet152(id);initMobilePreferences();run.pending=1;chooseUpgrade();$("choiceCards").childNodes[0].onclick();document.getElementById=oldGet152');
+eq('mode',"playing");
+console.log("PASS v1.5.2: preferências locais validadas e restauráveis; prévia de melhorias sem consumo; confirmação aplica uma única vez; gamepad, rotação, teclado e HTML antigo preservados.");

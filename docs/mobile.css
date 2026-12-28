@@ -194,10 +194,10 @@
 #game[data-mode="menu"]{touch-action:pan-x pan-y}
 #game .camp-screen .tabs{touch-action:pan-x}
 @media(max-width:600px),(orientation:landscape) and (max-height:550px){
- #game[data-input="touch"] .camp-screen .tabs{display:none}
- #game[data-input="touch"] .camp-screen .mobile-journal-nav{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #b7aa7755;background:transparent;min-width:0}
- #game[data-input="touch"] .camp-screen .mobile-journal-nav label{font-size:12px;white-space:nowrap;margin:0;color:#dacbae}
- #game[data-input="touch"] .camp-screen .mobile-journal-nav select{min-width:0;flex:1;max-width:100%;min-height:40px;padding:6px 28px 6px 10px;border:1px solid #bda56c88;border-radius:4px;color:#f4dfb2;background:#1b2a20;font:600 16px/1.2 system-ui;appearance:auto}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) .camp-screen .tabs{display:none}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) .camp-screen .mobile-journal-nav{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #b7aa7755;background:transparent;min-width:0}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) .camp-screen .mobile-journal-nav label{font-size:12px;white-space:nowrap;margin:0;color:#dacbae}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) .camp-screen .mobile-journal-nav select{min-width:0;flex:1;max-width:100%;min-height:40px;padding:6px 28px 6px 10px;border:1px solid #bda56c88;border-radius:4px;color:#f4dfb2;background:#1b2a20;font:600 16px/1.2 system-ui;appearance:auto}
 }
 @media(orientation:landscape) and (max-height:550px){
  #game #menu:has(#campPrepToggle):not([data-prep-open="true"]){grid-template-columns:minmax(0,1fr)}
@@ -212,4 +212,88 @@
  #game .camp-screen .village-hero p{font-size:13px;margin:0 0 7px}
  #game .ledger-content{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
  #game .ledger-map canvas{max-width:100%}
+}
+
+/* v1.5.2 — readable, configurable compact interface and a thumb-friendly
+   choice inspector. The HUD presets never hide active objectives or bosses. */
+.mobile-preferences{margin:12px 0;padding:12px;border:1px solid #bba37169;background:#112017;border-radius:5px;text-align:left}
+.mobile-preferences h3{margin:0;font:400 23px/1.2 Georgia;color:#e8cca0}
+.mobile-preferences p{font-size:13px;line-height:1.45;margin:5px 0 12px}
+.mobile-pref-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+.mobile-pref-grid label{font-size:14px;color:#ded9c6;line-height:1.25}
+.mobile-pref-grid select{width:100%;min-width:0;min-height:44px;background:#24362a;color:#f1e1c1;border:1px solid #bda77677;border-radius:4px;font:500 16px/1.25 system-ui;padding:6px}
+#game #mobileReset{min-height:44px;margin-top:12px}
+.mobile-choice{display:none}
+@media(max-width:600px),(orientation:landscape) and (max-height:550px){
+ #game[data-mobile-hud="essential"][data-mode="playing"] .vital-sub{display:none}
+ #game[data-mobile-hud="essential"][data-mode="playing"] .combo-heading,
+ #game[data-mobile-hud="essential"][data-mode="playing"] .combat-panel>.combat-track{display:none}
+ #game[data-mobile-hud="essential"][data-mode="playing"] .guard-instrument{margin:0}
+ #game[data-mobile-hud="essential"][data-mode="playing"] .guard-heading{margin:0}
+ #game[data-mobile-hud="essential"][data-mode="playing"] .xp-row{display:none}
+ #game[data-mobile-hud="essential"][data-mode="playing"] .bottomhud .xp-track{height:5px}
+ #game[data-mode="playing"] .hud-top .contract strong{font-size:clamp(19px,5vw,24px)}
+ #game[data-mode="playing"] .hud-top .contract #objective{line-height:1.35}
+ #game[data-mode="playing"] .hud-top .combat-feedback:not(.hidden){font-size:12px;line-height:1.3}
+ #game[data-input="touch"][data-mode="playing"]{--touch-max:54px;--joy-max:108px;--touch-alpha:.76;--touch-fill:rgba(21,34,24,var(--touch-alpha))}
+ #game[data-input="touch"][data-mobile-size="small"]{--touch-max:44px;--joy-max:84px}
+ #game[data-input="touch"][data-mobile-size="large"]{--touch-max:60px;--joy-max:124px}
+ #game[data-input="touch"][data-mobile-opacity="soft"]{--touch-alpha:.48}
+ #game[data-input="touch"][data-mobile-opacity="solid"]{--touch-alpha:.96}
+ #game[data-input="touch"] .joystick{width:clamp(76px,23vw,var(--joy-max));height:clamp(76px,23vw,var(--joy-max));background:var(--touch-fill);border-color:#d3ca9d90}
+ #game[data-input="touch"] .touch-buttons{--touch-key:clamp(44px,calc((100vw - var(--safe-l) - var(--safe-r) - 104px)/4),var(--touch-max));gap:4px}
+ #game[data-input="touch"] .touch-buttons button,#game[data-input="touch"] .touch-buttons button:nth-child(3),#game[data-input="touch"] .touch-buttons button:nth-child(4){background:var(--touch-fill);border-color:#ddcaa084;box-shadow:0 1px 5px #0008}
+ #game[data-input="touch"] .touch-buttons button small{color:#f4e7cb;font-size:10px;font-weight:650;text-shadow:0 1px 3px #000,0 1px 5px #000}
+ #game[data-input="touch"] .touch-buttons button.cooling{opacity:1;border-color:#786e5766}
+ #game[data-input="touch"] #touchHeavy{background:rgba(94,69,35,var(--touch-alpha))}
+ #game[data-input="touch"][data-mobile-hand="right"] .joystick{left:auto;right:var(--safe-r)}
+ #game[data-input="touch"][data-mobile-hand="right"] .touch-buttons{right:auto;left:var(--safe-l)}
+ #game[data-input="touch"][data-mobile-hand="right"] #interactHint{left:auto;right:var(--safe-r)}
+ #game[data-mobile-choice="true"] #choiceScreen:has(#mobileChoice){overflow:hidden;padding-block:var(--safe-t) var(--safe-b)}
+ #game[data-mobile-choice="true"] #choiceScreen:has(#mobileChoice) .choice-shell{height:100%;min-height:0;max-height:100%;display:flex;gap:6px;margin:0 auto;overflow:hidden}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-header{display:flex;flex-wrap:wrap;justify-content:space-between;padding:3px 0 5px;gap:4px;flex-shrink:0}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-heading{text-align:left}
+ #game[data-mobile-choice="true"] #choiceTitle{font-size:23px;margin:2px 0}
+ #game[data-mobile-choice="true"] #choiceCount{font-size:11px;letter-spacing:.5px}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-character{display:none}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-stats{justify-content:flex-start;gap:1px}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-stats>span{padding:3px 6px;gap:1px}
+ #game[data-mobile-choice="true"] #choiceScreen .choice-stats b{font-size:12px}
+ #game[data-mobile-choice="true"] #choiceScreen #choiceCards,
+ #game[data-mobile-choice="true"] #choiceScreen .choice-footer{display:none}
+ #game[data-mobile-choice="true"] .mobile-choice{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px;overflow:hidden}
+ #game .mobile-choice nav{display:flex;gap:4px;flex-shrink:0;min-width:0}
+ #game .mobile-choice-tab{min-width:0;flex:1;min-height:44px;padding:5px 6px;background:#17281e;color:#decead;font-size:clamp(12px,2.5vw,15px);line-height:1.25;border:1px solid #a99b6c66;border-radius:4px;overflow-wrap:anywhere}
+ #game .mobile-choice-tab[aria-pressed="true"]{background:#4b402a;border-color:#e7c483;color:#fff0c9}
+ #game .mobile-choice-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+ #game .mobile-choice .mobile-preview-card{display:grid;grid-template-columns:clamp(65px,20vw,110px) minmax(0,1fr);min-width:0;max-width:none;min-height:100%;height:auto;cursor:default;animation:none;transform:none;box-shadow:none}
+ #game .mobile-choice .mobile-preview-card .card-illustration{width:100%;height:auto;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #b9a67642;border-bottom:0;overflow:hidden}
+ #game .mobile-choice .mobile-preview-card .choice-painted{width:min(76px,90%);height:auto;aspect-ratio:1}
+ #game .mobile-choice .mobile-preview-card .choice-tag{font-size:9px;white-space:normal;line-height:1.25;inset:6px 4px auto}
+ #game .mobile-choice .mobile-preview-card .choice-content{padding:9px;gap:6px}
+ #game .mobile-choice .mobile-preview-card .choice-name{font-size:22px;line-height:1.15}
+ #game .mobile-choice .mobile-preview-card .desc,#game .mobile-choice .mobile-preview-card .choice-stat,#game .mobile-choice .mobile-preview-card .req-line{font-size:14px;line-height:1.4}
+ #game .mobile-choice .mobile-preview-card .choice-stat small,#game .mobile-choice .mobile-preview-card .choice-path small{font-size:12px;line-height:1.3}
+ #game .mobile-choice-action{display:flex;justify-content:center;flex-shrink:0;background:#111c16;padding:2px 0}
+ #game #mobileChoiceConfirm{min-height:44px;margin:0;font-size:15px;max-width:100%;padding:7px 12px}
+ #game .mobile-choice .choice-confirm,#game .mobile-choice .choice-key{display:none}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #game[data-input="touch"] .joystick{width:clamp(76px,26vh,var(--joy-max));height:clamp(76px,26vh,var(--joy-max))}
+ #game[data-input="touch"] .touch-buttons{--touch-key:clamp(44px,15vh,var(--touch-max))}
+ /* The grouped selector already includes all sections. Removing the duplicate
+    top row frees 44 pixels for reading on short landscape screens. */
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) #menu:has(#journalSection){grid-template-rows:44px minmax(0,1fr) 52px}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) #menu:has(#journalSection) .group-nav{display:none}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) #menu:has(#journalSection) .journal,
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) #menu:has(#journalSection) .camp-loadout{grid-row:2}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) #menu:has(#journalSection) .camp-footer{grid-row:3}
+ #game[data-input="touch"]:not([data-navigation="gamepad"]) .camp-screen .mobile-journal-nav select{min-height:44px}
+ #game[data-input="touch"] .camp-screen .journal-main{padding-top:3px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #game[data-input="touch"] .joystick{width:76px;height:76px}
+ #game[data-input="touch"] .touch-buttons{--touch-key:clamp(44px,calc((100vw - var(--safe-l) - var(--safe-r) - 94px)/4),48px)}
+ .mobile-pref-grid{grid-template-columns:1fr;gap:5px}
+ .mobile-pref-grid label:not(:first-child){margin-top:6px}
 }

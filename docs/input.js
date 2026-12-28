@@ -13,14 +13,14 @@ function currentInput(){return inputPreference==="touch"?"touch":activeInput==="
 function setInput(kind){if(kind==="touch"&&inputPreference==="keyboard")kind="keyboard";if(activeInput===kind)return;activeInput=kind;if(kind!=="gamepad"){padMove={x:0,y:0};clearPadFocus()}if(kind!=="touch"){joy.x=joy.y=0;resetStick()}syncInputUI();if(kind==="gamepad"&&mode!=="playing")focusPadFirst()}
 function syncInputUI(){
  const input=currentInput(),game=$("game"),labels=padLabels(),pad=activeInput==="gamepad",touching=input==="touch";
- game.dataset.input=input;game.dataset.touch=String(touching);$("touchControls").classList.toggle("hidden",!touching||mode!=="playing");$("inputChip").textContent=pad?"Controle conectado":touching?"Toque":"Teclado e mouse";
+ game.dataset.input=input;game.dataset.navigation=pad?"gamepad":input;game.dataset.touch=String(touching);$("touchControls").classList.toggle("hidden",!touching||mode!=="playing");$("inputChip").textContent=pad?"Controle conectado":touching?"Toque":"Teclado e mouse";
  $("titlePrompt").textContent=pad?(padKind==="ps"?"× Confirmar · ○ Voltar · direcional":"A Confirmar · B Voltar · direcional"):touching?"Toque para escolher":"Mouse ou teclado · controle compatível";
  $("menuHint").textContent=pad?(padKind==="ps"?"L1 / R1 Abas · × Confirmar · ○ Voltar":"LB / RB Abas · A Confirmar · B Voltar"):touching?"Escolhe tua próxima caçada":"Esc Voltar · seleciona tua caçada";
  $("backKey").textContent=pad?labels.back:touching?"‹":"Esc";
  for(const [key,k] of [["Guard","C"],["Heavy","F"],["Skill","R"],["Rune","Q"],["Dash","␣"],["Potion","E"]]){const el=$("dock"+key).querySelector("kbd");if(el)el.textContent=pad?labels[key.toLowerCase()]:k}
  $("mapBtn").textContent=pad?labels.map:touching?"▣":"M";$("mapBtn").title=pad?labels.map+" · Mapa":touching?"Mapa":"M · Mapa";
  const hint=document.querySelector?.(".bottomhud>small");if(hint)hint.textContent=pad?"Analógico · Mover  |  "+labels.interact+" · Explorar  |  "+labels.map+" · Mapa  |  "+labels.pause+" · Pausa":"WASD · Mover  |  Espada automática  |  G · Explorar  |  M · Mapa  |  Esc · Pausa";
- $("inputPreference").value=inputPreference;if(mode==="choice"||mode==="story")choiceInputHints();
+ $("inputPreference").value=inputPreference;if(typeof syncMobilePresentation==="function")syncMobilePresentation();if(mode==="choice"||mode==="story")choiceInputHints();
 }
 function setInputPreference(value){if(!["auto","touch","keyboard"].includes(value))return;inputPreference=value;try{localStorage.setItem(INPUT_KEY,value)}catch{}if(value==="touch"&&activeInput!=="gamepad")activeInput="touch";if(value==="keyboard"&&activeInput==="touch")activeInput="keyboard";if(value==="auto"&&activeInput!=="gamepad")activeInput=touch?"touch":"keyboard";syncInputUI()}
 function showPadConnection(text){if(text===padConnectionText)return;padConnectionText=text;$("padStatus").textContent=text}
@@ -28,7 +28,7 @@ function initInput(){
  try{const saved=localStorage.getItem(INPUT_KEY);if(["auto","touch","keyboard"].includes(saved))inputPreference=saved}catch{}
  activeInput=(inputPreference==="touch"||inputPreference==="auto"&&touch)?"touch":"keyboard";syncInputUI();
  showPadConnection(typeof navigator.getGamepads==="function"?"Conecta um controle USB ou Bluetooth e aperta um botão.":"Este ambiente não disponibiliza a Gamepad API; teclado e toque continuam disponíveis.");
- $("inputPreference").addEventListener("change",e=>setInputPreference(e.target.value));
+ $("inputPreference").addEventListener("change",e=>setInputPreference(e.target.value));if(typeof initMobilePreferences==="function")initMobilePreferences();
  $("game").addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||e.pointerType==="pen")setInput("touch");else if(e.pointerType==="mouse"&&inputPreference!=="touch")setInput("keyboard")},true);
  document.addEventListener("fullscreenchange",()=>{$("fullscreenLabel").textContent=document.fullscreenElement?"Sair da tela cheia":"Tela cheia"});
 }
@@ -55,6 +55,7 @@ function confirmPad(){
  const targets=padTargets();if(!targets.includes(padFocused))focusPadFirst();const el=padFocused;if(!el)return;
  if(el.tagName==="SELECT"&&el.id.startsWith("audio-")){cycleAudioVolume(el.id.slice(6));return}
  if(el.tagName==="SELECT"&&el.id==="visualPreference"){const opts=["auto","detailed","light"];setVisualPreference(opts[(opts.indexOf(visualPreference)+1)%opts.length]);return}
+ if(el.tagName==="SELECT"&&typeof cycleMobilePreference==="function"&&cycleMobilePreference(el.id))return;
  if(el.tagName==="SELECT"&&el.id==="inputPreference"){const options=["auto","touch","keyboard"];setInputPreference(options[(options.indexOf(inputPreference)+1)%options.length]);return}
  const oldMode=mode,oldData={...el.dataset},oldRect=el.getBoundingClientRect();el.click?.();
  if(mode!==oldMode){clearPadFocus();focusPadFirst();return}
