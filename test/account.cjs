@@ -16,9 +16,9 @@ async function boot({sdkUnavailable=false,config=true}={}){
   signInWithPopup:async()=>{auth.currentUser={uid};return{user:auth.currentUser}},
   signOut:async()=>{auth.currentUser=null},
   doc:(_db,collection,id)=>collection+'/'+id,
-  getDocFromServer:async ref=>{if(denied)throw Error('permission-denied');return snap(ref)},
+  getDocFromServer:async ref=>{if(denied)throw Object.assign(Error('hidden detail'),{code:'permission-denied'});return snap(ref)},
   serverTimestamp:()=>123,
-  runTransaction:async (_db,fn)=>{if(denied)throw Error('permission-denied');let write;await fn({get:async ref=>snap(ref),set:(ref,data)=>write=[ref,data]});if(write)remote.set(...write)}
+  runTransaction:async (_db,fn)=>{if(denied)throw Object.assign(Error('hidden detail'),{code:'permission-denied'});let write;await fn({get:async ref=>snap(ref),set:(ref,data)=>write=[ref,data]});if(write)remote.set(...write)}
  };
  const cx={console,ERMO_FIREBASE_CONFIG:config?{apiKey:'test',authDomain:'test',projectId:'test',appId:'test'}:null,
   ermoGame:{atTitle:()=>atTitle,readProfile:()=>structuredClone(profile),newProfile:()=>fresh(),replaceProfile:p=>{assert(atTitle);profile=structuredClone(p);return true}},
@@ -42,7 +42,7 @@ async function boot({sdkUnavailable=false,config=true}={}){
  await t.click('accountSign');t.setUid('first');await t.click('accountSign');assert.equal(t.profile().marks,31);
  t.remote.set('players/first',{payload:JSON.stringify(fresh(64)),revision:3});t.cx.ermoAccount.onSave(fresh(42));await t.click('accountSync');assert.match(t.node('accountStatus').textContent,/Outro dispositivo/);
  t.decisions.push(false);await t.click('accountSync');assert.equal(t.profile().marks,64);assert.equal(JSON.parse(t.storage.get(base)).marks,17);
- await t.click('accountSign');t.setDenied(true);await t.click('accountSign');assert.equal(t.profile().marks,17);assert.equal(t.auth.currentUser,null);assert.match(t.node('accountStatus').textContent,/Não foi possível abrir/);
+ await t.click('accountSign');t.setDenied(true);await t.click('accountSign');assert.equal(t.profile().marks,17);assert.equal(t.auth.currentUser,null);assert.match(t.node('accountStatus').textContent,/Não foi possível abrir/);assert.match(t.node('accountStatus').textContent,/Código: permission-denied/);assert(!t.node('accountStatus').textContent.includes('hidden detail'));
  t.setTitle(false);await t.click('accountSign');assert.equal(t.auth.currentUser,null);
  const fallback=await boot({sdkUnavailable:true});assert.equal(fallback.node('accountSign').disabled,true);assert.equal(fallback.node('playBtn').disabled,false);
  const unset=await boot({config:false});assert.equal(unset.node('accountSign').disabled,true);assert.equal(unset.node('playBtn').disabled,false);

@@ -7,6 +7,38 @@ const sign=document.getElementById("accountSign"), status=document.getElementByI
 const maxChars=300000, base="cinzas-do-ermo-profile-v1";
 let service=null, active=null, revision=0, pending=null, timer=null, inFlight=null, blocked=false, changing=false;
 const report=t=>{status.textContent=t};
+// Expose only a whitelisted error code, never an error payload, token or UID.
+function errorCode(err){
+ const raw=typeof err?.code==="string"?err.code:
+  ["invalid-save","profile-switch","permission-denied","unavailable","not-found","save-conflict"].includes(err?.message)?err.message:"unknown";
+ return /^[a-z0-9/-]{1,64}$/.test(raw)?raw:"unknown";
+}
+function cloudError(err){
+ const code=errorCode(err);
+ const hint={
+  "permission-denied":"O Firestore recusou o acesso. Confere as regras publicadas para a coleção players.",
+  "unauthenticated":"O Firestore não reconheceu tua sessão Google. Tenta entrar novamente.",
+  "not-found":"Banco não encontrado. Confere o Firestore (default) do projeto.",
+  "unavailable":"Firestore indisponível. Confere a internet e tenta novamente.",
+  "deadline-exceeded":"O Firestore demorou a responder. Tenta novamente.",
+  "resource-exhausted":"A cota do Firestore foi atingida. Tenta mais tarde.",
+  "failed-precondition":"O Firestore precisa de uma configuração adicional. Confere o console.",
+  "invalid-save":"O save online não está no formato esperado.",
+  "profile-switch":"O perfil só pode ser aberto no menu principal."
+ }[code]||"Não foi possível comunicar com o Firestore.";
+ return hint+" (Código: "+code+")";
+}
+function authError(err){
+ const code=errorCode(err);
+ return ({
+  "auth/popup-blocked":"A janela Google foi bloqueada. Permite pop-ups e tenta de novo.",
+  "auth/popup-closed-by-user":"Entrada cancelada.",
+  "auth/cancelled-popup-request":"Entrada cancelada.",
+  "auth/unauthorized-domain":"O domínio do jogo não está autorizado no Firebase Authentication.",
+  "auth/operation-not-allowed":"O método Google não está ativado no Firebase Authentication.",
+  "auth/network-request-failed":"Sem comunicação com o Google. Confere tua internet."
+ }[code]||"Entrada Google indisponível.")+" (Código: "+code+")";
+}
 const cacheKey=uid=>base+":google:"+uid;
 const draftKey=uid=>cacheKey(uid)+":draft";
 function read(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
@@ -51,7 +83,7 @@ async function flush(){
    }catch(err){
      if(active?.uid===uid){
        blocked=err.message==="save-conflict";
-       report(blocked?"Outro dispositivo atualizou teu perfil. Usa Sincronizar.":"Sem conexão com a nuvem · teu progresso ficou neste aparelho");
+       report(blocked?"Outro dispositivo atualizou teu perfil. Usa Sincronizar.":cloudError(err)+" Teu progresso ficou neste aparelho.");
      }
      return false;
    }
@@ -62,7 +94,9 @@ async function flush(){
 async function loadAccount(user){
  if(!user||!game.atTitle())return;
  setBusy(true);
+ const guestBefore=game.readProfile();let switched=false;
  try{
+   report("Google autenticado · abrindo o perfil no Firestore…");
    const snap=await service.getDocFromServer(service.doc(service.db,"players",user.uid));
    const remote=snap.exists()?snap.data():null;
    let data=remote?parse(remote.payload):null;
@@ -83,12 +117,14 @@ async function loadAccount(user){
      pending=JSON.stringify(data);
    }
    active=user;
-   game.replaceProfile(data);write(cacheKey(user.uid),data);
+   if(!game.replaceProfile(data))throw new Error("profile-switch");
+   switched=true;write(cacheKey(user.uid),data);
    if(pending){write(draftKey(user.uid),{revision,payload:pending});await flush()}
    showState();if(!pending)report("Conta Google conectada · progresso sincronizado");
  }catch(err){
-   active=null; pending=null; blocked=false;
-   report("Não foi possível abrir o perfil online. Teu progresso de visitante está preservado.");
+   active=null; pending=null; blocked=false;revision=0;
+   if(switched&&game.atTitle())game.replaceProfile(guestBefore);
+   report("Não foi possível abrir o perfil online. "+cloudError(err)+" Teu progresso de visitante está preservado.");
    try{await service.signOut(service.auth)}catch{}
  }finally{setBusy(false);showState()}
 }
@@ -112,7 +148,7 @@ async function resolveSync(){
      }
    }
    if(pending)await flush();else if(!blocked)report("Progresso sincronizado com Google");
- }catch{report("Não foi possível sincronizar. Tenta novamente com conexão.")}
+ }catch(err){report("Não foi possível sincronizar. "+cloudError(err))}
  finally{setBusy(false);showState()}
 }
 async function signClick(){
@@ -133,7 +169,7 @@ async function signClick(){
      const result=await service.signInWithPopup(service.auth,new service.GoogleAuthProvider());
      await loadAccount(result.user);
    }catch(err){
-     report(err.code==="auth/popup-blocked"?"A janela Google foi bloqueada. Permite pop-ups e tenta de novo.":"Entrada cancelada ou indisponível. Tu podes jogar como visitante.");
+     report(authError(err)+" Tu podes jogar como visitante.");
      try{await service.signOut(service.auth)}catch{}
    }finally{setBusy(false);showState()}
  }
