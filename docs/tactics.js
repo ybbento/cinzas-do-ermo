@@ -19,7 +19,7 @@ function tacticCanAttack(e,counts){
 }
 function tacticRecordAttack(e,counts){if(!e.isBoss){const key=tacticRole(e);counts[key]=(counts[key]||0)+1}}
 function tacticAim(e,p,r,attack){
- const v=r?.world?.velocity||{x:0,y:0},ranged=["orb","venom"].includes(attack);
+ const v=r?.world?.velocity||{x:0,y:0},ranged=["orb","venom","hexFan","spitFan"].includes(attack);
  if(!ranged)return {x:p.x,y:p.y};
  // Modest lead; never relocates projectiles or adjusts a locked aim afterward.
  const d=Math.hypot(p.x-e.x,p.y-e.y),lead=Math.min(.58,.23+d/680);

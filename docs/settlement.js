@@ -84,7 +84,7 @@ function settlementOpt(opt){opt.bonus+=profile.settlement.rank*.03;return opt}
 function goalLine(done,label){return '<li class="'+(done?'fulfilled':'')+'"><i aria-hidden="true">'+(done?'✓':'◇')+'</i><span>'+label+'</span></li>'}
 function villageHTML(){
  const s=profile.settlement,n=villageLevel(s);
- let h='<section class="village-hero"><div class="village-hero-info"><span>Pedra do Freixo</span><h3>'+villageTitle(s)+'</h3><p>'+n+' / 15 melhorias · '+Object.values(s.buildings).filter(x=>x>0).length+'/5 construções</p></div><div class="village-growth"><div><i style="width:'+(n/15*100)+'%"></i></div><small>'+(n===15?'A vila está completa.':'Expande a base com marcas e materiais das caçadas.')+'</small></div></section><div class="village-quick"><button class="tiny alt" data-village-tab="factions">Facções</button><button class="tiny alt" data-village-tab="chronicle">Campanha principal</button><button class="tiny alt" data-village-tab="camp">Melhorias do vigia</button></div>'+practiceHTML()+'<div class="village-buildings">';
+ let h='<section class="village-hero"><div class="village-hero-info"><span>Pedra do Freixo</span><h3>'+villageTitle(s)+'</h3><p>'+n+' / 15 melhorias · '+Object.values(s.buildings).filter(x=>x>0).length+'/5 construções</p></div><div class="village-growth"><div><i style="width:'+(n/15*100)+'%"></i></div><small>'+(n===15?'A vila está completa.':'Expande a base com marcas e materiais das caçadas.')+'</small></div></section><div class="village-quick"><button class="tiny alt" data-village-tab="factions">Facções</button><button class="tiny alt" data-village-tab="chronicle">Campanha principal</button><button class="tiny alt" data-village-tab="camp">Melhorias do vigia</button></div>'+rareHuntHTML()+practiceHTML()+'<div class="village-buildings">';
  for(const[id,d]of Object.entries(BUILDINGS)){const level=s.buildings[id],c=buildingCost(id);h+='<article class="village-building" style="--building:'+d.color+'"><canvas width="160" height="100" data-building-art="'+id+'" aria-label="'+d.name+', nível '+level+'"></canvas><div class="village-build-content"><div class="building-head"><h4>'+d.name+'</h4><b>'+level+'/3</b></div><div class="building-levels">'+[1,2,3].map(x=>'<i class="'+(x<=level?'built':'')+'"></i>').join("")+'</div><p>'+d.desc+'</p><div class="village-action">'+(level===3?'<span class="building-complete">Completa</span>':'<small>'+c.marks+' ✦ · '+c.count+' '+MATERIALS[c.mat].name+' <em>('+profile.bag[c.mat]+' teus)</em></small><button class="tiny" data-building="'+id+'" '+(canBuild(id)?'':'disabled')+'>'+(level?'Expandir':'Construir')+'</button>')+'</div></div></article>'}
  return h+'</div>'
 }
@@ -127,7 +127,7 @@ function createWorldSite(r,type,center,min,max,rad,spacing){
  const m=r.expedition,s={id:1000+m.sites.length,type,...xy,seen:true,done:false};m.sites.push(s);m.discovered++;m.mapDirty=true;return s
 }
 function activateWorldSite(r,s){s.done=true;r.expedition.opened++;r.expedition.mapDirty=true;effect("skillRing",s.x,s.y,{r:70,life:.75,type:"arcane"});}
-function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent)}
+function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent||r.rare?.boss)}
 function worldChallengeBlocked(r){return r.bossSpawned||r.secretActive||activeWorldChallenge(r)||r.depths.trial||r.expedition.trial}
 function worldGuard(r,site,i,variant=false){
  const pool=r.contract.roster.filter(([,t])=>t<=r.t),type=pool[i%pool.length][0],def=MONSTERS[type];

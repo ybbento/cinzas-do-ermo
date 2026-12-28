@@ -111,7 +111,7 @@ function variantDeath(e,r){
 }
 function variantTick(r,dt){
  for(const e of r.enemies)if(!e.dead&&e.variant==="regen"&&r.t-e.variantLastHit>=2.5)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*.07*dt);
- for(const b of r.depths.blasts){b.left-=dt;if(b.left<=0){effect("volatileBlast",b.x,b.y,{r:b.r,life:.5,type:"fire"});particles(b.x,b.y,VARIANTS.volatile.color,16,145);combatThreat(b.damage,b.x,b.y,q=>dist(b,q)<b.r+r.player.r&&dungeonLOS(r.expedition,b,q))}}
+ for(const b of r.depths.blasts){b.left-=dt;if(b.left<=0){effect("volatileBlast",b.x,b.y,{r:b.r,life:.5,type:"fire"});particles(b.x,b.y,VARIANTS.volatile.color,16,145);combatThreat(b.damage,b.x,b.y,q=>dist(b,q)<b.r+r.player.r&&dungeonLOS(r.expedition,b,q),"fire")}}
  r.depths.blasts=r.depths.blasts.filter(b=>b.left>0)
 }
 function initDepths(r){

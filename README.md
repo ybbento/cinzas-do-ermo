@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.3: A Forja dos Vigias
+# Cinzas do Ermo — v1.4: As Cicatrizes do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,15 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
 - P/Escape: pausa.
+
+## Novidades v1.4 — As Cicatrizes do Ermo
+- Movimentação: aceleração e desaceleração rápidas, controle proporcional e esquiva de direção travada preservada. Colisão estática por subpassos de até 7 unidades e busca do ponto de contato, deslizamento por eixos, separação corporal suave de inimigos/jogador com limite por quadro e sem empurrão durante a esquiva. Projéteis verificam obstáculos e alvos ao longo do percurso, em superfície e masmorras.
+- Ferimentos: criaturas recebem marcas visuais nos limiares de 70% e 35% da vida. Ferimentos graves reduzem 8% da velocidade dos inimigos comuns. Golpes fortes/rupturas que causam a morte ou finalizações de inimigos já com postura quebrada podem destacar fragmentos estilizados de patas/garras/membros ou armaduras, com recorte visual do remanescente, sem gore realista. Baixa vitalidade do vigia tem sinal visual, sem penalidade permanente. Respeita efeitos leves e movimento reduzido.
+- Ataques alternados por família: malditos/feras (garra lateral), constructos/pesados (corte de flanco), espectros (tridente arcano), artrópodes (salva venenosa), elementais (arco de fogo/geada). A preparação fixa a direção, áreas e linhas anunciam o alcance. Aparo, esquiva e quebra de postura continuam válidos. Bestiário descreve padrões adicionais.
+- Cinco resistências de armadura escaladas pela raridade: físico, fogo, veneno, geada e arcano. Couro (físico/veneno), cota (físico/fogo), manto inscrito (arcano/geada) e manto das trilhas (geada/veneno/fogo). Limite de 60% por tipo, acumulado multiplicativamente com defesa geral, bloqueio e escudo; painel em Equipamentos, indicação do tipo de impacto no HUD.
+- Dois chefes raros inéditos de três fases, com visual procedural original: O Juramento Partido (Ruínas do Sino e Ermos de Cinábrio; aço, corte amplo e estocada) e A Ceifadora do Véu (Vale das Brumas, Charco das Raízes e Cordilheira do Inverno; geada, ceifa e estocada). Ambos alternam padrões cruzados nas fases seguintes; ataques anunciados e canceláveis por quebra de postura conforme regras existentes. Sem reforços de fase. Novas hordas e o chefe principal aguardam o término do duelo; inimigos já presentes continuam.
+- Rastreamento opcional: ativa em Vilarejo ou Contratos, em uma região comum externa. Após oito segundos, localiza três vestígios sequenciais no minimapa, investiga com G/LB/toque e segue ao covil. HUD dá direção/distância. O rastro não compete com desafios ativos e se perde se o chefe principal despertar antes do duelo. Primeira vitória de cada alvo rende 18 marcas, quatro materiais e armadura lendária; repetições 10 marcas, quatro materiais e armadura épica. A caçada prossegue normalmente; recompensas são liquidadas no encerramento. Registro no bestiário e preferência opcional no perfil v7. Sem alterações ao Firebase ou às regras.
+- Validação de regressão, testes de combate e rastreamento, perfil de visitante/conta, renderização simulada; balanceamento prolongado e controles físicos ainda requerem playtest.
 
 ## Novidades v1.3 — A Forja dos Vigias
 - Quatro estilos de luta: Edrik (duelista, +20% pressão no contra-ataque), Maura (corte alquímico, ruptura com dano adicional de veneno), Lys (dança da geada, intervalo de ataque 15% menor em movimento e +12 alcance, ruptura de 128%), Orun (muralha rúnica, +25% pressão, defesa fortalecida). Cada estilo possui janela de aparo, redução de dano e consumo de fôlego próprios.

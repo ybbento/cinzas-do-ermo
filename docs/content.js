@@ -1,5 +1,5 @@
 "use strict";
-const VERSION="1.3";
+const VERSION="1.4";
 const DAMAGE_TYPES={steel:{name:"Aço",color:"#ddd0b6",icon:"⚔"},fire:{name:"Fogo",color:"#ef9b54",icon:"♨"},salt:{name:"Sal ritual",color:"#c8d8ed",icon:"✧"},arcane:{name:"Rúnico",color:"#c4aeff",icon:"✦"},venom:{name:"Venenoso",color:"#91cf8f",icon:"♧"}};
 const MATERIALS={
  resin:{name:"Resina de brasa",icon:"♨",color:"#e7a16a"},salt:{name:"Sal pálido",icon:"✧",color:"#b4cde6"},tooth:{name:"Presa serrilhada",icon:"◈",color:"#c3be9f"},herb:{name:"Erva rubra",icon:"❧",color:"#cb7777"},essence:{name:"Essência opaca",icon:"✦",color:"#b0a4d8"},fungus:{name:"Fungo ácido",icon:"♧",color:"#98c99e"}

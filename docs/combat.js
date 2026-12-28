@@ -92,8 +92,8 @@ function combatNearMiss(contains){
  const p=run.player,c=p.combat;
  return combatCanPerfect(p)&&c.dodgeOrigin&&dist(p,c.dodgeOrigin)>=p.r&&contains(c.dodgeOrigin)&&combatPerfect(p);
 }
-function combatThreat(n,x,y,contains){
- if(contains(run.player)){hitPlayer(n,x,y);return true}
+function combatThreat(n,x,y,contains,kind="steel"){
+ if(contains(run.player)){hitPlayer(n,x,y,true,kind);return true}
  return combatNearMiss(contains);
 }
 function combatCounterReady(p){return (p.combat?.counterLeft||0)>0}

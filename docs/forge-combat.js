@@ -104,7 +104,7 @@ function spawnPracticeTarget(){
 }
 function resetPractice(){
  if(mode!=="playing"||!run?.training)return false;const r=run,p=r.player;
- r.enemies=[];r.enemyShots=[];r.projectiles=[];r.gems=[];r.effects=[];r.numbers=[];r.bossHazards=[];
+ r.enemies=[];r.enemyShots=[];r.projectiles=[];r.gems=[];r.effects=[];r.numbers=[];r.bossHazards=[];r.scarFragments=[];p.motion={x:0,y:0};p.lastIncoming=null;
  p.x=p.y=0;p.hp=p.maxhp;p.potions=3;p.inv=p.hitCd=p.dash=p.dashCd=p.heavyCd=p.skillCd=p.runeCd=p.attackCd=p.boltCd=p.wardCd=p.fireCd=p.venomCd=p.shield=p.critHealCd=0;p.anim=null;p.trail=[];guardRelease();p.combat.guardCd=0;p.combat.guardEnergy=100;p.combat.counterLeft=p.combat.dodgeLeft=0;p.deathGuard=false;combatResetChain(p);r.training.respawn=0;spawnPracticeTarget();toast("Treino reiniciado",1.2);return true
 }
 function practiceTick(r,dt){

@@ -1,0 +1,14 @@
+/* v1.4 – expedition tracking and resistance ledger */
+.scar-tracker,.scar-resists{background:linear-gradient(120deg,#202c22,#141d17);border:1px solid #9a845a85;padding:12px;margin:10px 0;color:#d6dbc7}
+.scar-tracker{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.scar-kicker{font-size:10px;color:#d8bd82;letter-spacing:1px}
+.scar-tracker h3,.scar-resists h3{font:400 21px Georgia,serif;color:#ead3a4;margin:2px 0 6px}
+.scar-tracker p{margin:4px 0;font-size:12px;line-height:1.45;color:#c1cdbb}
+.scar-tracker button{flex:none;min-height:36px}
+.scar-resists>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:5px 0 8px}
+.scar-resists span{display:flex;flex-direction:column;align-items:center;padding:6px 3px;background:#101a15;color:var(--resist);border-top:2px solid var(--resist);font-size:11px}
+.scar-resists span b{font-size:16px}
+.scar-resists small{font-size:11px;color:#b3c0ac}
+#rareHud:not(:empty){display:block;font-size:10px;color:#e4c483;letter-spacing:.4px;margin-top:4px}
+#resistHud:not(:empty){font-size:10px;color:#daccae;margin-top:2px}
+@media(max-width:520px){.scar-tracker{display:block}.scar-tracker button{margin-top:6px;width:100%}.scar-resists>div{grid-template-columns:repeat(3,minmax(0,1fr))}#rareHud:not(:empty){font-size:9px}}
