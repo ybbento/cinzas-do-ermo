@@ -12,8 +12,8 @@ const BIOME_VFX={
  crypt:{light:"#c9bded",fog:"#8999ba",mote:"#b5c8dc",ground:"#797c8e",style:"dust"},
  forge:{light:"#ed9c55",fog:"#c9916e",mote:"#ffc077",ground:"#9f6336",style:"embers"}
 };
-function visualDetail(){return !reduced&&(visualPreference==="detailed"||visualPreference==="auto"&&!touch)}
-function setVisualPreference(value){if(!["auto","detailed","light"].includes(value))return;visualPreference=value;try{localStorage.setItem(VISUAL_KEY,value)}catch{}$("visualPreference").value=value;$("game").dataset.visual=value}
+function visualDetail(){return !reduced&&(visualPreference==="detailed"||visualPreference==="auto"&&!touch&&!adaptiveLight)}
+function setVisualPreference(value){if(!["auto","detailed","light"].includes(value))return;visualPreference=value;drawInvalid=true;try{localStorage.setItem(VISUAL_KEY,value)}catch{}$("visualPreference").value=value;$("game").dataset.visual=value}
 function initImmersion(){try{const value=localStorage.getItem(VISUAL_KEY);if(["auto","detailed","light"].includes(value))visualPreference=value}catch{}setVisualPreference(visualPreference);$("visualPreference").addEventListener("change",e=>setVisualPreference(e.target.value))}
 function visualHash(x){const z=Math.sin(x*127.1+311.7)*43758.5453123;return z-Math.floor(z)}
 function smoothVisual(current,target,dt,rate){return current+(target-current)*(1-Math.exp(-dt*rate))}

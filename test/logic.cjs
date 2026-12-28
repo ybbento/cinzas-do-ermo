@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -320,7 +320,7 @@ for(const ending of ["iron","ash","veil"]){
  if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
 }
 console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
-eq('VERSION',"1.4");
+eq('VERSION',"1.5");
 for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
 eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
 eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
@@ -511,3 +511,52 @@ profile=defaultProfile();profile.trackRare=true;selected="ruins";setMode("menu")
 for(const w of ["spear","greatsword","mace"]){practiceWeapon=w;practiceDrill="dummy";setMode("menu");start(true);run.enemies[0].x=65;run.enemies[0].y=0;sword();draw();guardStart();draw();finish(false,true)}
 `);
 console.log("PASS smoke-test de renderização simulada: 7 regiões, cenários, vigias, 3 armas novas, rastros, duelistas, ferimentos e fragmentos.");
+
+// v1.5 — normalized optional profile, actual field kit costs/uses and inventory transactions.
+r('profile=normalizeProfile({version:7,marks:42,gear:starterGear(),equipped:{weapon:"g1",armor:"g2",charm:"g3"},frontier:{regions:{forest:{pressure:999,hunts:4,secrets:3},ash:{pressure:-8}},stock:{bomb:4,mutagen:2,focus:-3},tool:"bomb",mutation:"mutagen"}});selected="forest";setMode("menu")');
+eq('profile.version',7);eq('profile.marks',42);eq('profile.frontier.regions.forest.pressure',100);eq('profile.frontier.regions.ash.pressure',0);eq('profile.frontier.stock.focus',0);eq('profile.frontier.tool',"bomb");eq('normalizeFrontier({tool:"__proto__"}).tool',null);
+r('profile=defaultProfile();selected="forest";setMode("menu")');assert(r('frontierJournalHTML().includes("Ameaça")'));eq('fieldCraft("bomb")',true);eq('profile.bag.resin',1);eq('profile.bag.salt',2);eq('fieldCraft("bomb")',false);eq('fieldEquip("bomb")',true);eq('fieldEquip("mutagen")',false);
+r('profile.bag.essence=3;profile.bag.fungus=3;fieldCraft("mutagen");fieldEquip("mutagen");start()');
+eq('run.field.tool',"bomb");eq('run.field.charges',2);eq('profile.frontier.stock.bomb',0);eq('profile.frontier.mutation',null);near('run.player.elementAmp',.12);
+r('run.enemies=[];var bomb15=spawn("husk",{x:80,y:0});bomb15.hp=1000;bomb15.maxhp=1000;var b15hp=bomb15.hp');
+eq('fieldUse()',true);assert(r('bomb15.hp<b15hp-100'));eq('run.field.charges',1);eq('fieldUse()',false);r('fieldTick(run,3)');eq('fieldUse()',true);eq('run.field.charges',0);eq('fieldUse()',false);
+r('run.field={tool:"snare",charges:2,cd:0,traps:[],used:0};run.enemies=[];var trapped15=spawn("wolf",{x:20,y:0});trapped15.hp=1000;fieldUse();fieldTick(run,.05)');eq('run.field.traps.length',0);assert(r('trapped15.hp<1000&&trapped15.slow===3'));
+r('run.field={tool:"salve",charges:2,cd:0,traps:[],used:0};run.player.hp=run.player.maxhp');eq('fieldUse()',false);r('run.player.hp=10;run.endgame.potion=.55');eq('fieldUse()',true);near('run.player.hp',10+42*.55);eq('run.player.shield',3);
+r('run.field={tool:"focus",charges:2,cd:0,traps:[],used:0};run.player.combat.guardEnergy=5;run.player.dashCd=3;run.player.heavyCd=4;run.player.runeCd=5;fieldUse()');eq('run.player.combat.guardEnergy',100);eq('run.player.dashCd',1);eq('run.player.heavyCd',2);eq('run.player.runeCd',3);
+r('finish(false,true);profile=defaultProfile();setMode("menu");profile.gear.push({id:"g4",template:"spear",rarity:"rare",forge:2},{id:"g5",template:"plate",rarity:"epic",forge:0});profile.gearSeq=5');
+eq('inventoryDispose("g1","sell")',false);eq('inventoryDispose("g4","sell",true)',false);eq('setInventoryFilter("slot:armor")',true);eq('inventoryVisible(profile.gear.find(i=>i.id==="g4"))',false);eq('setInventoryFilter("rarity:epic")',true);eq('inventoryVisible(profile.gear.find(i=>i.id==="g5"))',true);assert(r('inventoryCompare(profile.gear.find(i=>i.id==="g5")).includes("Couro de Andarilho")'));
+r('var marks15=profile.marks;inventoryDispose("g4","sell")');eq('profile.gear.length',5);eq('profile.marks',r('marks15'));eq('inventoryDispose("g4","sell",true)',true);eq('profile.marks',r('marks15')+10);eq('inventoryDispose("g4","sell",true)',false);
+r('var herb15=profile.bag.herb;inventoryDispose("g5","dismantle")');eq('inventoryDispose("g5","dismantle",true)',true);eq('profile.bag.herb',r('herb15')+4);eq('profile.gear.length',3);eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).gear.length',3);
+r('setInventoryFilter("slot:all");setInventoryFilter("rarity:all");profile=defaultProfile();profile.frontier.regions.forest.pressure=65;profile.frontier.regions.ruins.pressure=31;selected="forest";start();run.t=35;run.kills=30');
+eq('run.frontier.tier',2);near('regionSpawnPace(run)',1.08);assert(r('MIGRANTS.forest.includes(migratedEnemy(run,0))'));eq('migratedEnemy(run,.9)',null);
+r('finish(false,true)');eq('profile.frontier.regions.forest.pressure',71);eq('profile.frontier.regions.ruins.pressure',27);eq('profile.frontier.regions.forest.hunts',1);
+r('start();finish(false,true)');eq('profile.frontier.regions.forest.pressure',71);r('selected="crypt";start()');eq('run.frontier.enabled',false);eq('migratedEnemy(run,0)',null);r('finish(false,true);setMode("menu");start(true)');eq('run.frontier.enabled',false);eq('run.field.charges',0);r('finish(false,true)');
+console.log("PASS v1.5: migração v7 e pressão persistente, migração de espécies, alquimia de campo, cura sob maldição, fôlego, estoque, equipamentos, comparação, filtros e venda/desmontagem confirmadas.");
+
+// 50 layouts across all surface regions: valid portals, solid rock ring, guarded room, return,
+// NPC trades, all optional encounters explicitly tested with real damage/reward settlement.
+r('profile=defaultProfile();setMode("menu");var layouts15=0;for(const id of FRONTIER_REGIONS){selected=id;for(let seed=1;seed<=10;seed++){start();run.worldSeed=seed*313;makeExpedition(run);initFrontier(run);run.t=6.2;placeFrontier(run);const c=run.frontier.cave;if(!c)throw Error("missing grotto "+id+" "+seed);if(c.exit.sealed!==true||c.chamber.sealed!==true||!isClear(run.expedition,c.exit.x,c.exit.y,13)||!isClear(run.expedition,c.chamber.x,c.chamber.y,13))throw Error("bad portal");if(!run.expedition.sites.some(s=>s.type==="seMerchant"))throw Error("missing trader");for(let i=0;i<15;i++){const a=i*6.283/15;if(isClear(run.expedition,c.x+Math.cos(a)*126,c.y+Math.sin(a)*126,13))throw Error("open cave ring")}layouts15++}}');eq('layouts15',50);
+r('profile=defaultProfile();profile.frontier.regions.forest.pressure=70;selected="forest";setMode("menu");start();run.t=10;run.enemies=[];placeFrontier(run);var c15=run.frontier.cave;run.player.x=c15.entry.x;run.player.y=c15.entry.y');
+eq('useSite()',true);eq('run.frontier.inside',true);eq('c15.exit.sealed',false);assert(r('inCave(run,run.player)&&!dungeonLOS(run.expedition,run.player,c15.entry)'));
+r('run.player.x=c15.chamber.x;run.player.y=c15.chamber.y');eq('useSite()',true);eq('run.frontier.active.guards.length',2);r('var loot15=run.gearLoot.length;for(const g of run.frontier.active.guards)damage(g,1e6,"arcane");frontierTick(run,.05)');eq('run.frontier.active',null);eq('run.gearLoot.length',r('loot15')+1);eq('secretUse(c15.chamber)',false);
+r('draw();run.player.x=c15.exit.x;run.player.y=c15.exit.y');eq('useSite()',true);eq('run.frontier.inside',false);near('dist(run.player,c15.entry)',0);
+r('var trader15=run.frontier.merchant.site;run.player.x=trader15.x;run.player.y=trader15.y;run.loot.herb=0');eq('useSite()',false);r('run.loot.herb=2;var pots15=run.player.potions');eq('useSite()',true);eq('run.loot.herb',0);eq('run.player.potions',r('pots15')+1);eq('useSite()',false);
+for(const type of ["seCache","seRuin","seSurvivor","seRival","seMigration"]){
+ r('var site15=run.expedition.sites.find(s=>s.type==="'+type+'");if(!site15)throw Error("site missing");run.player.x=site15.x;run.player.y=site15.y;run.enemies=[];var before15=run.expedition.marks');
+ eq('useSite()',true);if(type!=="seCache"){assert(r('run.frontier.active.guards.length>=3'));eq('activeWorldChallenge(run)',true);r('for(const g of run.frontier.active.guards)damage(g,1e6,"arcane");frontierTick(run,.05)');eq('run.frontier.active',null)}
+ assert(r('run.expedition.marks>before15'));eq('secretUse(site15)',false);
+}
+eq('run.frontier.migrationWon',true);r('run.t=35;run.kills=30;finish(false,true)');eq('profile.frontier.regions.forest.migrations',1);eq('profile.frontier.regions.forest.pressure',56);assert(r('profile.frontier.regions.forest.secrets>=8'));
+r('profile=defaultProfile();selected="forest";setMode("menu");start();run.t=12;placeFrontier(run);run.enemies=[];var fail15=run.expedition.sites.find(s=>s.type==="seRuin");run.player.x=fail15.x;run.player.y=fail15.y;secretUse(fail15);var beforeFail15=run.expedition.marks;run.t+=34;frontierTick(run,.05)');eq('run.frontier.active',null);eq('run.expedition.marks',r('beforeFail15'));
+console.log("PASS v1.5: 50 mapas de grutas, anel de colisão, ida/volta, câmara guardada, troca, esconderijo, ruína, sobrevivente, rival, migração, expiração e loot único.");
+
+// Predator/prey, flee/ambush/flank, viewport culling and automatic detail reduction.
+// Open centre of map so tests are independent of prop placement.
+r('profile=defaultProfile();selected="forest";setMode("menu");start();run.t=15;run.player.x=-155;run.player.y=0;run.enemies=[];var predator15=spawn("wolf",{x:35,y:0});var prey15=spawn("husk",{x:63,y:0});predator15.attackCd=0;prey15.hp=2;var countKill15=run.kills;var hunt15=ecoDirective(run,predator15,makeGrid(),190,.05)');
+eq('hunt15.state',"hunt");eq('prey15.dead',true);eq('run.kills',r('countKill15'));eq('run.frontier.predations',1);
+r('var flee15=spawn("wolf",{x:-70,y:0});flee15.hp=flee15.maxhp*.12;var retreat15=ecoDirective(run,flee15,makeGrid(),85,.05)');eq('retreat15.state',"flee");assert(r('retreat15.x>0&&retreat15.block'));
+r('var amb15=spawn("wolf",{x:15,y:0});amb15.id=300;var ambush15=ecoDirective(run,amb15,makeGrid(),170,.05)');eq('ambush15.state',"ambush");eq('ambush15.block',true);
+r('run.t+=1;var flank15=ecoDirective(run,amb15,makeGrid(),170,.05)');eq('flank15.state',"flank");eq('flank15.block',false);
+r('setVisualPreference("auto");for(let i=0;i<180;i++)trackFrameCost(45)');eq('adaptiveLight',true);eq('visualDetail()',false);r('for(let i=0;i<350;i++)trackFrameCost(14)');eq('adaptiveLight',false);eq('inView({x:100000,y:0},{x:0,y:0})',false);
+r('run.player.lastDir={x:1,y:0};for(const template of ["leather","plate","mantle","cloak"]){run.player.gearLook.armor={template,rarity:"rare"};draw()}run.field={tool:"snare",charges:1,cd:0,traps:[],used:0};fieldUse();draw();finish(false,true)');
+console.log("PASS v1.5: predação real sem recompensa ao jogador, fuga, emboscada, flanco, redução automática de detalhe, culling e renderização das quatro armaduras/armadilha.");

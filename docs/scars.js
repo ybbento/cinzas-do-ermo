@@ -191,7 +191,7 @@ function nextRareSite(r){
 function rareSiteName(s){const d=DUAL_HUNTS[s.rareId];if(!d)return SITE_TYPES[s.type].name;return s.type==="rareLair"?d.lair:d.signs[s.step]||"Vestígio raro"}
 function rareUseSite(s){
  const r=run,h=r.rare;if(!h||h.site!==s||s.done||dist(r.player,s)>55||h.failed||h.won)return false;
- if(r.bossSpawned||r.secretActive||r.settlement.activeBoss||r.settlement.activeEvent||r.depths.trial||r.expedition.trial){toast("Conclui o outro desafio primeiro",2);return false}
+ if(r.bossSpawned||r.secretActive||r.settlement.activeBoss||r.settlement.activeEvent||r.depths.trial||r.expedition.trial||r.frontier?.active||r.frontier?.inside){toast("Conclui o outro desafio primeiro",2);return false}
  if(s.type==="rareTrack"){activateWorldSite(r,s);h.site=null;h.count++;h.nextAt=r.t+.7;toast("VESTÍGIO "+h.count+"/3 · "+rareSiteName(s),2.6);return true}
  const d=DUAL_HUNTS[h.id],pos=worldSitePosition(r,s,90,145,d.r,48,true);if(!pos){toast("Sem espaço para o duelo · tenta de novo",2);return false}
  activateWorldSite(r,s);h.site=null;h.boss=spawn(h.id,pos);toast("DUELO RARO · "+d.name,4);sfx("rune");return true

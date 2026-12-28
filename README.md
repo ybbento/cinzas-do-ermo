@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.4: As Cicatrizes do Ermo
+# Cinzas do Ermo — v1.5: Os Segredos do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -7,9 +7,19 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - WASD/setas ou joystick por toque: mover.
 - Ataque automático com a arma equipada; F/clique: golpe forte, contra-ataque ou execução quando disponível.
 - Mantenha C / botão direito do mouse / LT (L2) / botão Guarda no toque para aparar ou bloquear na direção encarada. Solte para recuperar fôlego.
-- R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir.
+- R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa.
 - P/Escape: pausa.
+
+## Novidades v1.5 — Os Segredos do Ermo
+- **Ameaça regional:** cinco biomas de superfície com pressão persistente de 0 a 100. Caçadas significativas (+4 a +20 conforme abates/vitória) elevam pressão da região visitada; demais perdem quatro pontos. Em alerta (30+), 9% das rolagens de hordas após 30 s podem ser espécies migrantes; instável (60+), 18%, cadência até 8% maior e evento Rastro de Migração. Conter o bando reduz a pressão em 20 no encerramento. Migrantes são espécies existentes oriundas de outros biomas; masmorras, treino e modos de endgame não alteram pressão.
+- **Ecossistema e IA:** feras/artrópodes selecionam presas próximas, perseguem e infligem dano real (sem XP, saque ou abates creditados ao jogador). Guardiões de encontros defendem um território; flanqueadores realizam emboscadas breves e cerco por ângulos; criaturas comuns feridas podem recuar uma vez. Chefes, desafios especiais e subterrâneo mantêm IA prevista. Cálculo de presas por vizinhança e cache de 0,55 s.
+- **Exploração:** novos locais aparecem a partir de 6 s em contratos comuns exteriores. Gruta com dois portais ligados por passagem, câmara protegida por anel de rochas colidíveis, dois guardiões e retorno; não é uma nova masmorra completa. Ruínas guardadas, esconderijo oculto e encontro migratório; tesouros e recompensas únicos por local. Eventos competidores e chefe principal não surgem simultaneamente à gruta ou encontro ativo.
+- **NPCs:** Téo, mascate itinerante, troca duas ervas colhidas na expedição por um elixir; Mara, sobrevivente, concede cura e suprimentos pelo resgate; Dário, caçador rival, desloca-se e ataca guardiões competindo pelos abates em até 32 s. Os NPCs e os locais usam desenhos procedurais originais.
+- **Alquimia:** Bomba de Brasa, Granada de Sal, Laço de Presas (18 s), Poção de Cicatrização, Poção de Fôlego, Mutagênico das Cinzas e Mutagênico de Carapaça. Um utensílio (dois usos por lote, intervalo 2,8 s) e um mutagênico (efeito durante a caçada) equipados simultaneamente às preparações anteriores; V, R3 ou Kit no toque. Estoque pago em ingredientes; consumo ao iniciar, não no treino. Dano, fôlego, recargas, cura e bônus respeitam as regras do combate.
+- **Inventário:** filtros combináveis por slot e raridade, comparação dos atributos diretos contra a peça equipada, venda por marcas e desmontagem por materiais (exibe retorno antes de confirmar em duas etapas). Peças equipadas protegidas. Combinação de conjuntos e efeitos lendários continuam descritos separadamente.
+- **Visual/desempenho:** quatro modelos de armadura com sobreposições procedurais sobre poses originais, cores particulares nas lâminas, gruta iluminada por luz do jogador, luz dos locais oscilante e vegetação que reage ao vento. Reutilização de sprites existentes. Renderização culla partículas, projéteis, orbes e efeitos fora da tela; modos de pausa/escolhas reutilizam quadro congelado; modo visual automático reduz detalhes quando há quadros repetidamente lentos e recupera detalhes após melhora sustentada. Sem alterar os modos manual detalhado/leve ou movimento reduzido.
+- **Persistência:** campo opcional frontier normalizado no perfil v7, mantendo login Google, Firestore, regras, arquivo antigo e modo visitante. Testes de regressão e v1.5, 50 layouts de grutas, renderização simulada e conta SDK simulada; FPS real, balanceamento humano de partidas completas, mobile e gamepad físico ainda requerem playtest.
 
 ## Novidades v1.4 — As Cicatrizes do Ermo
 - Movimentação: aceleração e desaceleração rápidas, controle proporcional e esquiva de direção travada preservada. Colisão estática por subpassos de até 7 unidades e busca do ponto de contato, deslizamento por eixos, separação corporal suave de inimigos/jogador com limite por quadro e sem empurrão durante a esquiva. Projéteis verificam obstáculos e alvos ao longo do percurso, em superfície e masmorras.

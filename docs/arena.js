@@ -97,11 +97,11 @@ function drawArenaUnderstory(c,cam,contract,seed,t){
  const v=arenaBounds(cam,80),detail=visualDetail(),cell=80,lim=detail?180:88;
  let n=0;c.save();c.globalAlpha=.86;
  for(let i=Math.floor(v.left/cell);i<=Math.ceil(v.right/cell)&&n<lim;i++)for(let j=Math.floor(v.top/cell);j<=Math.ceil(v.bottom/cell)&&n<lim;j++){
-  const d=foliagePlan(contract.biome,i,j,seed);if(!d||(!detail&&hash(i,j,seed+720)>.65))continue;
+  const d=foliagePlan(contract.biome,i,j,seed);if(!d||run?.frontier?.inside&&inCave(run,d)||(!detail&&hash(i,j,seed+720)>.65))continue;
   const im=arenaFoliage.get(d.id);if(!im)continue;n++;
   const high=["fern","grass","reeds","frostgrass","dryweed"].includes(d.id),h=(high?28:18)*d.scale,w=Math.min(55,h*im.width/im.height);
   c.save();c.translate(d.x,d.y);if(d.flip)c.scale(-1,1);
-  if(high&&detail&&!reduced)c.rotate(Math.sin(t*1.65+d.phase)*.043);
+  if(high&&detail&&!reduced)c.rotate(Math.sin(t*1.65+d.phase)*.043*weatherWind(run,t));
   // Anchored plant bases, no collision or pick-up indicator.
   c.drawImage(im,-w/2,-h+4,w,h);c.restore()
  }
@@ -135,14 +135,14 @@ function drawArenaShadows(c,props,entities,r,contract){
 function collectArenaLights(r,cam,contract,props=[]){
  if(!r)return [];
  const v=arenaBounds(cam,160),detail=visualDetail(),p=r.player,stage=r.world||{},night=clamp(stage.dark||0,0,1);
- const sources=[{x:p.x,y:p.y-6,r:contract.dungeon?245:178+night*45,color:contract.dungeon?"#efbc7b":"#d7c18c",power:.89,glow:.18}];
+ const sources=[{x:p.x,y:p.y-6,r:r.frontier?.inside?135:contract.dungeon?245:178+night*45,color:contract.dungeon?"#efbc7b":"#d7c18c",power:.89,glow:.18}];
  const add=(x,y,rad,color,power,glow)=>{if(insideArenaView(v,x,y,rad*.5))sources.push({x,y,r:rad,color,power,glow})};
  if(contract.dungeon)for(const a of r.expedition?.rooms||[]){
   if(!insideArenaView(v,a.x,a.y,285))continue;
   for(const side of [-1,1]){const flick=reduced?0:Math.sin(r.t*5.4+a.id*2+side)*.05;
    add(a.x+side*196,a.y-195,158,contract.biome==="forge"?"#f7a15e":"#eac994",.74+flick,.13+flick*.4)}
  }
- for(const s of r.expedition?.sites||[]){if(!s.seen||s.done)continue;const col=SITE_TYPES[s.type]?.color||"#d8c28a";add(s.x,s.y-6,86,col,.38,.08)}
+ for(const s of r.expedition?.sites||[]){if(!s.seen||s.done)continue;const col=SITE_TYPES[s.type]?.color||"#d8c28a";add(s.x,s.y-6,90,col,.40+(reduced?0:Math.sin(r.t*2.1+s.id)*.055),.09)}
  for(const q of props){if(q.form==="lava")add(q.x,q.y,q.r*3.4,"#f09247",.53,.18)}
  if(detail)for(const e of (r.effects||[])){if(!["rune","skillRing","skillBurst","blast","solar","embers","rift","crownPulse"].includes(e.kind))continue;
   const f=clamp(1-e.t/e.life,0,1);if(f<.05)continue;add(e.x,e.y,Math.min(170,(e.r||45)*1.35),DAMAGE_TYPES[e.type]?.color||"#e9cc9b",.58*f,.20*f)
@@ -156,7 +156,7 @@ function drawArenaLocalGlows(c,sources){
   c.globalAlpha=s.glow;c.fillStyle=g;c.fillRect(s.x-s.r,s.y-s.r,s.r*2,s.r*2)
  }c.restore()
 }
-function arenaLightLevel(contract,world){return contract.dungeon?.57:.055+clamp(world?.dark??.1,0,.88)*.47}
+function arenaLightLevel(contract,world){return world?.cave?.66:contract.dungeon?.57:.055+clamp(world?.dark??.1,0,.88)*.47}
 function drawArenaLighting(c,contract,world,cam,sources){
  if(!arenaGlowStamp)arenaGlowStamp=makeSoftStamp("mask");if(!arenaGlowStamp)return false;
  const scale=visualDetail()?.38:.25,w=Math.max(1,Math.ceil(W*scale)),h=Math.max(1,Math.ceil(H*scale));
@@ -190,7 +190,7 @@ function drawArenaMist(c,contract,world,t,cam){
 function drawArenaAtmosphere(c,contract,world,t,cam,sources){
  if(!drawArenaLighting(c,contract,world,cam,sources)){drawErmoAtmosphere(c,contract,t,cam,W,H,world);return}
  // Weather particles remain, but the old dark veil is replaced by the local-light mask.
- if(world)worldAtmosphere(c,contract,world,t,cam,W,H,true);else drawBiomeWeather(c,contract,t,cam,W,H);
+ if(world&&!world.cave)worldAtmosphere(c,contract,world,t,cam,W,H,true);else if(!world?.cave)drawBiomeWeather(c,contract,t,cam,W,H);
  drawArenaMist(c,contract,world,t,cam);
 }
 function arenaDepthOrder(props,enemies,player){

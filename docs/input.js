@@ -2,7 +2,7 @@
 /* Presentation/input layer: standard Gamepad API, controller navigation, and multi-touch.
    No changes to profile storage, simulation timing, combat cooldowns or rewards. */
 const CAMP_GROUPS={expedition:["contracts","campaign","events","endgame"],hunter:["characters","gear","sets","talents","specs","forge","alchemy","relics"],settlement:["village","factions","chronicle","prestige"],archive:["bestiary","world","camp"]};
-const PAD_BUTTON={dash:0,rune:1,heavy:2,skill:3,interact:4,potion:5,guard:6,map:8,pause:9,up:12,down:13,left:14,right:15};
+const PAD_BUTTON={dash:0,rune:1,heavy:2,skill:3,interact:4,potion:5,guard:6,map:8,pause:9,field:11,up:12,down:13,left:14,right:15};
 const INPUT_KEY="cinzas-do-ermo-input-v1";
 let activeInput="keyboard",inputPreference="auto",padMove={x:0,y:0},padIndex=null,padPrior=[],padKind="xbox",padRepeat={direction:null,at:0},padFocused=null,padConnected=false,padConnectionText="",controlsReturn="title";
 function gamepadVector(x,y,deadzone=.2){x=Number.isFinite(x)?x:0;y=Number.isFinite(y)?y:0;const d=Math.hypot(x,y);if(d<=deadzone)return{x:0,y:0};const strength=Math.min(1,(d-deadzone)/(1-deadzone));return{x:x/d*strength,y:y/d*strength}}
@@ -83,7 +83,7 @@ function pollGamepad(now,sample){
    // Preserve facing for a dash pressed in the same frame as the movement stick.
    if(Math.hypot(padMove.x,padMove.y)>.1&&run?.player)run.player.lastDir={...padMove};
    if(just(PAD_BUTTON.guard))guardStart("gamepad");else if(!down[PAD_BUTTON.guard])guardRelease("gamepad");
-   for(const [id,fn] of [["dash",dash],["rune",castRune],["heavy",()=>heavy(false)],["skill",charSkill],["interact",useSite],["potion",potion],["map",toggleMap]]){if(mode==="playing"&&just(PAD_BUTTON[id]))fn()}
+   for(const [id,fn] of [["dash",dash],["rune",castRune],["heavy",()=>heavy(false)],["skill",charSkill],["interact",useSite],["potion",potion],["field",fieldUse],["map",toggleMap]]){if(mode==="playing"&&just(PAD_BUTTON[id]))fn()}
    return
  }
  padMove={x:0,y:0};

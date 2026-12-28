@@ -63,7 +63,7 @@ function generateDungeon(r){const rng=seeded(r.worldSeed),rooms=[],links=[],coor
 }
 function dungeonTile(x,y){return Math.floor((x+DTILE/2)/DTILE)+","+Math.floor((y+DTILE/2)/DTILE)}
 function dungeonClear(m,x,y,rad){if(!m.floor.has(dungeonTile(x,y)))return false;for(let i=0;i<8;i++){const a=i*Math.PI/4;if(!m.floor.has(dungeonTile(x+Math.cos(a)*rad,y+Math.sin(a)*rad)))return false}return true}
-function dungeonLOS(m,a,b){if(!m?.dungeon)return true;const d=dist(a,b),n=Math.max(1,Math.ceil(d/28));for(let i=1;i<n;i++){if(!m.floor.has(dungeonTile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n)))return false}return true}
+function dungeonLOS(m,a,b){if(caveBarrier(m,a,b))return false;if(!m?.dungeon)return true;const d=dist(a,b),n=Math.max(1,Math.ceil(d/28));for(let i=1;i<n;i++){if(!m.floor.has(dungeonTile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n)))return false}return true}
 function dungeonSeek(m,e,p){
  const pk=dungeonTile(p.x,p.y),ek=dungeonTile(e.x,e.y);if(m.pathKey!==pk){m.pathKey=pk;const q=[pk],steps=new Map([[pk,0]]);for(let i=0;i<q.length;i++){const [x,y]=q[i].split(",").map(Number);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+dx)+","+(y+dy);if(m.floor.has(k)&&!steps.has(k)){steps.set(k,steps.get(q[i])+1);q.push(k)}}}m.pathSteps=steps}
  const [x,y]=ek.split(",").map(Number);let best=m.pathSteps?.get(ek)??Infinity,next=null;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+dx)+","+(y+dy),n=m.pathSteps?.get(k);if(n!==undefined&&n<best&&isClear(m,(x+dx)*DTILE,(y+dy)*DTILE,e.r)){best=n;next={x:(x+dx)*DTILE,y:(y+dy)*DTILE}}}return next||p

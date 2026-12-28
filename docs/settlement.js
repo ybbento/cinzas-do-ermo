@@ -119,7 +119,7 @@ function initSettlementRun(r){
 }
 function worldSitePosition(r,center,min,max,rad,spacing=85,avoidEnemies=false,offset=0){
  const m=r.expedition;
- for(let k=0;k<64;k++){const angle=k*2.399+hash(r.worldSeed,k,91)*.6+offset,z=min+(max-min)*(k%8)/7,x=center.x+Math.cos(angle)*z,y=center.y+Math.sin(angle)*z,pt={x,y};if(isClear(m,x,y,rad)&&!m.sites.some(s=>!s.done&&dist(s,pt)<spacing)&&(!avoidEnemies||!r.enemies.some(e=>!e.dead&&dist(e,pt)<e.r+rad+8)))return pt}
+ for(let k=0;k<64;k++){const angle=k*2.399+hash(r.worldSeed,k,91)*.6+offset,z=min+(max-min)*(k%8)/7,x=center.x+Math.cos(angle)*z,y=center.y+Math.sin(angle)*z,pt={x,y};if(isClear(m,x,y,rad)&&!caveBarrier(m,center,pt)&&!m.sites.some(s=>!s.done&&dist(s,pt)<spacing)&&(!avoidEnemies||!r.enemies.some(e=>!e.dead&&dist(e,pt)<e.r+rad+8)))return pt}
  return null
 }
 function createWorldSite(r,type,center,min,max,rad,spacing){
@@ -127,7 +127,7 @@ function createWorldSite(r,type,center,min,max,rad,spacing){
  const m=r.expedition,s={id:1000+m.sites.length,type,...xy,seen:true,done:false};m.sites.push(s);m.discovered++;m.mapDirty=true;return s
 }
 function activateWorldSite(r,s){s.done=true;r.expedition.opened++;r.expedition.mapDirty=true;effect("skillRing",s.x,s.y,{r:70,life:.75,type:"arcane"});}
-function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent||r.rare?.boss)}
+function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent||r.rare?.boss||r.frontier?.active||r.frontier?.inside)}
 function worldChallengeBlocked(r){return r.bossSpawned||r.secretActive||activeWorldChallenge(r)||r.depths.trial||r.expedition.trial}
 function worldGuard(r,site,i,variant=false){
  const pool=r.contract.roster.filter(([,t])=>t<=r.t),type=pool[i%pool.length][0],def=MONSTERS[type];

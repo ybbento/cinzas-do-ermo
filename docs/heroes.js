@@ -103,7 +103,7 @@ function drawHunterArmament(c,p,pose,hand,scale=1){
  poly(c,[[tip.x+nx*9,tip.y+ny*9],[tip.x+dx*7+nx*10,tip.y+dy*7+ny*10],[tip.x+dx*12,tip.y+dy*12],[tip.x+dx*6-nx*8,tip.y+dy*6-ny*8],[tip.x-nx*7,tip.y-ny*7]],"#9cbbc3","#273635",1.5);line(c,tip.x+dx*6+nx*9,tip.y+dy*6+ny*9,tip.x+dx*11,tip.y+dy*11,edge,1.8)
  }else{
  const wid=wp==="greatsword"?5.5:wp==="fang"?4:2.75;const bend=wp==="sabre"?4:0;
- poly(c,[[base.x+nx*wid,base.y+ny*wid],[tip.x+nx*(1+bend),tip.y+ny*(1+bend)],[tip.x+dx*4+nx*bend,tip.y+dy*4+ny*bend],[tip.x-nx+nx*bend,tip.y-ny+ny*bend],[base.x-nx*wid,base.y-ny*wid]],"#cad7d5","#26342e",1.1);
+ poly(c,[[base.x+nx*wid,base.y+ny*wid],[tip.x+nx*(1+bend),tip.y+ny*(1+bend)],[tip.x+dx*4+nx*bend,tip.y+dy*4+ny*bend],[tip.x-nx+nx*bend,tip.y-ny+ny*bend],[base.x-nx*wid,base.y-ny*wid]],WEAPON_LOOK[wp]||"#cad7d5","#26342e",1.1);
  line(c,base.x+nx*.3,base.y+ny*.3,tip.x+nx*bend,tip.y+ny*bend,edge,1.45);
  line(c,base.x-nx*5,base.y-ny*5,base.x+nx*5,base.y+ny*5,"#312a20",4);line(c,base.x-nx*4,base.y-ny*4,base.x+nx*4,base.y+ny*4,v.trim,2.2)
  }
@@ -125,7 +125,7 @@ function drawHunter(c,p,t,ghost=false){
  const id=HERO_ORDER.includes(p.charId)?p.charId:"edrik",ch=CHARACTERS[id],v=ch.visual,pose=hunterPose(p,t);
  if(pose.view==="side"&&!heroSideFrames[id]?.sideIdle)pose.view=Math.sin(pose.dir)<-.18?"back":"front";
  const key=heroFrameKey(pose),side=pose.view==="side",action=side?heroSideFrames[id]?.[key]||heroSideFrames[id]?.sideIdle:heroActionFrames[id]?.[key],im=action||heroFrames[id]?.[pose.view];
- if(!im){drawHunterFallback(c,p,t,ghost);return}
+ if(!im){drawHunterFallback(c,p,t,ghost);c.save();c.translate(p.x,p.y-7);drawEquipmentOverlay(c,p,pose,43,41);c.restore();return}
  const size=HERO_HEIGHT[id]*(action&&key==="attack"?.91:side&&key!=="sideIdle"?.95:1),width=size*im.width/im.height,centerX=-width/2,y=17-size,bob=ghost?0:pose.bob;
  c.save();c.translate(p.x,p.y);
  if(!ghost){
@@ -151,6 +151,7 @@ function drawHunter(c,p,t,ghost=false){
   c.drawImage(im,half,split-2,im.width-half,sh+2,centerX+lw,y+top-1-stride,width-lw,dh+1);
   c.drawImage(im,0,0,im.width,split+2,centerX,y,width,top+size*2/im.height)
  }else c.drawImage(im,centerX,y,width,size);
+ drawEquipmentOverlay(c,p,pose,size,width);
  c.restore();
  if(pose.view!=="back")drawHunterArmament(c,p,pose,hand,.98);
  c.restore();if(!ghost)drawHunterAura(c,p,t,v,pose)
