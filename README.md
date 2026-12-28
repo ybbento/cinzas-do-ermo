@@ -13,7 +13,7 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 
 ## Correções v1.5.1 — interface móvel
 - HUD compacto automático em telas com até 600 px de largura ou paisagem com até 550 px de altura: vida, nível, abates, fôlego, combo, tempo, objetivo e alerta ativo; chefe com barras e fraqueza. Mapa e informações secundárias passam para um caderno pausado, com retomada imediata, incluindo clima, ameaças, rastros, poderes, resistências, preparação e ingredientes. Teclado e controle também podem abrir o caderno com M / View nessas dimensões. Em telas maiores, o HUD completo e mapa ao vivo continuam.
-- Controles de toque mais junto às bordas, barra de experiência fina, recargas legíveis, kit sem estoque e interação indisponível ocultos até necessários. Margens seguras para recortes de tela. Menus, conta, fichas de escolha, controles, resultados e eventos com rolagem; sem esconder as notas dos contratos.
+- Controles de toque mais junto às bordas, barra de experiência fina, recargas legíveis, kit sem estoque e interação indisponível ocultos até necessários. Margens seguras para recortes de tela. Menus, conta, fichas de escolha, controles, resultados e eventos com rolagem; sem esconder as notas dos contratos. Na horizontal, a coluna de preparação abre somente pelo botão Preparação; seletor nativo de seção no toque, com abas preservadas para teclado/controle.
 - Teste visual manual reproduzível: [prévia isolada de telas](https://ybbento.github.io/cinzas-do-ermo/qa/mobile.html), seleciona resolução, no jogo abre Controles → Sempre mostrar toque. O iframe de teste não acessa os perfis, não permite login nem guarda o progresso.
 - Nenhum ajuste nas regras do combate, perfil, Firebase ou recompensas.
 

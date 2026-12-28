@@ -47,3 +47,9 @@ function openExpeditionLedger(){
  // Scroll is deliberately left at the top; the return button is always first.
  $("pauseScreen").scrollTop=0;
 }
+
+function setCompactPrep(open){
+ $("menu").dataset.prepOpen=String(!!open);
+ const button=$("campPrepToggle");button.setAttribute("aria-expanded",String(!!open));
+ button.textContent=open?"Ocultar preparo":"Preparação";
+}

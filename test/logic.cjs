@@ -574,3 +574,6 @@ r('globalThis.matchMedia=oldMedia;toggleMap()');eq("mode","playing");eq("run.exp
 r('toggleMap()');eq("run.expedition.mapOpen",false);
 r('profile.trackRare=true;start();updateHud()');assert(nodes.get("compactAlert").textContent.includes("RASTRO"));
 console.log("PASS v1.5.1: mapa compacto pausa/retoma sem progresso alterado; caderno atualizado; minimapa desktop preservado; alerta de rastreamento.");
+r('setMode("menu");setCompactPrep(true)');eq('$("menu").dataset.prepOpen',"true");
+r('navigateJournal("alchemy")');eq('$("menu").dataset.prepOpen',"false");eq("menuTab","alchemy");
+console.log("PASS v1.5.1: preparação recolhível, navegação mantém a área do caderno.");
