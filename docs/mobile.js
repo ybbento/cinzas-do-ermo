@@ -7,7 +7,7 @@ function updateCompactAlert(r){
  const urgent=r.frontier?.active||r.frontier?.inside?$("frontierHud").textContent:
    r.settlement?.activeEvent?$("eventHud").textContent:
    r.depths?.trial||r.expedition?.trial?$("exploreText").textContent:
-   r.rare&&!r.rare.won&&!r.rare.failed?$("rareHud").textContent:"";
+   r.rare&&!r.rare.won&&!r.rare.failed?$("rareHud").textContent:oathHUD(r);
  const el=$("compactAlert");if(el&&el.textContent!==urgent)el.textContent=urgent;
 }
 function refreshExpeditionLedger(){

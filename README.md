@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.5.2: Os Segredos do Ermo
+# Cinzas do Ermo — v1.6: Os Juramentos do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,14 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Novidades v1.6 — Os Juramentos do Ermo
+- **Quadro de Juramentos** em Expedição: três ordens com objetivos diferentes (exploração, abates e sentinelas, esquivas/aparos e ruptura de postura). Um juramento ativo; selecioná-lo prepara o bioma e o modo de contrato comum. Os objetivos têm de ser cumpridos na mesma caçada; a recompensa é entregue no resultado, inclusive ao terminar sem vitória. Se não forem cumpridos, recomeçam na próxima tentativa.
+- Depois de cada cumprimento, a ordem oferece outra região. Três graus de exigência e recompensas de marcas, ingredientes, reputação e equipamento raro / épico. O quadro não muda com o treino, endgame ou prestígio. Reputação de juramentos é distinta da reputação das facções. Perfil v7 continua compatível com saves antigos, conta e exportação.
+- **Corrente Rúnica** (arcano): saltos automáticos com dano decrescente; Coroa da Tormenta exige Corrente III + Runa Incandescente II.
+- **Estacas de Sal**: zonas de dano e pressão de postura por cinco segundos; Bastião de Espinhos exige Estacas III + Círculo de Sal II.
+- **Voto da Guarda**: onda de aço por defesa perfeita; Revanche do Vigia exige Voto III + Ruptura II, ativa também em contra-ataques e concede escudo breve.
+- As seis melhorias aparecem nas fichas de nível e no guia de evoluções; os novos efeitos respeitam as fraquezas, postura, paredes e fases de chefe. O objetivo aparece no HUD e, no celular, no alerta compacto quando não há ameaça mais urgente, além do caderno pausado. A interface e os controles da v1.5.2 permanecem.
 
 ## Correções v1.5.2 — interface móvel e acessibilidade
 - Em Controles → Interface no celular, escolhe HUD Essencial (padrão) ou Compacto completo; o essencial deixa vida, fôlego, tempo, objetivo, alerta de risco, chefe e barra de experiência visíveis, enquanto detalhes de nível/abates/combo ficam no caderno pausado. A versão de computador mantém o HUD completo.

@@ -9,6 +9,7 @@ const ART_ATLASES={
  biome:{file:"biomes.webp",cols:2,rows:4,ids:["forest","ruins","mire","frost","ash","crypt","forge","chronicle"]}
 };
 const ART_KEYS={
+ power:{chain:["power","rune"],stormcrown:["power","voidseal"],stake:["power","ward"],thornfort:["power","saltcrown"],vow:["gear","shield"],revenge:["power","heavy"]},
  gear:{spear:["power","reach"],greatsword:["power","blade"],mace:["gear","hammer"]},
  recipe:{fire:["reagent","fire"],salt:["reagent","saltOil"],venom:["reagent","venom"],potion:["reagent","potion"],tonic:["reagent","tonic"]},
  relic:{hearth:["reagent","hearth"],hourglass:["reagent","hourglass"],star:["reagent","star"],antler:["reagent","antler"],prism:["reagent","prism"],brand:["settlement","brand"]},
@@ -19,7 +20,7 @@ const ART_KEYS={
  set:{iron:["gear","plate"],wind:["gear","moon"],saltcircle:["power","ward"],twilight:["gear","dusk"]},
  curse:{fury:["power","heavy"],haste:["power","swift"],thirst:["power","vigor"],frailty:["power","voidseal"]},
  group:{expedition:["gear","blade"],hunter:["gear","shield"],settlement:["settlement","forge"],archive:["settlement","map"]},
- tab:{contracts:["power","compass"],campaign:["settlement","map"],events:["settlement","invasion"],endgame:["reagent","antler"],characters:["gear","shield"],gear:["gear","satchel"],sets:["gear","plate"],talents:["power","ascension"],specs:["power","crit"],forge:["gear","hammer"],alchemy:["power","potion"],relics:["reagent","prism"],village:["settlement","forge"],factions:["settlement","iron"],chronicle:["settlement","map"],prestige:["power","ascension"],bestiary:["reagent","tooth"],world:["power","compass"],camp:["power","vigor"]}
+ tab:{oaths:["settlement","iron"],contracts:["power","compass"],campaign:["settlement","map"],events:["settlement","invasion"],endgame:["reagent","antler"],characters:["gear","shield"],gear:["gear","satchel"],sets:["gear","plate"],talents:["power","ascension"],specs:["power","crit"],forge:["gear","hammer"],alchemy:["power","potion"],relics:["reagent","prism"],village:["settlement","forge"],factions:["settlement","iron"],chronicle:["settlement","map"],prestige:["power","ascension"],bestiary:["reagent","tooth"],world:["power","compass"],camp:["power","vigor"]}
 };
 function artCell(group,id){
  const key=ART_KEYS[group]?.[id];if(key)[group,id]=key;

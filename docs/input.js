@@ -1,7 +1,7 @@
 "use strict";
 /* Presentation/input layer: standard Gamepad API, controller navigation, and multi-touch.
    No changes to profile storage, simulation timing, combat cooldowns or rewards. */
-const CAMP_GROUPS={expedition:["contracts","campaign","events","endgame"],hunter:["characters","gear","sets","talents","specs","forge","alchemy","relics"],settlement:["village","factions","chronicle","prestige"],archive:["bestiary","world","camp"]};
+const CAMP_GROUPS={expedition:["contracts","oaths","campaign","events","endgame"],hunter:["characters","gear","sets","talents","specs","forge","alchemy","relics"],settlement:["village","factions","chronicle","prestige"],archive:["bestiary","world","camp"]};
 const PAD_BUTTON={dash:0,rune:1,heavy:2,skill:3,interact:4,potion:5,guard:6,map:8,pause:9,field:11,up:12,down:13,left:14,right:15};
 const INPUT_KEY="cinzas-do-ermo-input-v1";
 let activeInput="keyboard",inputPreference="auto",padMove={x:0,y:0},padIndex=null,padPrior=[],padKind="xbox",padRepeat={direction:null,at:0},padFocused=null,padConnected=false,padConnectionText="",controlsReturn="title";
