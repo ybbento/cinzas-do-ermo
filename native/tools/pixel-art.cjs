@@ -4,24 +4,29 @@
  * Regenerate: node native/tools/pixel-art.cjs
  */
 const fs=require('node:fs'), path=require('node:path'), zlib=require('node:zlib');
-const root=path.resolve(__dirname,'..'), out=path.join(root,'assets/v207');
-const cat=require('../data/catalog.json'), S=48, COLS=16;
+const root=path.resolve(__dirname,'..'), out=path.join(root,'assets/v208');
+const cat=require('../data/catalog.json'), S=96, COLS=16;
 fs.mkdirSync(out,{recursive:true});
 const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),255];
 const tone=(a,b,t)=>'#'+rgb(a).slice(0,3).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
 const ink='#181922', leather='#47343a', leatherLight='#805d46', bone='#dfd4b7', gold='#e2b96b', steel='#b6c7c5', black='#231e29';
 function ramp(c,d=ink){return [tone(c,d,.72),tone(c,d,.35),c,tone(c,'#fff1d5',.40)];}
+// Logical designs remain in the original 48-unit coordinate system. Geometry
+// is rasterized directly at double resolution; no image scaling/filtering.
 class Art{
- constructor(w=S,h=S){this.w=w;this.h=h;this.p=Buffer.alloc(w*h*4);}
- dot(x,y,c){x=Math.round(x);y=Math.round(y);if(x<0||x>=this.w||y<0||y>=this.h)return;let i=(y*this.w+x)*4;this.p.set(rgb(c),i);}
- rect(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)this.dot(i,j,c)}
- poly(pts,c){let lx=Math.floor(Math.min(...pts.map(p=>p[0]))),rx=Math.ceil(Math.max(...pts.map(p=>p[0]))),ly=Math.floor(Math.min(...pts.map(p=>p[1]))),ry=Math.ceil(Math.max(...pts.map(p=>p[1])));for(let y=ly;y<=ry;y++)for(let x=lx;x<=rx;x++){let inP=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[u,v]=pts[j];if((b>y+.5)!=(v>y+.5)&&x+.5<(u-a)*(y+.5-b)/(v-b)+a)inP=!inP;}if(inP)this.dot(x,y,c)}}
- line(a,b,c,w=1){let [x,y]=a.map(Math.round),[u,v]=b.map(Math.round);if(![x,y,u,v].every(Number.isFinite))throw Error(JSON.stringify({a,b,c,w}));let dx=Math.abs(u-x),sx=x<u?1:-1,dy=-Math.abs(v-y),sy=y<v?1:-1,e=dx+dy;for(;;){this.rect(x-Math.floor((w-1)/2),y-Math.floor((w-1)/2),w,w,c);if(x===u&&y===v)break;let z=2*e;if(z>=dy){e+=dy;x+=sx}if(z<=dx){e+=dx;y+=sy}}}
+ constructor(w=S,h=S,scale=1){this.k=scale;this.w=w*scale;this.h=h*scale;this.p=Buffer.alloc(this.w*this.h*4);}
+ rawDot(x,y,c){x=Math.round(x);y=Math.round(y);if(x<0||x>=this.w||y<0||y>=this.h)return;this.p.set(rgb(c),(y*this.w+x)*4);}
+ rawRect(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)this.rawDot(i,j,c)}
+ dot(x,y,c){this.rawRect(Math.round(x)*this.k,Math.round(y)*this.k,this.k,this.k,c)}
+ rect(x,y,w,h,c){this.rawRect(Math.round(x*this.k),Math.round(y*this.k),Math.round(w*this.k),Math.round(h*this.k),c)}
+ poly(pts,c){pts=pts.map(p=>p.map(v=>v*this.k+(this.k-1)/2));let lx=Math.floor(Math.min(...pts.map(p=>p[0]))),rx=Math.ceil(Math.max(...pts.map(p=>p[0]))),ly=Math.floor(Math.min(...pts.map(p=>p[1]))),ry=Math.ceil(Math.max(...pts.map(p=>p[1])));for(let y=ly;y<=ry;y++)for(let x=lx;x<=rx;x++){let inP=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[u,v]=pts[j];if((b>y+.5)!=(v>y+.5)&&x+.5<(u-a)*(y+.5-b)/(v-b)+a)inP=!inP;}if(inP)this.rawDot(x,y,c)}}
+ line(a,b,c,w=1){let [x,y]=a.map(v=>Math.round(v*this.k+(this.k-1)/2)),[u,v]=b.map(v=>Math.round(v*this.k+(this.k-1)/2));w=Math.max(1,Math.round(w*this.k));if(![x,y,u,v].every(Number.isFinite))throw Error(JSON.stringify({a,b,c,w}));let dx=Math.abs(u-x),sx=x<u?1:-1,dy=-Math.abs(v-y),sy=y<v?1:-1,e=dx+dy;for(;;){this.rawRect(x-Math.floor((w-1)/2),y-Math.floor((w-1)/2),w,w,c);if(x===u&&y===v)break;let z=2*e;if(z>=dy){e+=dy;x+=sx}if(z<=dx){e+=dx;y+=sy}}}
  path(pts,c,w=1){for(let i=1;i<pts.length;i++)this.line(pts[i-1],pts[i],c,w)}
- part(pts,c,edge=ink){this.poly(pts,c);this.path([...pts,pts[0]],edge);}
- oval(cx,cy,rx,ry,c){for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1.01)this.dot(x,y,c)}
+ part(pts,c,edge=ink){this.poly(pts,c);this.path([...pts,pts[0]],edge,this.k===2?.5:1);}
+ oval(cx,cy,rx,ry,c){cx=cx*this.k+(this.k-1)/2;cy=cy*this.k+(this.k-1)/2;rx*=this.k;ry*=this.k;for(let y=Math.ceil(cy-ry);y<=cy+ry;y++)for(let x=Math.ceil(cx-rx);x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1.01)this.rawDot(x,y,c)}
  paste(src,x,y){for(let j=0;j<src.h;j++)src.p.copy(this.p,((y+j)*this.w+x)*4,j*src.w*4,(j+1)*src.w*4)}
- outline(){const copy=Buffer.from(this.p);for(let y=1;y<this.h-1;y++)for(let x=1;x<this.w-1;x++){let i=(y*this.w+x)*4;if(copy[i+3])continue;if([i-4,i+4,i-4*this.w,i+4*this.w].some(k=>copy[k+3]))this.dot(x,y,ink)}}
+ // Single high-res contact outline; finer than a doubled 48px bitmap.
+ outline(){const copy=Buffer.from(this.p);for(let y=1;y<this.h-1;y++)for(let x=1;x<this.w-1;x++){let i=(y*this.w+x)*4;if(copy[i+3])continue;if([i-4,i+4,i-4*this.w,i+4*this.w].some(k=>copy[k+3]))this.rawDot(x,y,ink)}}
 }
 function shifted(points,x,y){return points.map(([a,b])=>[a+x,b+y]);}
 function limb(a,pts,c,w=5,metal=false){a.path(pts,ink,w+2);a.path(pts,c,w);a.path(pts.map(([x,y])=>[x-1,y]),tone(c,'#e8d8b5',.28),Math.max(1,w-3));if(metal)a.rect(pts.at(-1)[0]-1,pts.at(-1)[1]-1,3,2,steel)}
@@ -33,7 +38,7 @@ function staff(a,x,y,u,v,c,orb=true){a.line([x,y],[u,v],ink,3);a.line([x,y],[u,v
 function hammer(a,hand,tip,c=steel){a.line(hand,tip,ink,4);a.line(hand,tip,leatherLight,2);let [x,y]=tip;a.part([[x-5,y-4],[x+5,y-4],[x+6,y-2],[x+6,y+3],[x+4,y+4],[x-5,y+4],[x-6,y+2],[x-6,y-2]],c);a.line([x-4,y-2],[x+4,y-2],tone(c,'#fff0cb',.55),2);a.rect(x-2,y,4,2,'#e4965f')}
 function bow(a,hand,tip,glow){const [x,y]=hand;let u=tip[0];a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],ink,3);a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],leatherLight);a.line([x-4,y-9],[x-1,y+9],'#b7a99a');a.line([x-6,y],[u,y],glow);a.poly([[u-3,y-2],[u+2,y],[u-3,y+2]],steel)}
 function hero(id,dir,pose){
- const v=cat.heroes[id].visual,a=new Art(), [c0,c1,c2,c3]=ramp(v.cape), [m0,m1,m2,m3]=ramp(v.armor),[h0,h1,h2,h3]=ramp(v.hood);
+ const v=cat.heroes[id].visual,a=new Art(48,48,2), [c0,c1,c2,c3]=ramp(v.cape), [m0,m1,m2,m3]=ramp(v.armor),[h0,h1,h2,h3]=ramp(v.hood);
  const side=dir===2,back=dir===1,atk=pose==='attack',guard=pose==='guard',dash=pose==='dash',run=pose==='stepA'||pose==='stepB',step=pose==='stepA'?1:pose==='stepB'?-1:0;
  let cx=side?(dash?26:24):24, y=10+(dash?7:guard?2:run?1:0), heavy=['orun','varek'].includes(id), w=heavy?9:7;
  let feet=side?(run?[cx-5-step*5,cx+2+step*6]:dash?[cx-12,cx+2]:atk?[cx-7,cx+5]:[cx-3,cx+2]):[cx-4,cx+4];
@@ -87,6 +92,11 @@ function hero(id,dir,pose){
  else if(id==='lys'){bow(a,[handR[0],Math.min(36,handR[1])],[44,Math.min(36,handR[1])],v.glow);if(back){a.path([[cx-4,y+24],[cx+5,y+5]],leatherLight,3);a.line([cx+4,y+5],[cx+9,y+1],steel);}}
  else if(id==='naira'){staff(a,...handL,side?cx-9:cx-12,Math.max(6,y-4),v.glow);a.part([[cx-3,y+16],[cx+3,y+16],[cx+3,y+22],[cx-3,y+22]],'#e5e0cf');a.line([cx,y+17],[cx,y+21],c1);a.line([cx-2,y+19],[cx+2,y+19],c1);}
  else blade(a,handR,atk?[44,y+8]:guard?[cx+6,Math.max(3,y-6)]:[Math.min(43,handR[0]+6),Math.min(44,y+33)]);
+ // Fine armor/cloak stitching and reflected edges use the 96px grid,
+ // not blocks copied from the previous texture.
+ a.line([cx-3.5,y+10.5],[cx-0.5,y+9.5],back?c3:m3,.5);
+ a.line([cx+2.5,y+22.5],[cx+4.5,y+22.5],back?c0:v.trim,.5);
+ if(!back&&!side)a.line([cx+1.5,y+6],[cx+1.5,y+7],h3,.5);
  a.outline();return a;
 }
 // Families with deliberate silhouettes, not randomly generated meshes.
@@ -98,7 +108,7 @@ const defs={
  thornmatron:['tree','thorns'],cinderknell:['armor','brazier'],veilwarden:['ghost','bell'],moonfang:['wolf','moon'],nightveil:['ghost','night'],rotling:['revenant','fungus'],redharbinger:['wolf','red'],hollowabbot:['ghost','halo'],usurper:['armor','usurper']
 };
 function monster(id,pose,phase=1){
- const d=cat.monsters[id],[family,feature]=defs[id],a=new Art(),r=ramp(d.color,d.dark),[c0,c1,c2,c3]=r;
+ const d=cat.monsters[id],[family,feature]=defs[id],a=new Art(48,48,2),r=ramp(d.color,d.dark),[c0,c1,c2,c3]=r;
  const step=pose==='stepA'?1:pose==='stepB'?-1:0,atk=pose==='attack',wind=pose==='wind',y=wind?2:atk?-1:0;
  const glow=feature==='fire'||['furnace','sun','brazier','maw','slag','colossus'].includes(feature)?'#ffba65':feature==='venom'||feature==='fungus'||feature==='roots'||feature==='thorns'?'#b8e170':feature==='red'?'#ffb0a2':feature==='ice'||feature==='glacier'||feature==='queen'?'#e1f6ef':'#f3e4c4';
  if(family==='wolf'||family==='stag'){
@@ -229,11 +239,11 @@ const es=ids.flatMap(key=>{let [id,phase]=key.split(':');return enemyPoses.map(p
 atlas(hs,'vigias.png');atlas(es,'criaturas.png');
 console.log('Original pixel sprites:',hs.length,'hero keyframes,',es.length,'monster keyframes.');
 function measure(a){
- let edges=0,opaque=0,colors=new Set(),minx=48,miny=48,maxx=-1,maxy=-1,visited=new Set(),parts=[];
- const mask=(x,y)=>x>=0&&x<48&&y>=0&&y<48&&a.p[(y*48+x)*4+3]===255;
- for(let y=0;y<48;y++)for(let x=0;x<48;x++)if(mask(x,y)){
-  opaque++;colors.add(a.p.readUInt32BE((y*48+x)*4));minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y);if(x===0||x===47||y===0||y===47)edges++;
-  let n=y*48+x;if(!visited.has(n)){let stack=[n],size=0;visited.add(n);while(stack.length){let k=stack.pop(),xx=k%48,yy=Math.floor(k/48);size++;for(let dy of [-1,0,1])for(let dx of [-1,0,1]){let u=xx+dx,v=yy+dy,j=v*48+u;if(mask(u,v)&&!visited.has(j)){visited.add(j);stack.push(j)}}}parts.push(size)}
+ let edges=0,opaque=0,colors=new Set(),minx=S,miny=S,maxx=-1,maxy=-1,visited=new Set(),parts=[];
+ const mask=(x,y)=>x>=0&&x<S&&y>=0&&y<S&&a.p[(y*S+x)*4+3]===255;
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(mask(x,y)){
+  opaque++;colors.add(a.p.readUInt32BE((y*S+x)*4));minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y);if(x===0||x===(S-1)||y===0||y===(S-1))edges++;
+  let n=y*S+x;if(!visited.has(n)){let stack=[n],size=0;visited.add(n);while(stack.length){let k=stack.pop(),xx=k%S,yy=Math.floor(k/S);size++;for(let dy of [-1,0,1])for(let dx of [-1,0,1]){let u=xx+dx,v=yy+dy,j=v*S+u;if(mask(u,v)&&!visited.has(j)){visited.add(j);stack.push(j)}}}parts.push(size)}
  }
  return {edges,opaque,colors:colors.size,bounds:[minx,miny,maxx,maxy],parts:parts.sort((a,b)=>b-a)};
 }
@@ -289,7 +299,7 @@ function terrainTile(id){
 }
 const props=['pine','deadTree','rock','shrub','column','ruin','willow','stump','snowpine','ice','obsidian','charred','chest','openChest','altar','shrine','sarcophagus','brazier','bones','crates','crow','hound','wisp'];
 function scenery(id){
- const a=new Art(),bark='#674d3b',wood='#8b6c4e',forest='#405d46',leaf='#718758',stone='#676b67',stoneDark='#45494a',stoneHi='#a0a295';
+ const a=new Art(48,48,2),bark='#674d3b',wood='#8b6c4e',forest='#405d46',leaf='#718758',stone='#676b67',stoneDark='#45494a',stoneHi='#a0a295';
  if(['pine','snowpine'].includes(id)){
   a.part([[20,22],[27,22],[27,42],[22,44],[19,41]],bark);a.line([22,32],[22,41],wood,2);
   for(let i=2;i>=0;i--){let y=4+i*9,w=9+i*4;
@@ -357,6 +367,6 @@ let manifest={cell:S,cols:COLS,heroes,heroPoses:poses,enemies:ids,enemyPoses,bio
 fs.writeFileSync(path.join(root,'data/pixel-art.json'),JSON.stringify(manifest,null,2)+'\n');
 let frames=hs.concat(es),keys=new Set(frames.map(a=>require('node:crypto').createHash('sha256').update(a.p).digest('hex')));
 console.log('Keyframes:',frames.length,'unique:',keys.size,'scenery:',props.length,'tiles:',terrains.length);
-for(const a of frames){let m=measure(a);if(m.edges||m.parts.length!==1||m.opaque<150||m.colors>32)throw Error('Sprite quality failure: '+JSON.stringify(m));for(let i=3;i<a.p.length;i+=4)if(a.p[i]!==0&&a.p[i]!==255)throw Error('Non-binary alpha');}
+for(const a of frames){let m=measure(a);if(m.edges||m.parts.length!==1||m.opaque<600||m.colors>32)throw Error('Sprite quality failure: '+JSON.stringify(m));for(let i=3;i<a.p.length;i+=4)if(a.p[i]!==0&&a.p[i]!==255)throw Error('Non-binary alpha');}
 if(keys.size!==frames.length)throw Error('Reused frame pixels');
 console.log('PIXEL ART PASS: all actor frames opaque-or-transparent, unique, clear margin and one connected silhouette.');

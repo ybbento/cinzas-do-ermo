@@ -29,6 +29,45 @@ func take(name:String,world:Node2D) -> Image:
 	check(im.save_png(out+"/"+name+".png")==OK,name+" capture saved")
 	return im
 
+# Compare the same real framebuffer with/without contact shadows. All changed
+# pixels must sit near the contact ellipse of a visible sprite, even after
+# camera movement, guard, hit/recoil, mirrored attack or dash.
+func verify_shadow_pixels(world:Node2D,name:String):
+	var origin=get_viewport().get_visible_rect().size*0.5-world.p.pos
+	var layouts=[world.hero_visual_layout(origin),world.familiar_visual_layout(origin)]
+	for e in world.enemies:
+		layouts.append(world.enemy_visual_layout(e,origin))
+	var zones:Array[Rect2]=[]
+	for layout in layouts:
+		if layout.is_empty():continue
+		var center:Vector2=origin+layout.foot
+		var extent=Vector2(layout.radius*1.14+3,layout.radius*1.14*0.34+3)
+		zones.append(Rect2(center-extent,extent*2))
+	world.contact_shadows_enabled=false
+	var before=await take(name+"-without-shadows",world)
+	world.contact_shadows_enabled=true
+	var after=await take(name+"-with-shadows",world)
+	before.convert(Image.FORMAT_RGBA8)
+	after.convert(Image.FORMAT_RGBA8)
+	var old=before.get_data()
+	var new=after.get_data()
+	var hits=[]
+	hits.resize(zones.size())
+	hits.fill(0)
+	var stray=0
+	var width=before.get_width()
+	for y in range(before.get_height()):
+		for x in range(width):
+			var i=(y*width+x)*4
+			if old[i]==new[i] and old[i+1]==new[i+1] and old[i+2]==new[i+2]:continue
+			var found=false
+			for z in range(zones.size()):
+				if zones[z].has_point(Vector2(x,y)):
+					hits[z]+=1
+					found=true
+			if not found:stray+=1
+	check(stray==0 and hits.all(func(n):return n>3),name+" framebuffer shadows only at each rendered contact")
+
 func run():
 	if DisplayServer.get_name()=="headless":
 		printerr("FAIL RENDER real renderer required")
@@ -64,6 +103,35 @@ func run():
 		check(idle.get_data()!=action.get_data() and world.fx.action_tag=="skill" and world.fx.particles.size()>0,hero+" skill and visual state")
 		world.queue_free()
 		await get_tree().process_frame
+	# Focused repro: isolated actor, familiar and creature, no terrain props.
+	var shadow_world=World.new()
+	add_child(shadow_world)
+	shadow_world.active=false
+	shadow_world.begin("forest","edrik",false,false,8771)
+	shadow_world.props.clear()
+	shadow_world.prop_grid.clear()
+	shadow_world.sites.clear()
+	shadow_world.enemies.clear()
+	shadow_world.familiar="hound"
+	var foe=shadow_world.spawn("wolf",Vector2(225,80))
+	foe.dir=Vector2.LEFT
+	foe.clock=5
+	await verify_shadow_pixels(shadow_world,"contact-idle")
+	# Same simulation state for each before/after pair; only cosmetics change.
+	shadow_world.p.pos=Vector2(87.37,32.63)
+	shadow_world.fx.start_action("heavy",0.48,Vector2.LEFT)
+	shadow_world.fx.tick(0.23)
+	foe.state="wind"
+	foe.wind=0.22
+	await verify_shadow_pixels(shadow_world,"contact-attack-left")
+	shadow_world.fx.start_action("dash",0.35,Vector2.RIGHT)
+	shadow_world.fx.tick(0.14)
+	foe.state="recover"
+	foe.visual_strike=0.16
+	foe.flash=0.11
+	await verify_shadow_pixels(shadow_world,"contact-dash-recoil")
+	shadow_world.queue_free()
+	await get_tree().process_frame
 	# Explicitly showcase every bestiary sprite and the alternate poses.
 	var ids:Array=Data.catalog.monsters.keys()
 	for group in range(4):

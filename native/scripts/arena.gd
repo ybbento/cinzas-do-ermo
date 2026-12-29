@@ -14,6 +14,8 @@ const CAP = 160
 const PALE = Color("#dfc48c")
 var rng = RandomNumberGenerator.new()
 var active = true
+# Render-only switch for framebuffer regression; enabled in normal play.
+var contact_shadows_enabled = true
 var paused = false
 var run_done = false
 var contract_id = "forest"
@@ -1697,45 +1699,63 @@ func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE
 		rect.size.x=-width
 	draw_texture_rect(tex,rect,false,tint)
 
-# All sprite cells share the same pixel grid and feet baseline. No rotation,
-# stretching, or linear filtering: those make chunky pixel silhouettes shimmer.
-func actor_sprite(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool,_tilt:float=0.0,_stretch:Vector2=Vector2.ONE):
-	if tex==null:return
-	var scale_pixel=maxf(1.0,roundf(height/48.0*2.0)/2.0)
-	var size=Vector2(tex.get_size())*scale_pixel
-	draw_set_transform((origin+pos).round())
-	var rect=Rect2(Vector2(-size.x/2,-44.0*scale_pixel+6).round(),size)
-	if flip:
-		rect.position.x+=size.x
-		rect.size.x=-size.x
-	draw_texture_rect(tex,rect,false,tint)
-	draw_set_transform(origin)
+# Use one resolved rectangle for both layers, with the same snapped camera
+# origin, action offset, frame, mirroring and scale. No orphaned shadows.
+func contact_layout(tex:Texture2D,rect:Rect2,flip:bool,tint:Color) -> Dictionary:
+	if tex==null:return {}
+	var contact=Data.sprite_contact(tex)
+	var x=1.0-contact.x if flip else contact.x
+	var foot=rect.position+Vector2(rect.size.x*x,rect.size.y*contact.y)
+	var width=clampf(rect.size.x*contact.z,rect.size.x*0.16,rect.size.x*0.72)
+	return {"tex":tex,"rect":rect,"flip":flip,"tint":tint,"foot":foot,"radius":maxf(4,width*0.65)}
 
-func actor_shadow(pos:Vector2,radius:float,origin:Vector2):
-	draw_set_transform(origin+pos+Vector2(0,6),0,Vector2(1.0,0.39))
-	draw_circle(Vector2.ZERO,radius*1.13,Color("#090d0d33"))
-	draw_circle(Vector2.ZERO,radius*0.87,Color("#090d0d88"))
+func actor_layout(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool) -> Dictionary:
+	if tex==null:return {}
+	# Preserve the old gameplay-scale silhouette: 48 world units minimum,
+	# 24-unit size increments, independently of the 96px source resolution.
+	var display_height=maxf(48.0,roundf(height/24.0)*24.0)
+	var size=Vector2(tex.get_size())*(display_height/tex.get_height())
+	var snapped=(origin+pos).round()-origin
+	var top=Vector2(-size.x/2,-display_height*44.0/48.0+6).round()
+	return contact_layout(tex,Rect2(snapped+top,size),flip,tint)
+
+func draw_actor_layout(layout:Dictionary):
+	if layout.is_empty():return
+	var rect:Rect2=layout.rect
+	if layout.flip:
+		rect.position.x+=rect.size.x
+		rect.size.x=-rect.size.x
+	draw_texture_rect(layout.tex,rect,false,layout.tint)
+
+func actor_sprite(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool,_tilt:float=0.0,_stretch:Vector2=Vector2.ONE):
+	draw_actor_layout(actor_layout(tex,pos,height,origin,tint,flip))
+
+func actor_shadow(layout:Dictionary,origin:Vector2,opacity:float=1.0):
+	if layout.is_empty() or not contact_shadows_enabled:return
+	# The ellipse touches the bottom pixel row; width comes from the actual
+	# supporting silhouette rather than the collision/hit radius.
+	var radius:float=layout.radius
+	draw_set_transform(origin+layout.foot,0,Vector2(1.0,0.34))
+	draw_circle(Vector2.ZERO,radius*1.14,Color(0.035,0.051,0.051,0.20*opacity))
+	draw_circle(Vector2.ZERO,radius*0.83,Color(0.035,0.051,0.051,0.47*opacity))
 	draw_set_transform(origin)
 
 func facing_of(aim:Vector2) -> int:
 	return 2 if absf(aim.x)>absf(aim.y) else 1 if aim.y<0 else 0
 
-func draw_hero(origin:Vector2):
+func hero_visual_layout(origin:Vector2) -> Dictionary:
 	var aim=fx.action_dir if fx.action_left>0 else direction
 	var facing=facing_of(aim)
 	var movement=fx.moving
 	var stride=floori(fx.gait/PI)%2
 	var pose="run" if movement>0.20 else "idle"
 	var bob=sin(fx.gait*2)*1.6*movement if movement>0.02 else sin(time*2.4)*0.55
-	var lean=aim.x*(0.065*movement)
 	var offset=Vector2(0,bob)
-	var stretch=Vector2(1.0+0.026*sin(fx.gait)*movement,1.0-0.024*sin(fx.gait)*movement)
 	var height=96.0
 	if guarding:
 		pose="guard"
 		height=96.0
 		offset-=aim*4
-		lean=-aim.x*0.06
 	if fx.action_left>0:
 		var phase=fx.phase()
 		match fx.action_tag:
@@ -1743,19 +1763,16 @@ func draw_hero(origin:Vector2):
 				pose="dash"
 				height=96.0
 				offset-=aim*3
-				lean=aim.x*0.15
 			"light","heavy","counter","execution","skill","rune":
 				pose="guard" if phase<0.18 else "attack" if phase<0.84 else "idle"
 				var energy=sin(phase*PI)
 				offset+=aim*(4+energy*10)
-				lean=aim.x*(energy*0.13-0.045)
-				stretch=Vector2(1.0+0.04*energy,1.0-0.03*energy)
 				height=96.0
 	var flip=aim.x<0 and (facing==2 or pose in ["guard","attack","dash"])
 	var tint=Color(1.0,0.84,0.80,0.80) if inv>0 and dash_left<=0 else Color(0.85,0.96,1.0,0.9) if dash_left>0 else Color.WHITE
-	actor_sprite(Data.hero_pose(hero_id,facing,pose,stride),p.pos+offset,height,origin,tint,flip,lean,stretch)
+	return actor_layout(Data.hero_pose(hero_id,facing,pose,stride),p.pos+offset,height,origin,tint,flip)
 
-func draw_enemy_actor(e:Dictionary,origin:Vector2):
+func enemy_visual_layout(e:Dictionary,origin:Vector2) -> Dictionary:
 	var d=Data.catalog.monsters[e.id]
 	var gait=float(e.get("visual_gait",0.0))+e.uid*0.41
 	var moving=float(e.get("visual_moving",0.0))
@@ -1770,25 +1787,25 @@ func draw_enemy_actor(e:Dictionary,origin:Vector2):
 	var phase=sin(gait)
 	var bob=phase*2.9*moving-(4+sin(time*2.8+e.uid)*3 if spectral else 0)
 	var offset=Vector2(0,bob)
-	var stretch=Vector2(1.0+phase*0.045*moving,1.0-phase*0.035*moving)
-	var tilt=e.dir.x*0.045*phase*moving
 	if e.state=="wind":
 		var wind=clampf(e.wind/(1.15 if e.boss else 0.5),0,1)
 		offset-=e.dir*(6+5*(1-wind))
-		stretch=Vector2(1.05,0.89+0.08*wind)
-		tilt=-e.dir.x*0.12
 	elif strike_frame:
 		var amount=sin(clampf(attack_time/0.32,0,1)*PI)
 		offset+=e.dir*(8+e.r*0.35)*amount
-		tilt=e.dir.x*0.16*amount
-		stretch=Vector2(1.09,0.97)
-	elif e.stagger>0:
-		tilt=sin(time*16+e.uid)*0.11
-		stretch=Vector2(1.04,0.94)
 	if e.flash>0:offset-=e.dir*4*clampf(e.flash/0.13,0,1)
 	var pose="wind" if e.state=="wind" else "run" if moving>0.15 else "idle"
 	var tex=Data.enemy_pose(e.id,e.phase,strike_frame,pose,floori(gait/PI)%2)
-	actor_sprite(tex,e.pos+offset,body,origin,tint,e.dir.x<0,tilt,stretch)
+	return actor_layout(tex,e.pos+offset,body,origin,tint,e.dir.x<0)
+
+func familiar_visual_layout(origin:Vector2) -> Dictionary:
+	if familiar.is_empty():return {}
+	var pet_art=Data.scenery_texture(familiar)
+	if pet_art==null:return {}
+	var pos=p.pos+Vector2.from_angle(time*2.1)*48+Vector2(0,-8+sin(time*5)*4)
+	var size=Vector2(pet_art.get_size())*(30.0/maxf(pet_art.get_width(),pet_art.get_height()))
+	var snapped=(origin+pos).round()-origin
+	return contact_layout(pet_art,Rect2(snapped-size*0.5,size),false,Color.WHITE)
 
 func draw_enemy_status(e:Dictionary):
 	var base=e.pos+Vector2(0,-e.r*(2.64 if e.boss else 2.46)-6)
@@ -1857,13 +1874,14 @@ func _draw():
 		var pos:Vector2=prop.pos
 		var art_id=PROP_ART.get(contract.biome,PROP_ART.forest)[int(prop.style)%3]
 		var tex=Data.scenery_texture(art_id)
-		draw_circle(pos,prop.r*0.70,Color("#111a19a5"))
 		if tex!=null:
 			var tall=art_id in ["pine","deadTree","willow","snowpine","charred","column"]
 			var height=prop.r*(2.8 if tall else 1.9 if art_id in ["ruin","ice","obsidian"] else 1.4)
 			var width=minf(prop.r*2.35,height*float(tex.get_width())/tex.get_height())
 			height=width*float(tex.get_height())/tex.get_width()
-			draw_texture_rect(tex,Rect2(pos+Vector2(-width/2,-height+prop.r*0.34),Vector2(width,height)),false)
+			var layout=contact_layout(tex,Rect2(pos+Vector2(-width/2,-height+prop.r*0.34),Vector2(width,height)),false,Color.WHITE)
+			actor_shadow(layout,half-camera,0.82)
+			draw_actor_layout(layout)
 		else:
 			draw_circle(pos,prop.r,Color("#344b3e"))
 	if mode_kind=="escort":
@@ -1912,9 +1930,17 @@ func _draw():
 	for e in enemies:
 		if not view.has_point(e.pos) or e.dead:continue
 		if e.state=="wind":draw_telegraph(e)
-		actor_shadow(e.pos,e.r,origin)
-		visible_actors.append({"y":e.pos.y,"e":e})
-	actor_shadow(p.pos,25,origin)
+		var layout=enemy_visual_layout(e,origin)
+		actor_shadow(layout,origin)
+		visible_actors.append({"y":layout.foot.y,"e":e,"layout":layout})
+	var hero_layout=hero_visual_layout(origin)
+	actor_shadow(hero_layout,origin)
+	visible_actors.append({"y":hero_layout.foot.y,"e":{},"layout":hero_layout})
+	# Familiar shares the same pose rectangle, shadow and depth sorting.
+	var familiar_layout=familiar_visual_layout(origin)
+	if not familiar_layout.is_empty():
+		actor_shadow(familiar_layout,origin,0.82)
+		visible_actors.append({"y":familiar_layout.foot.y,"e":{},"layout":familiar_layout})
 	for dead in fx.deaths:
 		if not view.has_point(dead.pos):continue
 		var d=clampf(dead.life/dead.max,0,1)
@@ -1922,20 +1948,14 @@ func _draw():
 	for trail in dash_trail:
 		var face=facing_of(trail.dir)
 		actor_sprite(Data.hero_pose(hero_id,face,"dash"),trail.pos,96,origin,Color(0.57,0.83,0.99,trail.life*1.35),trail.dir.x<0)
-	visible_actors.append({"y":p.pos.y,"e":{}})
 	visible_actors.sort_custom(func(a,b):return a.y<b.y)
 	for actor in visible_actors:
-		if actor.e.is_empty():draw_hero(origin)
-		else:draw_enemy_actor(actor.e,origin)
+		draw_actor_layout(actor.layout)
 	for shot in missiles:
 		if view.has_point(shot.pos):fx.draw_projectile(self,shot)
-	if not familiar.is_empty():
-		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48+Vector2(0,-8+sin(time*5)*4)
-		var pet_art=Data.scenery_texture(familiar)
-		if pet_art!=null:draw_texture_rect(pet_art,Rect2(familiar_pos-Vector2.ONE*13,Vector2.ONE*26),false)
-		else:draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
+	if not familiar_layout.is_empty():
 		var pet_glow=Color(Data.catalog.familiars[familiar].color)
-		draw_arc(familiar_pos,15,0,TAU,22,CombatVisuals.alpha(pet_glow,0.8),2,true)
+		draw_arc(familiar_layout.foot,10,0,TAU,22,CombatVisuals.alpha(pet_glow,0.32),1,true)
 	for b in bolts:
 		draw_line(b.a,b.b,Color("#76b7f33d"),13,true)
 		draw_line(b.a,b.b,Color("#8cbbe9"),5,true)

@@ -31,15 +31,18 @@ func run_tests():
 		var poses={}
 		for dir in range(3):
 			for tex in [Data.hero_pose(hero,dir),Data.hero_pose(hero,dir,"run",0),Data.hero_pose(hero,dir,"run",1),Data.hero_pose(hero,dir,"guard"),Data.hero_pose(hero,dir,"attack"),Data.hero_pose(hero,dir,"dash")]:
-				if tex!=null and tex.get_size()==Vector2(48,48):poses[hash(tex.get_image().get_data())]=true
+				if tex!=null and tex.get_size()==Vector2(Data.pixel_cell_size,Data.pixel_cell_size):poses[hash(tex.get_image().get_data())]=true
 		check(poses.size()==18,"eighteen distinct direction/action keyframes "+hero)
 	check(Data.enemy_attacks.size()==39,"all monsters have attack keyframes")
 	for id in Data.enemy_animation:
 		var unique={}
 		for tex in Data.enemy_animation[id]:
-			if tex!=null and tex.get_size()==Vector2(48,48):unique[hash(tex.get_image().get_data())]=true
+			if tex!=null and tex.get_size()==Vector2(Data.pixel_cell_size,Data.pixel_cell_size):unique[hash(tex.get_image().get_data())]=true
 		check(unique.size()==5,"idle / two strides / preparation / attack "+id)
 	var frame_hashes={}
+	var size=Data.pixel_cell_size
+	var refined_frames=0
+	var contacts_good=true
 	var alpha_good=true
 	var margin_good=true
 	var palettes_good=true
@@ -49,22 +52,36 @@ func run_tests():
 		img.convert(Image.FORMAT_RGBA8)
 		var bytes=img.get_data()
 		frame_hashes[hash(bytes)]=true
+		# A true high-resolution raster has sub-block edges, unlike a 2x
+		# nearest-neighbor enlargement of the old 48px image.
+		var refined=false
+		for y in range(0,size,2):
+			for x in range(0,size,2):
+				var i=(y*size+x)*4+3
+				if bytes[i]!=bytes[i+4] or bytes[i]!=bytes[i+size*4] or bytes[i]!=bytes[i+size*4+4]:
+					refined=true
+					break
+			if refined:break
+		if refined:refined_frames+=1
+		var contact=Data.sprite_contact(tex)
+		var opaque_bounds=img.get_used_rect()
+		if not is_equal_approx(contact.y,float(opaque_bounds.end.y)/size) or contact.x<=0 or contact.x>=1 or contact.z<=0:contacts_good=false
 		var colors={}
 		var pixels=0
-		for y in range(48):
-			for x in range(48):
-				var off=(y*48+x)*4
+		for y in range(size):
+			for x in range(size):
+				var off=(y*size+x)*4
 				var alpha=bytes[off+3]
 				if alpha!=0 and alpha!=255:alpha_good=false
 				if alpha==255:
 					pixels+=1
 					colors[bytes[off]*65536+bytes[off+1]*256+bytes[off+2]]=true
-					if x==0 or x==47 or y==0 or y==47:margin_good=false
-		if colors.size()>32 or pixels<150:palettes_good=false
+					if x==0 or x==size-1 or y==0 or y==size-1:margin_good=false
+		if colors.size()>32 or pixels<600:palettes_good=false
 		# One connected body, including weapons/limbs. No stray cutout flecks.
 		var visited={}
 		var start=-1
-		for i in range(2304):
+		for i in range(size*size):
 			if bytes[i*4+3]==255:
 				start=i
 				break
@@ -75,24 +92,47 @@ func run_tests():
 		visited[start]=true
 		while not stack.is_empty():
 			var i:int=stack.pop_back()
-			var x=i%48
-			var y=floori(float(i)/48)
+			var x=i%size
+			var y=floori(float(i)/size)
 			for dy in range(-1,2):
 				for dx in range(-1,2):
 					var nx=x+dx
 					var ny=y+dy
-					if nx<0 or nx>=48 or ny<0 or ny>=48:continue
-					var n=ny*48+nx
+					if nx<0 or nx>=size or ny<0 or ny>=size:continue
+					var n=ny*size+nx
 					if not visited.has(n) and bytes[n*4+3]==255:
 						visited[n]=true
 						stack.append(n)
 		if visited.size()!=pixels:silhouettes_good=false
+	check(size==96 and refined_frames==313,"313 native 96px frames with independently rasterized subpixel geometry")
+	check(contacts_good,"all 313 frame contacts align to bottom opaque pixel and have support width")
 	check(Data.pixel_actor_frames.size()==313 and frame_hashes.size()==313,"313 unique actual pixel frames")
 	check(alpha_good,"all sprite pixels use binary alpha, no translucent fringe")
 	check(margin_good,"all sprite cells have at least one transparent border pixel")
 	check(palettes_good,"all sprite frames have <=32 colors and substantial opaque area")
 	check(silhouettes_good,"all actor silhouettes connected, no disconnected fragments")
 	check(Data.scenery.size()==23 and Data.terrain.size()==8,"23 scenery and familiar sprites, eight native tiles")
+	var geometry=World.new()
+	var geometry_ok=true
+	var mirror_ok=true
+	var camera_ok=true
+	for tex in Data.pixel_actor_frames:
+		var left=geometry.actor_layout(tex,Vector2(123.4,-45.8),96.0,Vector2(0.35,0.62),Color.WHITE,false)
+		var right=geometry.actor_layout(tex,Vector2(123.4,-45.8),96.0,Vector2(0.35,0.62),Color.WHITE,true)
+		var moved=geometry.actor_layout(tex,Vector2(130.4,-42.8),96.0,Vector2(0.35,0.62),Color.WHITE,false)
+		var shifted_camera=geometry.actor_layout(tex,Vector2(123.4,-45.8),96.0,Vector2(10.35,-6.38),Color.WHITE,false)
+		var bounds=tex.get_image().get_used_rect()
+		if not is_equal_approx(left.foot.y,left.rect.position.y+bounds.end.y) or left.radius<=0 or left.rect.size!=Vector2(96,96):geometry_ok=false
+		if not is_equal_approx(left.foot.x+right.foot.x,left.rect.get_center().x*2) or left.foot.y!=right.foot.y or left.radius!=right.radius:mirror_ok=false
+		if not (moved.foot-left.foot).is_equal_approx(Vector2(7,3)) or not shifted_camera.foot.is_equal_approx(left.foot):camera_ok=false
+	check(geometry_ok,"all 313 shadows use the visible sprite bottom edge at preserved display scale")
+	check(mirror_ok,"all mirrored actor shadows follow mirrored support, not world origin")
+	check(camera_ok,"all shadow contacts follow motion and camera transforms")
+	for id in Data.scenery:
+		var tex=Data.scenery_texture(id)
+		var layout=geometry.contact_layout(tex,Rect2(Vector2(23,-17),Vector2(30,42)),false,Color.WHITE)
+		check(is_equal_approx(layout.foot.y,25.0) and layout.radius>0,"trimmed prop/familiar shadow contact "+id)
+	geometry.free()
 	var visual=World.CombatVisuals.new()
 	visual.start_action("heavy",0.48,Vector2.RIGHT)
 	visual.start_action("light",0.26,Vector2.DOWN)

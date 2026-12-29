@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.7
+# Cinzas do Ermo — 2.0-native.8
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,24 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Atualização 2.0-native.8 — 96px e sombras sincronizadas
+
+- 313 quadros de atores e 23 objetos/familiares renderizados diretamente na
+  grade 96 × 96, com contornos finos de um pixel, geometria sub-bloco e
+  detalhes do traje. Não é ampliação de imagens prontas; o gerador mantém
+  o sistema de coordenadas de desenho e rasteriza as primitivas em dobro.
+  A área dos sprites em jogo não muda, nem as colisões ou o perfil.
+- A sombra usa a faixa de apoio opaca e o mesmo retângulo, escala, espelho,
+  deslocamento de pose e câmera do quadro renderizado. Familiares e
+  cenário recebem sombra com contato real; sombras de atores em movimento
+  são calculadas uma única vez antes da ordenação em profundidade.
+- Atlas em `assets/v208/`, layout em `data/pixel-art.json`;
+  `node native/tools/pixel-art.cjs` regenera os recursos. Os atlas antigos
+  ficam no Git mas são excluídos dos exports. Texturas de terreno permanecem 80px.
+- QA verifica todos os 313 quadros, espelhamento e transformação da câmera,
+  os 23 objetos/familiares, e compara o framebuffer com e sem sombras em
+  repouso, ataque para esquerda e esquiva/recuo; não depende de GPU física.
 
 ### Atualização 2.0-native.7 — pixel art original, sem recortes de IA
 
