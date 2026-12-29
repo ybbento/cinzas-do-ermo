@@ -1,0 +1,42 @@
+name: Ermo - QA do download web
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/index.html'
+      - 'docs/download.css'
+      - 'docs/input.js'
+      - 'test/download-browser.cjs'
+      - 'test/logic.cjs'
+      - 'distribution/windows/release.json'
+      - '.github/workflows/web-download-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Game and account regressions
+        run: |
+          node test/logic.cjs
+          node test/account.cjs
+      - name: Check public Windows asset without login
+        shell: bash
+        run: |
+          version=$(jq -er .version distribution/windows/release.json)
+          asset=$(jq -er .asset distribution/windows/release.json)
+          curl --fail --silent --show-error --location --head --output /dev/null --write-out "Public download HTTP %{http_code}\n" "https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$asset"
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Test real menu layout and download input
+        run: node test/download-browser.cjs

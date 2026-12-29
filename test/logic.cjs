@@ -143,9 +143,20 @@ r('setInputPreference("keyboard")');eq("currentInput()","keyboard");eq("document
 // In the VM, populate the same visible control sets the browser provides.
 r('setMode("title");pollGamepad(padNow+=16,[])');
 const titleUI=nodes.get("titleScreen");
-titleUI.querySelectorAll=()=>[nodes.get("playBtn"),nodes.get("controlsBtn"),nodes.get("fullscreenBtn")];
+const pcLink=nodes.get("downloadPcBtn")||cx.document.getElementById("downloadPcBtn");
+pcLink.tagName="A";let pcDownloads=0;pcLink.onclick=()=>pcDownloads++;
+titleUI.querySelectorAll=selector=>[nodes.get("playBtn"),nodes.get("controlsBtn"),nodes.get("fullscreenBtn"),...(selector.includes("a[href]")?[pcLink]:[])];
 r('padFrame();padFrame([13])');eq('padFocused===document.getElementById("controlsBtn")',true);
 r('padFrame();padFrame([0])');eq("mode","controls");r('padFrame();padFrame([1])');eq("mode","title");
+const publishedWindows=JSON.parse(fs.readFileSync("distribution/windows/release.json","utf8"));
+const pcHtml=fs.readFileSync("docs/index.html","utf8");
+const expectedDownload="https://github.com/ybbento/cinzas-do-ermo/releases/download/"+publishedWindows.version+"/"+publishedWindows.asset;
+assert(pcHtml.includes('id="downloadPcBtn"')&&pcHtml.includes('href="'+expectedDownload+'"'));
+eq('padTargets().includes(document.getElementById("downloadPcBtn"))',true);
+const savedBeforePc=r('JSON.stringify(profile)');
+r('focusPad(document.getElementById("downloadPcBtn"));padFrame();padFrame([0])');assert.equal(pcDownloads,1);
+eq("mode","title");eq("JSON.stringify(profile)",savedBeforePc);
+console.log("PASS download Windows: link da release versionada, foco e ativação por controle, perfil intacto.");
 r('setMode("menu");profile=defaultProfile();selected="forest";start();gainXp(18)');eq("mode","choice");
 nodes.get("choiceScreen").querySelectorAll=()=>nodes.get("choiceCards").childNodes;
 r('padFrame();padFrame([0])');eq("mode","playing");assert(r('Object.keys(run.up).length>0'));

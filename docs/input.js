@@ -41,7 +41,7 @@ function navigateGroup(group){if(!CAMP_GROUPS[group])return;if(group===groupForT
 function cycleJournal(delta){const tabs=Object.values(CAMP_GROUPS).flat(),i=tabs.indexOf(menuTab);navigateJournal(tabs[(i+delta+tabs.length)%tabs.length]);const el=document.querySelector?.('[data-tab="'+menuTab+'"]');if(el)focusPad(el)}
 function clearPadFocus(){padFocused?.classList.remove("pad-focus");padFocused=null}
 function padScreen(){return ({title:"titleScreen",menu:"menu",controls:"controlsScreen",choice:"choiceScreen",story:"storyScreen",paused:"pauseScreen",result:"resultScreen"})[mode]}
-function padTargets(){const id=padScreen();if(!id)return[];return Array.from($(id).querySelectorAll("button,select,summary")).filter(el=>!el.disabled&&!el.hidden&&el.getClientRects?.().length&&el.getBoundingClientRect().width>0)}
+function padTargets(){const id=padScreen();if(!id)return[];return Array.from($(id).querySelectorAll("button,select,summary,a[href]")).filter(el=>!el.disabled&&!el.hidden&&el.getClientRects?.().length&&el.getBoundingClientRect().width>0)}
 function focusPad(el){if(!el)return;clearPadFocus();padFocused=el;el.classList.add("pad-focus");el.focus?.({preventScroll:true});el.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"instant"})}
 function focusPadFirst(){const targets=padTargets();if(!targets.length)return;if(padFocused&&targets.includes(padFocused)){focusPad(padFocused);return}const requested=mode==="title"?$("playBtn"):mode==="menu"?document.querySelector?.('[data-tab="'+menuTab+'"]'):mode==="paused"?$("resumeBtn"):mode==="result"?$("retryBtn"):null;focusPad(targets.includes(requested)?requested:targets[0])}
 function movePadFocus(dir){

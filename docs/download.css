@@ -1,0 +1,13 @@
+/* Keep the public Windows download discoverable in the main game menu. */
+.title-download{border-left-color:#a6b99375;text-decoration:none;min-width:0;cursor:pointer}
+.title-download>span:first-child{flex:0 0 32px;color:#b9c6a3}
+.title-download-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;font-size:.88em;line-height:1.12}
+.title-download-label small{font:500 11px/1.3 system-ui,sans-serif;letter-spacing:0;color:#c1caba;overflow-wrap:anywhere}
+.title-download:hover .title-download-label small,.title-download:focus-visible .title-download-label small,.title-download.pad-focus .title-download-label small{color:#f2e2b9}
+@media(min-width:601px) and (min-height:551px){
+ .title-screen{align-items:safe center}
+}
+@media(max-height:550px),(max-width:600px){
+ .title-download-label{gap:2px}
+ .title-download-label small{font-size:10px}
+}
