@@ -39,6 +39,9 @@ func run_tests():
 		for tex in Data.enemy_animation[id]:
 			if tex!=null and tex.get_size()==Vector2(Data.pixel_cell_size,Data.pixel_cell_size):unique[hash(tex.get_image().get_data())]=true
 		check(unique.size()==5,"idle / two strides / preparation / attack "+id)
+	var all_actor_frames=Data.pixel_actor_frames.duplicate()
+	for frames in Data.edrik_kit.values():all_actor_frames.append_array(frames)
+	check(Data.edrik_kit.size()==6 and all_actor_frames.size()==331,"18 exclusive Edrik keyframes")
 	var frame_hashes={}
 	var size=Data.pixel_cell_size
 	var refined_frames=0
@@ -47,7 +50,7 @@ func run_tests():
 	var margin_good=true
 	var palettes_good=true
 	var silhouettes_good=true
-	for tex in Data.pixel_actor_frames:
+	for tex in all_actor_frames:
 		var img=tex.get_image()
 		img.convert(Image.FORMAT_RGBA8)
 		var bytes=img.get_data()
@@ -104,9 +107,9 @@ func run_tests():
 						visited[n]=true
 						stack.append(n)
 		if visited.size()!=pixels:silhouettes_good=false
-	check(size==96 and refined_frames==313,"313 native 96px frames with independently rasterized subpixel geometry")
-	check(contacts_good,"all 313 frame contacts align to bottom opaque pixel and have support width")
-	check(Data.pixel_actor_frames.size()==313 and frame_hashes.size()==313,"313 unique actual pixel frames")
+	check(size==96 and refined_frames==331,"331 native 96px frames with independently rasterized subpixel geometry")
+	check(contacts_good,"all 331 frame contacts align to bottom opaque pixel and have support width")
+	check(Data.pixel_actor_frames.size()==313 and frame_hashes.size()==331,"331 unique actual pixel frames")
 	check(alpha_good,"all sprite pixels use binary alpha, no translucent fringe")
 	check(margin_good,"all sprite cells have at least one transparent border pixel")
 	check(palettes_good,"all sprite frames have <=32 colors and substantial opaque area")
@@ -116,7 +119,7 @@ func run_tests():
 	var geometry_ok=true
 	var mirror_ok=true
 	var camera_ok=true
-	for tex in Data.pixel_actor_frames:
+	for tex in all_actor_frames:
 		var left=geometry.actor_layout(tex,Vector2(123.4,-45.8),96.0,Vector2(0.35,0.62),Color.WHITE,false)
 		var right=geometry.actor_layout(tex,Vector2(123.4,-45.8),96.0,Vector2(0.35,0.62),Color.WHITE,true)
 		var moved=geometry.actor_layout(tex,Vector2(130.4,-42.8),96.0,Vector2(0.35,0.62),Color.WHITE,false)
@@ -125,7 +128,7 @@ func run_tests():
 		if not is_equal_approx(left.foot.y,left.rect.position.y+bounds.end.y) or left.radius<=0 or left.rect.size!=Vector2(96,96):geometry_ok=false
 		if not is_equal_approx(left.foot.x+right.foot.x,left.rect.get_center().x*2) or left.foot.y!=right.foot.y or left.radius!=right.radius:mirror_ok=false
 		if not (moved.foot-left.foot).is_equal_approx(Vector2(7,3)) or not shifted_camera.foot.is_equal_approx(left.foot):camera_ok=false
-	check(geometry_ok,"all 313 shadows use the visible sprite bottom edge at preserved display scale")
+	check(geometry_ok,"all 331 shadows use the visible sprite bottom edge at preserved display scale")
 	check(mirror_ok,"all mirrored actor shadows follow mirrored support, not world origin")
 	check(camera_ok,"all shadow contacts follow motion and camera transforms")
 	for id in Data.scenery:
@@ -215,6 +218,35 @@ func run_tests():
 	view.show_title()
 	await get_tree().process_frame
 	view.queue_free()
+	await get_tree().process_frame
+	# Edrik's auto-only combat and persistent kit mechanics.
+	var kit=World.new()
+	kit.auto_sim=true
+	get_tree().root.add_child(kit)
+	kit.begin("forest","edrik",false,false,821)
+	kit.enemies.clear()
+	kit.automatic_cast()
+	check(kit.skill_clock==0 and kit.heavy_clock==0 and kit.cast_clock==0,"automatic abilities do not waste cooldowns on empty arena")
+	var dummy=kit.spawn("husk",kit.p.pos+Vector2(55,0))
+	dummy.hp=5000.0
+	dummy.maxhp=5000.0
+	for i in range(3):kit.basic()
+	check(kit.combo==3 and kit.edrik_resolve==4 and kit.edrik_pose=="cleave","three distinct sword forms earn four Bravura")
+	kit.skill()
+	check(kit.edrik_resolve==0 and kit.skill_clock>0 and kit.shield>0 and kit.edrik_pose=="oath","charged Juramento spends Bravura and grants protection")
+	kit.cast_clock=0
+	kit.rune()
+	check(kit.shield>=1.2 and kit.cast_clock>0 and kit.edrik_pose=="ward","Bastiao grants shield")
+	kit.heavy_clock=0
+	kit.counter=1.0
+	kit.heavy()
+	check(kit.edrik_resolve==2 and kit.counters==1 and kit.edrik_pose=="lunge","riposte generates Bravura")
+	kit.auto_action_clock=0
+	kit.dash_left=0.2
+	kit.heavy_clock=0
+	kit.automatic_cast()
+	check(kit.heavy_clock==0,"dodge suppresses automatic casts")
+	kit.queue_free()
 	await get_tree().process_frame
 	# Separate deterministic native worlds, all seven contracts.
 	for id in Data.catalog.contracts:

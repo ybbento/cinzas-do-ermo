@@ -3,22 +3,22 @@
     "edrik": {
       "name": "Edrik",
       "title": "O Vigia de Aço",
-      "role": "Equilibrado",
-      "desc": "Um espadachim errante, treinado para romper cercos e enfrentar qualquer maldição.",
-      "passive": "+3 de dano base da espada.",
-      "skill": "Juramento de Aço",
-      "skillDesc": "Golpe circular de aço, com 260% do dano da espada e forte repulsão.",
-      "cd": 17,
+      "role": "Espadachim de postura",
+      "desc": "Vigia de aço que encadeia três formas de espada, acumula Bravura e converte pressão em juramentos devastadores.",
+      "passive": "Três formas: Talho, Estocada e Ceifa. Acertos acumulam até 6 de Bravura; guardas automáticas também geram Bravura.",
+      "skill": "Juramento da Aurora",
+      "skillDesc": "Automático: consome Bravura (até 6), ampliando dano, alcance e quebra de postura. A partir de 4, emite onda de sal e escudo.",
+      "cd": 14,
       "stats": {
         "damage": 3
       },
       "starting": {},
       "visual": {
-        "cape": "#786047",
-        "trim": "#c6a36d",
-        "armor": "#89918d",
-        "hood": "#3f4034",
-        "glow": "#ebcf91",
+        "cape": "#43596c",
+        "trim": "#d1ac66",
+        "armor": "#829ba7",
+        "hood": "#46535f",
+        "glow": "#f2d294",
         "style": "sword"
       }
     },
@@ -2866,16 +2866,17 @@
       [
         {
           "id": "edge",
-          "name": "Fio da guarda",
-          "desc": "+5 dano de espada",
+          "name": "Fio da Aurora",
+          "desc": "+5 dano; a Ceifa final recebe +20% de dano.",
           "stats": {
-            "damage": 5
+            "damage": 5,
+            "edrikFinish": 0.2
           }
         },
         {
           "id": "sweep",
-          "name": "Corte de cerco",
-          "desc": "+22 alcance",
+          "name": "Geometria do aço",
+          "desc": "+22 alcance; amplia todas as formas da espada.",
           "stats": {
             "range": 22
           }
@@ -2883,7 +2884,7 @@
         {
           "id": "oath",
           "name": "Juramento renovado",
-          "desc": "+35% dano da habilidade R",
+          "desc": "+35% dano do Juramento da Aurora.",
           "stats": {
             "skillAmp": 0.35
           }
@@ -2893,23 +2894,25 @@
         {
           "id": "heart",
           "name": "Coração de ferro",
-          "desc": "+18 vitalidade",
+          "desc": "+18 vitalidade; Bastião dura +0,4 s.",
           "stats": {
-            "maxhp": 18
+            "maxhp": 18,
+            "edrikWard": 0.4
           }
         },
         {
           "id": "guard",
-          "name": "Guarda firme",
-          "desc": "+7% defesa",
+          "name": "Bastião vigilante",
+          "desc": "+7% defesa; Bastião recarrega 15% mais rápido.",
           "stats": {
-            "defense": 0.07
+            "defense": 0.07,
+            "edrikWardCut": 0.15
           }
         },
         {
           "id": "victor",
           "name": "Fôlego do vencedor",
-          "desc": "Recupera 2 HP por abate",
+          "desc": "Recupera 2 HP por abate.",
           "stats": {
             "killHeal": 2
           }
@@ -3219,7 +3222,7 @@
         "id": "duelist",
         "name": "Duelista da Aurora",
         "role": "Ofensiva",
-        "desc": "+6 dano de espada; Juramento de Aço ganha +35% de dano.",
+        "desc": "+6 dano; +35% dano do Juramento; Ceifa acelera Estocada da Guarda e Juramento reinicia o ataque.",
         "stats": {
           "damage": 6,
           "skillAmp": 0.35
@@ -3229,7 +3232,7 @@
         "id": "vanguard",
         "name": "Vanguarda do Ermo",
         "role": "Resistência",
-        "desc": "+20 vitalidade; Juramento de Aço concede 2,5 s de escudo.",
+        "desc": "+20 vitalidade; Bastião dura +0,6 s; Juramento concede escudo prolongado pela Bravura.",
         "stats": {
           "maxhp": 20
         }

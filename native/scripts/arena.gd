@@ -71,6 +71,12 @@ var attack_anim = 0.0
 var direction = Vector2.DOWN
 var walk = 0.0
 var combo = 0
+var edrik_resolve = 0
+var edrik_combo_time = 0.0
+var edrik_pose = ""
+var auto_defense_clock = 0.0
+var auto_action_clock = 0.0
+var automated_combat = false
 var frame_grid = {}
 var power_clock = 0.0
 var final_wave = false
@@ -728,6 +734,13 @@ func hit(amount: float, source: Vector2):
 			if not auto_sim:fx.defensive(p.pos,"dodge")
 			inv=0.4
 		return
+	if automated_combat and auto_defense_clock<=0 and stamina>=25:
+		auto_defense_clock=4.0 if hero_id=="edrik" else 5.0
+		stamina-=25
+		amount*=0.44
+		counter=maxf(counter,1.1)
+		if not auto_sim:fx.defensive(p.pos,"parry")
+		if hero_id=="edrik":edrik_resolve=mini(6,edrik_resolve+1)
 	var frontal=direction.dot((source-p.pos).normalized())>0.05
 	if guarding and frontal and stamina>0:
 		stamina=maxf(0,stamina-14)
@@ -781,7 +794,38 @@ func weapon_hit(e: Dictionary, amount: float, pressure: float):
 			rings.append({"pos":e.pos,"r":48.0,"life":0.22,"max":0.22,"color":Color("#e89b68"),"kind":"fire"})
 	mastery_xp=mini(30,mastery_xp+1)
 
+# Edrik's fixed three-beat sword form. Only successful contacts build resolve.
+func edrik_basic():
+	var e=nearest(p.range+20)
+	if e.is_empty():return
+	if edrik_combo_time<=0:combo=0
+	combo=combo%3+1
+	edrik_combo_time=3.0
+	var aim:Vector2=(e.pos-p.pos).normalized()
+	direction=aim
+	var power:float=[0.85,1.05,1.65][combo-1]
+	var radius:float=p.range+(30 if combo==3 else 12 if combo==2 else 0)
+	edrik_pose=["cut1","cut2","cleave"][combo-1]
+	attack_style="light"
+	attack_anim=0.32
+	if not auto_sim:fx.start_action("light",0.32,aim)
+	var hit_any=false
+	for target in enemies.duplicate():
+		var delta:Vector2=target.pos-p.pos
+		if not target.dead and delta.length()<radius+target.r and line_of_sight(p.pos,target.pos) and (combo==3 or delta.normalized().dot(aim)>(0.60 if combo==2 else -0.05)):
+			weapon_hit(target,p.damage*power*(1+p.get("edrikFinish",0) if combo==3 else 1.0),[15,27,50][combo-1])
+			hit_any=true
+	if hit_any:
+		edrik_resolve=mini(6,edrik_resolve+(2 if combo==3 else 1))
+		attacks_landed+=1
+	if combo==3 and hit_any and spec_id=="duelist":heavy_clock=maxf(0,heavy_clock-0.65)
+	if "blade" in legendary and attacks_landed%4==0 and hit_any:pulse(p.range+40,p.damage*0.7,"steel",8,PALE)
+	auto_clock=maxf(0.22,p.interval*(1.05 if combo==3 else 0.92))
+
 func basic():
+	if hero_id=="edrik":
+		edrik_basic()
+		return
 	var e = nearest(p.range+20)
 	if e.is_empty():
 		return
@@ -800,7 +844,32 @@ func basic():
 	if "blade" in legendary and attacks_landed%4==0:pulse(p.range+40,p.damage*0.7,"steel",8,PALE)
 	auto_clock=maxf(0.22,p.interval)
 
+func edrik_heavy():
+	var target=nearest(p.range+60)
+	if target.is_empty():return
+	var aim:Vector2=(target.pos-p.pos).normalized()
+	var riposte=counter>0
+	edrik_pose="lunge"
+	if not auto_sim:fx.start_action("counter" if riposte else "heavy",0.48,aim)
+	if riposte:
+		counters+=1
+		edrik_resolve=mini(6,edrik_resolve+2)
+	heavy_clock=maxf(0.6,2.65*pow(0.82,int(up.get("heavy",0))))
+	counter=0
+	attack_anim=0.48
+	attack_style="heavy"
+	for e in enemies.duplicate():
+		var delta:Vector2=e.pos-p.pos
+		if delta.length()<p.range+60+e.r and delta.normalized().dot(aim)>0.38 and not e.dead and line_of_sight(p.pos,e.pos):
+			if riposte and not e.boss and e.stagger>0 and e.hp<e.maxhp*0.28:kill_enemy(e)
+			else:weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0)))*(1.5 if riposte else 1.0),66+20*int(riposte))
+	if not auto_sim:fx.burst(p.pos+aim*65,Color("#f0d6a0"),12,130,0.4,"spark")
+	if up.has("rift"):pulse(p.range+80,p.runePower*0.7,"arcane",25,Color("#af9ee6"))
+
 func heavy():
+	if hero_id=="edrik":
+		if heavy_clock<=0 or counter>0:edrik_heavy()
+		return
 	if heavy_clock>0 and counter<=0:
 		return
 	var extra=20 if counter>0 and "spear" in legendary else 0
@@ -832,6 +901,16 @@ func heavy():
 func rune():
 	if cast_clock>0:
 		return
+	if hero_id=="edrik":
+		edrik_pose="ward"
+		if not auto_sim:fx.start_action("rune",0.46,direction)
+		cast_clock=(7.0 if "saltcircle" in sets_active else 9.0)*(1-p.get("edrikWardCut",0))
+		shield=maxf(shield,1.2+p.get("edrikWard",0)+(0.6 if spec_id=="vanguard" else 0))
+		pulse(142+17*int(up.get("rune",0)),p.runePower*(0.76+0.22*up.get("rune",0)),"salt",44,Color("#e4c38a"))
+		if up.has("voidseal"):pulse(165,p.runePower*0.7,"salt",20,Color("#e3e0ff"))
+		if "ashcharm" in legendary:p.hp=minf(p.maxhp,p.hp+8)
+		if relic=="prism":shield=maxf(shield,1.7)
+		return
 	if not auto_sim:fx.start_action("rune",0.42,direction)
 	cast_clock=7.0 if "saltcircle" in sets_active else 9.0
 	pulse(150+17*int(up.get("rune",0))+(28 if "runeaxe" in legendary else 0),p.runePower*(1+0.25*up.get("rune",0))*(1.3 if "runeaxe" in legendary else 1),"arcane",50,Color("#b9a4ed"))
@@ -845,6 +924,7 @@ func rune():
 func skill():
 	if skill_clock>0:
 		return
+	if hero_id=="edrik":edrik_pose="oath"
 	skill_clock=hero.cd*clampf(1-p.abilityCut,0.3,1)
 	attack_anim=0.58
 	if not auto_sim:
@@ -855,7 +935,16 @@ func skill():
 	if "mantle" in legendary:shield=maxf(shield,1.8)
 	if "iron" in sets_active:shield=maxf(shield,2.2)
 	match hero_id:
-		"edrik": pulse(160,p.damage*2.6*amp,"steel",65,PALE)
+		"edrik":
+			var charges=edrik_resolve
+			edrik_resolve=0
+			var radius=142+charges*9
+			pulse(radius,p.damage*(2.05+charges*0.24)*amp,"steel",65+charges*6,Color("#e9c17b"))
+			if charges>=4:
+				pulse(radius+25,p.runePower*0.32*amp,"salt",20,Color("#f5e5be"))
+				shield=maxf(shield,0.8)
+			if spec_id=="duelist":auto_clock=0.0
+			if spec_id=="vanguard":shield=maxf(shield,2.5+charges*0.18)
 		"maura":
 			pulse(180+(35 if spec_id=="pyre" else 0),p.runePower*1.2*amp,"fire",25,Color("#f09f6a"))
 			pulse(180+(35 if spec_id=="pyre" else 0),p.runePower*0.75*amp,"venom",10,Color("#93ba68"))
@@ -1233,12 +1322,41 @@ func _physics_process(dt):
 	if auto_sim or not active or paused or pending or run_done:
 		return
 	var move = Input.get_vector("move_left","move_right","move_up","move_down")
-	var actions={"heavy":Input.is_action_just_pressed("heavy"),"rune":Input.is_action_just_pressed("rune"),"skill":Input.is_action_just_pressed("skill"),"dash":Input.is_action_just_pressed("dash"),"guard":Input.is_action_pressed("guard"),"heal":Input.is_action_just_pressed("heal"),"interact":Input.is_action_just_pressed("interact")}
+	var actions={"dash":Input.is_action_just_pressed("dash"),"interact":Input.is_action_just_pressed("interact"),"auto":true}
 	step(dt,move,actions)
+
+# One automatic cast at a time, only with an eligible target. Movement/dodge never
+# gets overridden by the scheduler. Scripted direct methods remain usable for tests.
+func automatic_cast():
+	if dash_left>0 or auto_action_clock>0:return
+	var target=nearest(500)
+	if target.is_empty():return
+	var distance=p.pos.distance_to(target.pos)
+	var skill_range=500.0 if hero_id=="lys" else 120.0 if hero_id=="varek" else 180.0 if hero_id=="maura" else 170.0 if hero_id=="naira" else 160.0
+	if hero_id=="edrik":skill_range=142+edrik_resolve*9
+	if counter>0 and distance<p.range+48:
+		heavy()
+		auto_action_clock=0.48
+	elif skill_clock<=0 and distance<skill_range and (hero_id!="edrik" or edrik_resolve>=4 or target.boss or p.hp<p.maxhp*0.35):
+		skill()
+		auto_action_clock=0.58
+	elif cast_clock<=0 and distance<142+17*int(up.get("rune",0)):
+		rune()
+		auto_action_clock=0.46
+	elif heavy_clock<=0 and distance<p.range+45:
+		heavy()
+		auto_action_clock=0.48
+	elif auto_clock<=0:
+		basic()
+		if auto_clock>0:auto_action_clock=0.32 if hero_id=="edrik" else 0.26
 
 func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	if run_done or paused or pending:
 		return
+	automated_combat=bool(actions.get("auto",false))
+	edrik_combo_time=maxf(0,edrik_combo_time-dt)
+	auto_defense_clock=maxf(0,auto_defense_clock-dt)
+	auto_action_clock=maxf(0,auto_action_clock-dt)
 	time+=dt
 	sim_steps+=1
 	if not auto_sim:fx.tick(dt)
@@ -1282,7 +1400,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	var before_motion:Vector2=p.pos
 	p.pos=slide(p.pos,move*p.speed*dt*(3.3 if dash_left>0 else 0.48 if guarding else 1.0))
 	if not auto_sim:fx.motion(dt,before_motion,p.pos,guarding,dash_left>0)
-	if actions.get("heal",false) and p.potions>0 and p.hp<p.maxhp:
+	if (actions.get("heal",false) or (automated_combat and p.hp<=p.maxhp*0.36)) and p.potions>0 and p.hp<p.maxhp:
 		p.potions-=1
 		if not auto_sim:
 			fx.pulse(p.pos,58,"heal",Color("#9ad6a0"))
@@ -1291,15 +1409,15 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	if actions.get("interact",false):
 		interact()
 		if paused:return
-	if actions.get("rune",false):
-		rune()
-	if actions.get("skill",false):
-		skill()
-	if actions.get("heavy",false):
-		heavy()
+	if automated_combat:
+		automatic_cast()
+	else:
+		if actions.get("rune",false):rune()
+		if actions.get("skill",false):skill()
+		if actions.get("heavy",false):heavy()
 	if run_done:
 		return
-	if auto_clock<=0 and not guarding:
+	if not automated_combat and auto_clock<=0 and not guarding:
 		basic()
 	if run_done:return
 	powers()
@@ -1764,10 +1882,11 @@ func hero_visual_layout(origin:Vector2) -> Dictionary:
 				offset-=aim*3
 			"light","heavy","counter","execution","skill","rune":
 				pose="guard" if phase<0.18 else "attack" if phase<0.84 else "idle"
+				if hero_id=="edrik" and not edrik_pose.is_empty() and phase>=0.12 and phase<0.88:pose=edrik_pose
 				var energy=sin(phase*PI)
 				offset+=aim*(4+energy*10)
 				height=96.0
-	var flip=aim.x<0 and (facing==2 or pose in ["guard","attack","dash"])
+	var flip=aim.x<0 and (facing==2 or pose in ["guard","attack","dash","cut1","cut2","cleave","lunge","ward","oath"])
 	var tint=Color(1.0,0.84,0.80,0.80) if inv>0 and dash_left<=0 else Color(0.85,0.96,1.0,0.9) if dash_left>0 else Color.WHITE
 	return actor_layout(Data.hero_pose(hero_id,facing,pose,stride),p.pos+offset,height,origin,tint,flip)
 

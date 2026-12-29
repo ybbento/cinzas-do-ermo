@@ -199,6 +199,18 @@ func draw_sweep(canvas:Node2D,pos:Vector2,radius:float,weapon:String,hero:String
 	var a=action_dir.angle()
 	var range_scale=1.0 if strong else 0.78
 	var rr=radius*range_scale
+	if hero=="edrik":
+		var thrust=(action_tag=="light" and combo==2) or action_tag in ["heavy","counter","execution"]
+		if thrust:
+			var tip=pos+action_dir*radius*(0.5+0.5*sin(t*PI))
+			canvas.draw_line(pos+action_dir*24,tip,alpha(Color("#dab887"),0.22*fade),20,true)
+			canvas.draw_line(pos+action_dir*24,tip,alpha(Color("#fff4d5"),fade),4,true)
+			return
+		if action_tag=="skill" or (action_tag=="light" and combo==3):
+			var r=radius*(0.72+0.28*t)
+			canvas.draw_arc(pos,r,0,TAU,64,alpha(Color("#e9c17b"),fade),6,true)
+			canvas.draw_arc(pos,r-9,0,TAU,64,alpha(Color("#f5e5be"),0.45*fade),2,true)
+			return
 	if weapon=="spear" or weapon=="fang":
 		var tip=pos+action_dir*rr*(0.54+0.46*sin(t*PI))
 		canvas.draw_line(pos+action_dir*15,tip,alpha(c,0.27*fade),13,true)

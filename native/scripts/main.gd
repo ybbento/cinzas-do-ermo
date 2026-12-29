@@ -222,7 +222,7 @@ func gap(parent:Node,sz:int=10):
 	parent.add_child(c)
 
 func setup_inputs():
-	var keys={"move_left":[KEY_A,KEY_LEFT],"move_right":[KEY_D,KEY_RIGHT],"move_up":[KEY_W,KEY_UP],"move_down":[KEY_S,KEY_DOWN],"heavy":[KEY_F],"rune":[KEY_Q],"skill":[KEY_R],"dash":[KEY_SPACE],"guard":[KEY_C],"heal":[KEY_E],"interact":[KEY_G],"pause":[KEY_ESCAPE,KEY_P],"map":[KEY_M],"fullscreen":[KEY_F11]}
+	var keys={"move_left":[KEY_A,KEY_LEFT],"move_right":[KEY_D,KEY_RIGHT],"move_up":[KEY_W,KEY_UP],"move_down":[KEY_S,KEY_DOWN],"dash":[KEY_SPACE],"interact":[KEY_G],"pause":[KEY_ESCAPE,KEY_P],"map":[KEY_M],"fullscreen":[KEY_F11]}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action,0.2)
@@ -230,12 +230,12 @@ func setup_inputs():
 			var ev=InputEventKey.new()
 			ev.physical_keycode=key
 			if not InputMap.action_has_event(action,ev):InputMap.action_add_event(action,ev)
-	var pad={"heavy":JOY_BUTTON_X,"rune":JOY_BUTTON_B,"skill":JOY_BUTTON_Y,"dash":JOY_BUTTON_A,"heal":JOY_BUTTON_RIGHT_SHOULDER,"interact":JOY_BUTTON_LEFT_SHOULDER,"pause":JOY_BUTTON_START,"map":JOY_BUTTON_BACK}
+	var pad={"dash":JOY_BUTTON_A,"interact":JOY_BUTTON_LEFT_SHOULDER,"pause":JOY_BUTTON_START,"map":JOY_BUTTON_BACK}
 	for action in pad:
 		var ev=InputEventJoypadButton.new()
 		ev.button_index=pad[action]
 		if not InputMap.action_has_event(action,ev):InputMap.action_add_event(action,ev)
-	for entry in [["move_left",JOY_AXIS_LEFT_X,-1.0],["move_right",JOY_AXIS_LEFT_X,1.0],["move_up",JOY_AXIS_LEFT_Y,-1.0],["move_down",JOY_AXIS_LEFT_Y,1.0],["guard",JOY_AXIS_TRIGGER_LEFT,1.0]]:
+	for entry in [["move_left",JOY_AXIS_LEFT_X,-1.0],["move_right",JOY_AXIS_LEFT_X,1.0],["move_up",JOY_AXIS_LEFT_Y,-1.0],["move_down",JOY_AXIS_LEFT_Y,1.0]]:
 		var ev=InputEventJoypadMotion.new()
 		ev.axis=entry[1]
 		ev.axis_value=entry[2]
@@ -314,7 +314,7 @@ func show_settings():
 	m.add_child(root)
 	var back=page_header(root,"Controles da Vigília","Voltar",show_title)
 	var v=scroll_body(root)
-	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Corte pesado","F · X"],["Runa","Q · B"],["Poder exclusivo","R · Y"],["Esquiva","Espaço · A"],["Guarda / aparo","C · LT"],["Elixir","E · RB"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"],["Voltar nos menus","Esc · B"]]:
+	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Ataques e habilidades","Automáticos · ao alcançar inimigos"],["Esquiva","Espaço · A"],["Guarda e elixir","Automáticos · ao receber dano / vida baixa"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"],["Voltar nos menus","Esc · B"]]:
 		var row=HBoxContainer.new()
 		v.add_child(row)
 		var caption=text_line(row,pair[0],19,GOLD)
@@ -508,8 +508,15 @@ func heroes_page():
 		text_line(v,d.name,26,GOLD,true)
 		text_line(v,d.title+" · "+d.role,16,MUTED)
 		text_line(v,d.passive,15)
-		art_heading(v,"skill:"+id,"R · "+d.skill,17,GOLD,36,false)
+		art_heading(v,"skill:"+id,"Automático · "+d.skill,17,GOLD,36,false)
 		text_line(v,d.skillDesc,15)
+		if id=="edrik":
+			text_line(v,"Estocada da Guarda · rompe postura no arco frontal; reage automaticamente a aparos e esquivas perfeitas.",14,CREAM)
+			text_line(v,"Bastião de Sal · golpe de sal ao redor e escudo temporário.",14,CREAM)
+			var forms=HBoxContainer.new()
+			v.add_child(forms)
+			for pose in ["cut1","cut2","cleave"]:
+				texture(forms,Data.hero_pose("edrik",0,pose),Vector2(56,56))
 		if not Save.unlocked(id):
 			text_line(v,d.unlock,15,Color("#d69270"))
 		button(v,"Selecionado" if id==Save.profile.character else "Escolher" if Save.unlocked(id) else "Bloqueado",func():
@@ -981,7 +988,7 @@ func build_hud():
 	dock.add_theme_constant_override("separation",5)
 	bottom.add_child(dock)
 	hud.actions={}
-	for entry in [["heavy","power:heavy","Golpe · F/X"],["rune","power:rune","Runa · Q/B"],["skill","skill:"+arena.hero_id,"Vigia · R/Y"],["dash","power:swift","Esquiva · ␣/A"],["guard","gear:shield","Guarda · C/LT"],["potion","reagent:potion","Elixir · E/RB"],["interact","settlement:map","Explorar · G/LB"]]:
+	for entry in [["heavy","power:heavy","Estocada" if arena.hero_id=="edrik" else "Golpe auto"],["rune","power:rune","Bastião" if arena.hero_id=="edrik" else "Runa auto"],["skill","skill:"+arena.hero_id,"Juramento" if arena.hero_id=="edrik" else "Vigia auto"],["dash","power:swift","Esquiva · ␣/A"],["guard","gear:shield","Aparo auto"],["potion","reagent:potion","Elixir auto"],["interact","settlement:map","Explorar · G/LB"]]:
 		var slot=HBoxContainer.new()
 		slot.add_theme_constant_override("separation",5)
 		slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1017,10 +1024,12 @@ func update_hud():
 	hud.progress.value=a.xp
 	var title=Save.profile.legado.title
 	hud.stats.text=Data.catalog.heroes[a.hero_id].name+(" · "+Data.catalog.titles[title].title if title!=null and Data.catalog.titles.has(title) else "")+"   ·   XP %d/%d   ·   %d marcas"%( [a.xp,a.xp_need,a.marks])
-	var states={"heavy":cool(a.heavy_clock),"rune":cool(a.cast_clock),"skill":cool(a.skill_clock),"dash":cool(a.dash_clock),"guard":"segurar","potion":"×%d"%a.p.potions,"interact":"usar"}
+	var states={"heavy":cool(a.heavy_clock),"rune":cool(a.cast_clock),"skill":cool(a.skill_clock),"dash":cool(a.dash_clock),"guard":cool(a.auto_defense_clock),"potion":"×%d"%a.p.potions,"interact":"usar"}
+	if a.hero_id=="edrik":
+		hud.stats.text+="   ·   Bravura %d/6   ·   Forma %d/3"%[a.edrik_resolve,a.combo]
 	for key in states:
 		var entry=hud.actions[key]
-		var ready=states[key]=="pronto" or key in ["guard","interact"] or (key=="potion" and a.p.potions>0)
+		var ready=states[key]=="pronto" or key=="interact" or (key=="potion" and a.p.potions>0)
 		entry.label.text=states[key]
 		entry.label.add_theme_color_override("font_color",GOLD if ready else MUTED)
 		entry.art.modulate=Color.WHITE if ready else Color(0.64,0.64,0.64)
@@ -1193,7 +1202,7 @@ func native_smoke():
 		return
 	Save.reset()
 	Save.refresh()
-	if Data.icons.size()!=81 or Data.scenery.size()!=23 or Data.art_texture("gear:spear")==null or Data.enemy_frames.size()!=38 or Data.enemy_attacks.size()!=39 or Data.pixel_actor_frames.size()!=313 or Data.hero_pose("edrik",2,"run",0)==Data.hero_pose("edrik",2,"run",1):
+	if Data.icons.size()!=81 or Data.scenery.size()!=23 or Data.art_texture("gear:spear")==null or Data.enemy_frames.size()!=38 or Data.enemy_attacks.size()!=39 or Data.pixel_actor_frames.size()!=313 or Data.edrik_kit.size()!=6 or Data.hero_pose("edrik",2,"run",0)==Data.hero_pose("edrik",2,"run",1):
 		printerr("NATIVE SMOKE FAIL: atlas registry")
 		get_tree().quit(2)
 		return
@@ -1213,7 +1222,7 @@ func native_smoke():
 		if arena.pending:
 			arena.select_upgrade(arena.selected_options[0].id)
 			resume_run()
-		arena.step(1.0/30,Vector2.from_angle(frame*0.012),{"heavy":frame%15==0,"rune":frame%30==0,"skill":frame%40==0})
+		arena.step(1.0/30,Vector2.from_angle(frame*0.012),{"auto":true,"dash":frame%100==0})
 	if arena.p.pos==initial or not arena.p.pos.is_finite() or arena.time<10 or arena.run_done:
 		printerr("NATIVE SMOKE FAIL: simulation")
 		get_tree().quit(2)

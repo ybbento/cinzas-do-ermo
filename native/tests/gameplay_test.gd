@@ -75,7 +75,7 @@ func decisions(w,frame: int) -> Array:
 			boss=e
 			break
 	var movement=Vector2.ZERO
-	var action={}
+	var action={"auto":true}
 	var nearest_distance=pos.distance_to(target.pos) if not target.is_empty() else INF
 	var danger=false
 	for e in w.enemies:
@@ -87,7 +87,6 @@ func decisions(w,frame: int) -> Array:
 				action.dash=true
 			else:
 				movement=(e.pos-pos).normalized()
-				action.guard=true
 			break
 	if not danger:
 		var goal=Vector2.INF
@@ -139,12 +138,7 @@ func decisions(w,frame: int) -> Array:
 			if not site.used and site.type in ["chest","herb","shrine","stairs"] and pos.distance_to(site.pos)<66:
 				action.interact=true
 		if w.dungeon() and w.boss_down and goal!=Vector2.INF and pos.distance_to(goal)<65:action.interact=true
-	# All combat actions use the same runtime path as keyboard/gamepad.
-	if nearest_distance<165:
-		action.heavy=true
-		action.rune=true
-		action.skill=true
-	if w.p.hp<w.p.maxhp*0.60:action.heal=true
+	# Combat is fully automatic; the bot controls only movement, dodge and exploration.
 	# Escape local crowd or obstacle stall without teleporting.
 	if movement.length()>0 and not w.clear_at(pos+movement*25):
 		for i in range(1,9):
@@ -496,7 +490,7 @@ func secret_play_case():
 							v=alt
 							break
 				d[0]=v
-		if not near.is_empty():d[1].heavy=true;d[1].rune=true;d[1].skill=true
+		d[1]["auto"]=true
 		w.step(DT,d[0],d[1])
 		frame+=1
 		if not w.p.pos.is_finite() or not w.clear_at(w.p.pos):invalid=true;break

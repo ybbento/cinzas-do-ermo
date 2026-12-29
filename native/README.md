@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.8
+# Cinzas do Ermo — rework Edrik (candidato 2.0-native.9)
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -18,17 +18,27 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | --- | --- | --- |
 | Mover | WASD ou setas | Analógico esquerdo |
 | Cortes automáticos | automáticos | automáticos |
-| Golpe forte, contra-ataque, execução | F | X |
-| Runa | Q | B |
-| Habilidade própria | R | Y |
+| Golpe forte, contra-ataque, execução | automáticos | automáticos |
+| Runa | automática | automática |
+| Habilidade própria | automática | automática |
 | Esquiva | Espaço | A |
-| Guarda / aparo | segurar C | LT |
-| Elixir | E | RB |
+| Aparo | automático a cada 4–5 s, ao receber dano | automático |
+| Elixir | automático abaixo de 36% da vida | automático |
 | Interação | G | LB |
 | Mapa | M | View |
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Rework Edrik · Juramento da Aurora
+- Talho, Estocada e Ceifa formam um ciclo automático; acertos geram Bravura (máximo 6).
+- Estocada da Guarda: perfura o arco frontal e quebra postura; contra-ataque após aparo/esquiva.
+- Bastião de Sal: explosão de sal e proteção temporária.
+- Juramento da Aurora: consome Bravura para ampliar alcance, dano e postura; quatro cargas liberam uma onda adicional. Contra chefes ou em vida crítica pode disparar antes.
+- Duelista e Vanguarda preservam os identificadores de especialização e mudam o comportamento do kit, sem invalidar os talentos já aprendidos.
+- 36 quadros exclusivos de Edrik (18 redesenhados + 18 novos), 96 × 96; 3 direções com espelhamento e contato de sombra calculado por silhueta.
+- Combate automático para todos os seis vigias; apenas movimentação e esquiva são ações manuais de combate. Interação, menus e escolhas continuam explícitos.
+- A edição de navegador continua no motor JavaScript legado; o rework se aplica ao desktop.
 
 ### Atualização 2.0-native.8 — 96px e sombras sincronizadas
 

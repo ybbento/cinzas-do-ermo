@@ -6,6 +6,7 @@ const FONT_COLOR = Color("#eadac0")
 const GOLD = Color("#d9b77b")
 var catalog: Dictionary
 var hero_frames: Dictionary = {}
+var edrik_kit: Dictionary = {}
 var enemy_frames: Dictionary = {}
 var hero_motion: Dictionary = {}
 var hero_combat: Dictionary = {}
@@ -104,6 +105,12 @@ func _load_art():
 			hero_frames[id].append(poses[0])
 			hero_motion[id].append([poses[1],poses[2]])
 			hero_combat[id].append([poses[3],poses[4],poses[5]])
+	img=load("res://assets/v208/edrik-kit.png").get_image()
+	var edrik_poses=["cut1","cut2","cleave","lunge","ward","oath"]
+	for index in range(edrik_poses.size()):
+		edrik_kit[edrik_poses[index]]=[]
+		for dir in range(3):
+			edrik_kit[edrik_poses[index]].append(pixel_cell(img,columns,size,dir*edrik_poses.size()+index))
 	img=load("res://assets/v208/criaturas.png").get_image()
 	for i in range(layout.enemies.size()):
 		var key:String=layout.enemies[i]
@@ -146,6 +153,7 @@ func _load_art():
 func hero_pose(id:String,facing:int,pose:String="idle",stride:int=0) -> Texture2D:
 	var hero_id=id if hero_frames.has(id) else "edrik"
 	var dir=clampi(facing,0,2)
+	if hero_id=="edrik" and edrik_kit.has(pose):return edrik_kit[pose][dir]
 	if pose=="run":return hero_motion[hero_id][dir][posmod(stride,2)]
 	if pose in ["guard","attack","dash"]:
 		return hero_combat[hero_id][dir][["guard","attack","dash"].find(pose)]

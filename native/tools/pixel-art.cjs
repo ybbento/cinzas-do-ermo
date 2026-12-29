@@ -37,7 +37,58 @@ function flask(a,x,y,glow,small=false){a.part([[x-1,y-6],[x+1,y-6],[x+1,y-3],[x+
 function staff(a,x,y,u,v,c,orb=true){a.line([x,y],[u,v],ink,3);a.line([x,y],[u,v],leatherLight,1);if(orb){a.oval(u,v,3,3,ink);a.oval(u,v,2,2,c);a.dot(u-1,v-1,'#fff3cf')}else a.part([[u-2,v+1],[u,v-4],[u+2,v+1],[u,v+3]],steel);}
 function hammer(a,hand,tip,c=steel){a.line(hand,tip,ink,4);a.line(hand,tip,leatherLight,2);let [x,y]=tip;a.part([[x-5,y-4],[x+5,y-4],[x+6,y-2],[x+6,y+3],[x+4,y+4],[x-5,y+4],[x-6,y+2],[x-6,y-2]],c);a.line([x-4,y-2],[x+4,y-2],tone(c,'#fff0cb',.55),2);a.rect(x-2,y,4,2,'#e4965f')}
 function bow(a,hand,tip,glow){const [x,y]=hand;let u=tip[0];a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],ink,3);a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],leatherLight);a.line([x-4,y-9],[x-1,y+9],'#b7a99a');a.line([x-6,y],[u,y],glow);a.poly([[u-3,y-2],[u+2,y],[u-3,y+2]],steel)}
+// Edrik: plated knight with a distinct six-beat sword vocabulary.
+function edrik(dir,pose){
+ const a=new Art(48,48,2), side=dir===2, back=dir===1;
+ const c0='#283746',c1='#43596c',c2='#607c8c',m0='#384a58',m1='#667d89',m2='#9eafb6',m3='#d5e0db',g='#d1ac66';
+ const run=pose==='stepA'||pose==='stepB', step=pose==='stepA'?1:-1, dash=pose==='dash', lunge=pose==='lunge', guard=pose==='guard'||pose==='ward', oath=pose==='oath';
+ const x=side&&(dash||lunge)?26:24,y=dash?14:lunge?12:guard?11:9;
+ const f1=x-(dash||lunge?11:run&&step===1?8:5),f2=x+(lunge?7:run&&step===-1?8:5), t=side&&(dash||lunge)?-7:side&&run?-4:0;
+ // Split blue cape; armored sabatons define the ground contact.
+ a.part([[x-7,y+8],[x+5,y+8],[x+8+t,36],[x+2+t,39],[x-1+t,37],[x-9+t,39],[x-9,y+19]],c0);
+ a.poly([[x-6,y+10],[x-1,y+12],[x-3+t,35],[x-8+t,37]],c1);
+ a.line([x-5,y+13],[x-6+t,34],c2,1);
+ limb(a,[[x-4,y+21],[f1+1,34],[f1,39-(run&&step===1?3:0)]],m0,5);
+ boot(a,f1,43-(run&&step===1?3:0),m0,side);
+ limb(a,[[x+4,y+21],[f2-1,34],[f2,39-(run&&step===-1?3:0)]],m1,5);
+ boot(a,f2,43-(run&&step===-1?3:0),m1,side);
+ a.rect(f2-2,35,4,3,m2);
+ a.part([[x-8,y+9],[x-4,y+7],[x+5,y+7],[x+8,y+11],[x+6,y+23],[x-6,y+23],[x-8,y+17]],m1);
+ a.poly([[x-6,y+10],[x,y+8],[x+4,y+10],[x+3,y+17],[x-4,y+20]],m2);
+ a.path([[x-5,y+11],[x,y+10],[x+3,y+11]],m3,1.5);
+ a.rect(x-5,y+21,11,3,c0);a.rect(x-1,y+21,3,3,g);
+ if(back){a.poly([[x-6,y+9],[x+5,y+9],[x+6,y+23],[x-6,y+24]],c1);a.line([x,y+11],[x,y+22],c0,2);a.line([x-3,y+12],[x-4,y+20],c2);}
+ else{a.part([[x-3,y+16],[x+3,y+16],[x+3,y+28],[x,y+30],[x-3,y+28]],c1);a.line([x,y+18],[x,y+24],g);a.line([x-2,y+20],[x+2,y+20],g);}
+ // Sallet helmet with raised ridge, visor, and gold rim, not a copied hood.
+ a.part([[x-6,y],[x-4,y-5],[x+2,y-6],[x+6,y-3],[x+7,y+3],[x+4,y+9],[x-4,y+8],[x-6,y+5]],m0);
+ a.poly([[x-4,y-3],[x+2,y-5],[x+5,y-2],[x+4,y+2],[x-5,y+2]],m2);
+ a.line([x-3,y-3],[x+1,y-4],m3,1);
+ if(!back){a.rect(x+(side?0:-4),y+2,side?6:8,2,ink);a.rect(x+(side?3:-3),y+2,side?2:6,1,g);a.poly([[x-3,y+5],[x+5,y+5],[x+3,y+8],[x-3,y+7]],m1);}
+ else a.line([x,y-3],[x,y+6],m1,2);
+ let hr=[x+8,y+19],hl=[x-8,y+18],tip=[Math.min(43,x+13),39];
+ switch(pose){
+  case 'cut1':hr=[x+10,y+11];hl=[x-9,y+18];tip=[43,y+4];break;
+  case 'cut2':hr=[x+7,y+17];hl=[x+1,y+19];tip=[44,y+17];break;
+  case 'cleave':hr=[x-10,y+13];hl=[x-2,y+16];tip=[4,y+4];break;
+  case 'lunge':hr=[x+11,y+15];hl=[x+2,y+15];tip=[44,y+13];break;
+  case 'ward':hr=[x+3,y+15];hl=[x-6,y+14];tip=[x+3,3];break;
+  case 'oath':hr=[x+1,y+8];hl=[x-4,y+11];tip=[x+1,2];break;
+  case 'attack':hr=[x+10,y+13];tip=[43,y+6];break;
+  case 'guard':hr=[x+5,y+13];tip=[x+5,3];break;
+  case 'dash':hr=[x+7,y+16];tip=[x-3,Math.min(40,y+24)];break;
+  case 'stepA':hl=[x-6,y+20];break;
+  case 'stepB':hr=[x+7,y+20];break;
+ }
+ limb(a,[[x-7,y+12],[x-9,y+16],hl],m0,4,true);
+ limb(a,[[x+7,y+12],[x+9,y+15],hr],m1,4,true);
+ // Angular shoulder armor with bright beveled edges.
+ for(const k of [-1,1]){a.part([[x+k*5,y+8],[x+k*10,y+10],[x+k*11,y+14],[x+k*6,y+15]],m1);a.line([x+k*6,y+10],[x+k*9,y+11],m3);}
+ blade(a,hr,tip,'#c1d0ce');
+ a.rect(hr[0]-1,hr[1]-1,3,3,g);
+ a.outline();return a;
+}
 function hero(id,dir,pose){
+ if(id==='edrik')return edrik(dir,pose);
  const v=cat.heroes[id].visual,a=new Art(48,48,2), [c0,c1,c2,c3]=ramp(v.cape), [m0,m1,m2,m3]=ramp(v.armor),[h0,h1,h2,h3]=ramp(v.hood);
  const side=dir===2,back=dir===1,atk=pose==='attack',guard=pose==='guard',dash=pose==='dash',run=pose==='stepA'||pose==='stepB',step=pose==='stepA'?1:pose==='stepB'?-1:0;
  let cx=side?(dash?26:24):24, y=10+(dash?7:guard?2:run?1:0), heavy=['orun','varek'].includes(id), w=heavy?9:7;
@@ -237,6 +288,9 @@ const poses=['idle','stepA','stepB','guard','attack','dash'], enemyPoses=['idle'
 const hs=heroes.flatMap(id=>[0,1,2].flatMap(dir=>poses.map(p=>hero(id,dir,p))));
 const es=ids.flatMap(key=>{let [id,phase]=key.split(':');return enemyPoses.map(p=>monster(id,p,+phase||1))});
 atlas(hs,'vigias.png');atlas(es,'criaturas.png');
+const edrikPoses=['cut1','cut2','cleave','lunge','ward','oath'];
+const edrikFrames=[0,1,2].flatMap(dir=>edrikPoses.map(p=>edrik(dir,p)));
+atlas(edrikFrames,'edrik-kit.png');
 console.log('Original pixel sprites:',hs.length,'hero keyframes,',es.length,'monster keyframes.');
 function measure(a){
  let edges=0,opaque=0,colors=new Set(),minx=S,miny=S,maxx=-1,maxy=-1,visited=new Set(),parts=[];
