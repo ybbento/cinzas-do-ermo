@@ -1,0 +1,58 @@
+name: Ermo - Windows x64 QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - '.github/workflows/native-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain official Windows Godot engine
+        shell: pwsh
+        run: |
+          $version = "4.8-stable"
+          $archive = "$env:RUNNER_TEMP/godot.zip"
+          $dir = "$env:RUNNER_TEMP/godot"
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/godotengine/godot-builds/releases/download/$version/Godot_v${version}_win64.exe.zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive $archive $dir -Force
+          $godot = (Get-ChildItem $dir -Recurse -Filter "*_console.exe" | Select-Object -First 1).FullName
+          if (-not $godot) { throw "Godot console executable missing" }
+          "GODOT=$godot" >> $env:GITHUB_ENV
+      - name: Import native project on Windows
+        shell: pwsh
+        run: |
+          & $env:GODOT --version
+          & $env:GODOT --headless --path native --editor --import --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native regression tests (Windows)
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path native res://tests/native_test.tscn -- --native-test 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/native-tests.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $log = Get-Content "$env:RUNNER_TEMP/native-tests.log" -Raw
+          if ($log -match "SCRIPT ERROR:|FAIL " -or $log -notmatch "RESULT \d+/\d+ checks passed") { throw "Native regression failure" }
+      - name: Full gameplay simulation (Windows)
+        if: ${{ hashFiles('native/tests/gameplay_test.tscn') != '' }}
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path native res://tests/gameplay_test.tscn -- --native-test 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/gameplay.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $log = Get-Content "$env:RUNNER_TEMP/gameplay.log" -Raw
+          if ($log -match "SCRIPT ERROR:|FAIL " -or $log -notmatch "GAMEPLAY RESULT: PASS") { throw "Gameplay simulation failure" }
+      - name: Save test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-windows-qa
+          path: |
+            ${{ runner.temp }}/native-tests.log
+            ${{ runner.temp }}/gameplay.log
+          if-no-files-found: warn
