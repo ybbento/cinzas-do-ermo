@@ -121,6 +121,8 @@ func test_size(res:Vector2i):
 	await settle()
 	var prefix="%dx%d "%[res.x,res.y]
 	check(view.size.is_equal_approx(Vector2(res)),prefix+"viewport adapted")
+	var version=find_label(view.ui,str(ProjectSettings.get_setting("application/config/version")))
+	check(is_instance_valid(version) and version.get_line_count()==1 and in_view(find_button(view.ui,"JOGAR")),prefix+"title footer does not wrap")
 	check(await click(find_button(view.ui,"CONTROLES E OPÇÕES")) and view.mode=="settings",prefix+"open controls by click")
 	var controls=find_label(view.ui,"WASD")
 	var back=find_button(view.ui,"Voltar")
@@ -155,6 +157,9 @@ func test_size(res:Vector2i):
 		check(view.content.size.x>=res.x-380 and view.content.size.x<=res.x-240,prefix+"content width "+tab)
 		var nav=find_button(view.ui,view.NAV[tab])
 		check(nav.has_meta("art_key") and art_valid(nav),prefix+"atlas navigation "+tab)
+		if tab=="talents":
+			var heading=find_label(view.content,Data.catalog.heroes[Save.profile.character].name+" · ")
+			check(is_instance_valid(heading) and heading.get_line_count()==1 and heading.size.x>=240 and heading.size.y<70,prefix+"talent heading stays on one line")
 		var illustrated=art_nodes(view.content)
 		check(not illustrated.is_empty(),prefix+"illustrated content "+tab)
 		check(illustrated.all(art_valid),prefix+"valid card atlas "+tab)

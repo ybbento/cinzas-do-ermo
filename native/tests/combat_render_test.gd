@@ -198,6 +198,10 @@ func run():
 		await take("menu-"+id,app,65)
 		var owner=get_viewport().gui_get_focus_owner()
 		check(is_instance_valid(owner) and owner.is_visible_in_tree() and owner is Button and not owner.disabled,"menu "+id+" focus visible")
+	for player in [app.music,app.ambience,app.step_audio,app.roar_audio]:
+		player.stop()
+		player.stream=null
+	await get_tree().create_timer(0.25).timeout
 	app.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

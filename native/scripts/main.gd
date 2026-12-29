@@ -227,7 +227,7 @@ func _ready():
 	add_child(music)
 	if music.stream is AudioStreamMP3:
 		music.stream.loop=true
-	if DisplayServer.get_name()!="headless":
+	if DisplayServer.get_name()!="headless" and not Save.test_mode:
 		music.play()
 	ambience=AudioStreamPlayer.new()
 	ambience.volume_db=-24
@@ -391,6 +391,7 @@ func decorate_button(b:Button,key:String,icon_size:int=30) -> Button:
 
 func art_heading(parent:Node,key:String,value:String,font_size:int=20,color:Color=GOLD,art_size:int=42,serif:bool=true) -> Label:
 	var row=HBoxContainer.new()
+	row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation",8)
 	parent.add_child(row)
 	var icon=texture(row,Data.art_texture(key),Vector2(art_size,art_size))
@@ -519,7 +520,9 @@ func show_title():
 	root.add_child(lower)
 	footer_hint=text_line(lower,menu_hint().split("     LB/RB")[0].split("     Q/E")[0],15,CREAM)
 	var version=text_line(lower,str(ProjectSettings.get_setting("application/config/version")),14,MUTED)
+	version.autowrap_mode=TextServer.AUTOWRAP_OFF
 	version.size_flags_horizontal=Control.SIZE_SHRINK_END
+	version.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	play.grab_focus()
 
 func show_settings():
@@ -608,7 +611,9 @@ func show_camp(tab:String="contracts"):
 	stats.size_flags_horizontal=Control.SIZE_SHRINK_END
 	stats.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	var back=button(top,"Menu principal",show_title)
-	back.custom_minimum_size=Vector2(148,40)
+	back.custom_minimum_size=Vector2(184,40)
+	back.autowrap_mode=TextServer.AUTOWRAP_OFF
+	back.add_theme_font_size_override("font_size",16)
 	back.size_flags_horizontal=Control.SIZE_SHRINK_END
 	var tabs=HBoxContainer.new()
 	root.add_child(tabs)
@@ -771,7 +776,7 @@ func heroes_page():
 	var detail=panel(row,Color("#18271e"))
 	var portrait_row=HBoxContainer.new()
 	detail.add_child(portrait_row)
-	var portrait=texture(portrait_row,Data.hero_portraits.get(id,Data.hero_texture(id)),Vector2(176,252))
+	var portrait=texture(portrait_row,Data.hero_portraits.get(id,Data.hero_texture(id)),Vector2(150,214))
 	portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	var bio=VBoxContainer.new()
 	portrait_row.add_child(bio)
@@ -1062,9 +1067,13 @@ func talents_page():
 	var m=Save.profile.mastery[id]
 	var top=HBoxContainer.new()
 	content.add_child(top)
-	art_heading(top,"skill:"+id,"%s · %d pontos livres"%[Data.catalog.heroes[id].name,m.points],22,GOLD,40)
+	var heading=art_heading(top,"skill:"+id,"%s · %d pontos livres"%[Data.catalog.heroes[id].name,m.points],22,GOLD,40)
+	heading.custom_minimum_size.x=240
+	heading.autowrap_mode=TextServer.AUTOWRAP_OFF
 	var reset=button(top,"Redistribuir pontos",func():confirm_choice("Redistribuir talentos?","Todos os pontos conquistados retornam.",func():Save.respec(id);show_camp("talents")),not m.nodes.is_empty())
-	reset.custom_minimum_size.x=170
+	reset.custom_minimum_size.x=180
+	reset.autowrap_mode=TextServer.AUTOWRAP_OFF
+	reset.add_theme_font_size_override("font_size",15)
 	reset.size_flags_horizontal=Control.SIZE_SHRINK_END
 	text_line(content,"%d conquistados · +1 ao sobreviver 60 s ou 35 abates; +2 por vitória."%m.earned,15,MUTED)
 	var g=cards(content,2)
@@ -1283,7 +1292,7 @@ func begin_run(finale:bool=false):
 	ambience.stream=load("res://assets/audio/amb-crypt.mp3" if arena.dungeon() else "res://assets/audio/amb-forest.mp3")
 	if ambience.stream is AudioStreamMP3:
 		ambience.stream.loop=true
-	if DisplayServer.get_name()!="headless":
+	if DisplayServer.get_name()!="headless" and not Save.test_mode:
 		ambience.play()
 	build_hud()
 
@@ -1526,7 +1535,7 @@ func _process(dt):
 			nav_repeat=0.14
 	if mode=="playing":
 		update_hud()
-		if DisplayServer.get_name()!="headless" and is_instance_valid(arena) and arena.move_axis.length()>0.2:
+		if DisplayServer.get_name()!="headless" and not Save.test_mode and is_instance_valid(arena) and arena.move_axis.length()>0.2:
 			step_sound_clock-=dt
 			if step_sound_clock<=0:
 				step_sound_clock=0.35
