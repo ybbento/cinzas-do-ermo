@@ -1,12 +1,12 @@
 {
-  "version": "2.0-native.8",
+  "version": "2.0-native.9",
   "platform": "Windows Server 2025 x64, GitHub Actions",
   "date": "2026-12-29",
-  "commit": "cb0b94102b914a511fceb50c1c9588fe194f0ab3",
-  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52572591700",
+  "commit": "09d6347f7182c5dd7070bac399354a4a82922dc5",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52575256788",
   "regression": {
-    "passed": 156,
-    "total": 156
+    "passed": 163,
+    "total": 163
   },
   "ui": {
     "passed": 471,
@@ -21,9 +21,9 @@
     "tabs": 16
   },
   "visual_assets": {
-    "hero_frames": 108,
+    "hero_frames": 126,
     "creature_frames": 205,
-    "distinct_actor_frames": 313,
+    "distinct_actor_frames": 331,
     "actor_cell_px": 96,
     "enemy_records": 39,
     "scenery_and_familiar_sprites": 23,
@@ -33,24 +33,26 @@
     "binary_alpha": true,
     "connected_silhouettes": true,
     "shared_contact_rect": true,
-    "mirrored_uv_alignment": true
+    "mirrored_uv_alignment": true,
+    "edrik_frames": 36
   },
   "gameplay": {
     "checks": 94,
     "failures": 0,
     "runs": 18,
-    "seconds": 2223.9,
-    "wins": 17
+    "seconds": 2220.9,
+    "wins": 17,
+    "input": "move/dodge/explore; automatic combat"
   },
   "exported_exe_smoke": "PASS",
-  "exe_sha256": "576f3fd15d68744bb7584e3cd1622d9747cc42056cce48df80f44ff2ce2cd752",
+  "exe_sha256": "f76d4babadb99ba9c9ce54a493f5fcf1d5679b9ca24d73b7e8b511aed03893e8",
   "limitations": "Windows headless QA on CI; Linux actual framebuffer via Mesa software OpenGL. No physical graphical Windows desktop, GPU, real controller or Firebase account verification.",
   "visual_render": {
     "passed": 68,
     "total": 68,
     "renderer": "Mesa OpenGL 4.5 llvmpipe, Linux Xvfb",
     "captures": 26,
-    "artifact_id": 18167016792,
+    "artifact_id": 18167252458,
     "shadow_repro": [
       "idle",
       "attack-left",
