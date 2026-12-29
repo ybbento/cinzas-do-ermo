@@ -2,13 +2,13 @@
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
-## Edição desktop nativa — prévia 2.0-native.4
+## Edição desktop nativa — prévia 2.0-native.5
 
-A correção native.4 resolve o descarte inseguro de menus, os textos com largura de 1 px e a navegação bloqueada, com testes de cliques reais, quatro resoluções e retorno por Esc/B. A edição Windows/Linux em Godot 4.8 e GDScript ganhou escoltas, provações, juramentos, encontros narrativos, chefes secretos e novas animações procedurais, além de sincronização manual opcional via Firebase REST (requer cliente OAuth desktop e validação real). Consulte [native/README.md](native/README.md) para compilar, jogar, importar um perfil e conhecer os limites desta primeira prévia. A versão web abaixo permanece intacta.
+A atualização native.5 integra os 73 ícones, oito panoramas e 20 sprites de cenário originais da edição web, ilustra as 16 abas, as escolhas de evolução e os sete slots do HUD sem modificar as regras ou o perfil local. A correção native.4 resolve o descarte inseguro de menus, os textos com largura de 1 px e a navegação bloqueada, com testes de cliques reais, quatro resoluções e retorno por Esc/B. A edição Windows/Linux em Godot 4.8 e GDScript ganhou escoltas, provações, juramentos, encontros narrativos, chefes secretos e novas animações procedurais, além de sincronização manual opcional via Firebase REST (requer cliente OAuth desktop e validação real). Consulte [native/README.md](native/README.md) para compilar, jogar, importar um perfil e conhecer os limites desta primeira prévia. A versão web abaixo permanece intacta.
 
 ## Download para Windows
 
-[Baixar a versão nativa 2.0-native.4 (Windows x64, ZIP)](https://github.com/ybbento/cinzas-do-ermo/releases/download/2.0-native.4/Cinzas_do_Ermo_2.0-native.4_Windows_x64.zip). O mesmo botão aparece no menu principal da edição web. Extrai o ZIP e executa `Cinzas_do_Ermo.exe`; não é necessário entrar em uma conta. A versão desktop ainda é uma prévia e usa seu próprio perfil local. A release pública usa o executável aprovado no QA de Windows, identificado em `distribution/windows/release.json`.
+[Baixar a versão nativa 2.0-native.5 (Windows x64, ZIP)](https://github.com/ybbento/cinzas-do-ermo/releases/download/2.0-native.5/Cinzas_do_Ermo_2.0-native.5_Windows_x64.zip). O mesmo botão aparece no menu principal da edição web. Extrai o ZIP e executa `Cinzas_do_Ermo.exe`; não é necessário entrar em uma conta. A versão desktop ainda é uma prévia e usa seu próprio perfil local. A release pública usa o executável aprovado no QA de Windows, identificado em `distribution/windows/release.json`.
 
 ## Como jogar
 Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/` localmente.
