@@ -30,6 +30,7 @@ var last_result = {}
 var ui_font: SystemFont
 var title_font: SystemFont
 var status = ""
+var card_grids: Array[GridContainer] = []
 
 func _ready():
 	setup_inputs()
@@ -105,9 +106,16 @@ func box(fill:Color,border:Color=Color.TRANSPARENT,radius:int=3) -> StyleBoxFlat
 func full(n: Control):
 	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+# A pressed signal may still be on the GUI dispatch stack. Hide now,
+# delete at the end of the frame, and ignore callbacks from retired screens.
+func retire(control:Control):
+	if is_instance_valid(control):
+		control.hide()
+		control.queue_free()
+
 func clear_ui():
-	if is_instance_valid(ui):
-		ui.free()
+	retire(ui)
+	card_grids.clear()
 	ui=Control.new()
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
@@ -145,6 +153,7 @@ func text_line(parent: Node,value:String,size:int=18,color:Color=CREAM,serif:boo
 	var l=Label.new()
 	l.text=value
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size",size)
 	l.add_theme_color_override("font_color",color)
 	if serif:
@@ -155,10 +164,13 @@ func text_line(parent: Node,value:String,size:int=18,color:Color=CREAM,serif:boo
 func button(parent:Node,caption:String,action:Callable,enabled:bool=true) -> Button:
 	var b=Button.new()
 	b.text=caption
-	b.custom_minimum_size=Vector2(0,48)
+	b.custom_minimum_size=Vector2(100,48)
+	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	b.disabled=not enabled
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	b.pressed.connect(action)
+	b.pressed.connect(func():
+		if is_instance_valid(b) and b.is_visible_in_tree() and not b.is_queued_for_deletion() and not b.disabled:
+			action.call(),CONNECT_DEFERRED)
 	parent.add_child(b)
 	return b
 
@@ -194,17 +206,46 @@ func setup_inputs():
 		for key in keys[action]:
 			var ev=InputEventKey.new()
 			ev.physical_keycode=key
-			InputMap.action_add_event(action,ev)
+			if not InputMap.action_has_event(action,ev):InputMap.action_add_event(action,ev)
 	var pad={"heavy":JOY_BUTTON_X,"rune":JOY_BUTTON_B,"skill":JOY_BUTTON_Y,"dash":JOY_BUTTON_A,"heal":JOY_BUTTON_RIGHT_SHOULDER,"interact":JOY_BUTTON_LEFT_SHOULDER,"pause":JOY_BUTTON_START,"map":JOY_BUTTON_BACK}
 	for action in pad:
 		var ev=InputEventJoypadButton.new()
 		ev.button_index=pad[action]
-		InputMap.action_add_event(action,ev)
+		if not InputMap.action_has_event(action,ev):InputMap.action_add_event(action,ev)
 	for entry in [["move_left",JOY_AXIS_LEFT_X,-1.0],["move_right",JOY_AXIS_LEFT_X,1.0],["move_up",JOY_AXIS_LEFT_Y,-1.0],["move_down",JOY_AXIS_LEFT_Y,1.0],["guard",JOY_AXIS_TRIGGER_LEFT,1.0]]:
 		var ev=InputEventJoypadMotion.new()
 		ev.axis=entry[1]
 		ev.axis_value=entry[2]
-		InputMap.action_add_event(entry[0],ev)
+		if not InputMap.action_has_event(entry[0],ev):InputMap.action_add_event(entry[0],ev)
+
+	for entry in [["ui_cancel",JOY_BUTTON_B],["ui_accept",JOY_BUTTON_A]]:
+		var ev=InputEventJoypadButton.new()
+		ev.button_index=entry[1]
+		if not InputMap.action_has_event(entry[0],ev):InputMap.action_add_event(entry[0],ev)
+
+# Keep navigation outside every scrollable body.
+func scroll_body(parent:Container) -> VBoxContainer:
+	var scroll=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=true
+	parent.add_child(scroll)
+	var body=VBoxContainer.new()
+	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	return body
+
+func page_header(parent:VBoxContainer,caption:String,back_caption:String,action:Callable,enabled:bool=true) -> Button:
+	var top=HBoxContainer.new()
+	parent.add_child(top)
+	var heading=text_line(top,caption,34,GOLD,true)
+	heading.autowrap_mode=TextServer.AUTOWRAP_OFF
+	var back=button(top,back_caption,action,enabled)
+	back.size_flags_horizontal=Control.SIZE_SHRINK_END
+	back.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.x=170
+	return back
 
 func show_title():
 	mode="title"
@@ -214,18 +255,19 @@ func show_title():
 	clear_ui()
 	background("res://assets/ermo-camp.png",0.36)
 	var m=margin(ui,58,52)
-	var v=VBoxContainer.new()
-	m.add_child(v)
-	v.custom_minimum_size=Vector2(430,0)
+	var root=VBoxContainer.new()
+	m.add_child(root)
+	var v=scroll_body(root)
 	v.alignment=BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
 	text_line(v,"Cinzas do Ermo",66,CREAM,true)
 	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.3",15,MUTED)
+	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.4",15,MUTED)
 	gap(v,22)
 	var rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	rows.custom_minimum_size=Vector2(360,0)
+	rows.custom_minimum_size=Vector2(370,0)
 	v.add_child(rows)
 	var play=button(rows,"JOGAR",func(): show_camp("contracts"))
 	button(rows,"CONTROLES E OPÇÕES",show_settings)
@@ -244,26 +286,29 @@ func show_settings():
 	mode="settings"
 	clear_ui()
 	background("res://assets/ermo-camp.png",0.72)
-	var m=margin(ui)
-	var v=VBoxContainer.new()
-	m.add_child(v)
-	text_line(v,"Controles da Vigília",36,GOLD,true)
-	var table=GridContainer.new()
-	table.columns=2
-	v.add_child(table)
-	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Corte pesado","F · X"],["Runa","Q · B"],["Poder exclusivo","R · Y"],["Esquiva","Espaço · A"],["Guarda / aparo","C · LT"],["Elixir","E · RB"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"]]:
-		text_line(table,pair[0],19,GOLD)
-		text_line(table,pair[1],19)
-	gap(v,16)
-	var row=HBoxContainer.new()
-	v.add_child(row)
-	button(row,"Alternar tela cheia",toggle_fullscreen)
-	button(row,"Música: "+("ligada" if music.playing else "desligada"),func():
+	var m=margin(ui,34,20)
+	var root=VBoxContainer.new()
+	m.add_child(root)
+	var back=page_header(root,"Controles da Vigília","Voltar",show_title)
+	var v=scroll_body(root)
+	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Corte pesado","F · X"],["Runa","Q · B"],["Poder exclusivo","R · Y"],["Esquiva","Espaço · A"],["Guarda / aparo","C · LT"],["Elixir","E · RB"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"],["Voltar nos menus","Esc · B"]]:
+		var row=HBoxContainer.new()
+		v.add_child(row)
+		var caption=text_line(row,pair[0],19,GOLD)
+		caption.custom_minimum_size.x=210
+		caption.size_flags_horizontal=Control.SIZE_FILL
+		text_line(row,pair[1],19)
+	gap(v,10)
+	var actions=HBoxContainer.new()
+	v.add_child(actions)
+	button(actions,"Alternar tela cheia",toggle_fullscreen)
+	button(actions,"Música: "+("ligada" if music.playing else "desligada"),func():
 		if music.playing: music.stop()
 		else: music.play()
 		show_settings())
-	button(row,"Voltar",show_title).grab_focus()
-	text_line(v,"A edição nativa funciona offline. A importação copia o perfil v7; não modifica o navegador nem acessa o Firebase.",16,MUTED)
+	text_line(v,"A edição nativa funciona offline. A importação copia o perfil v7 sem alterar o navegador. A nuvem é opcional e exige confirmação.",16,MUTED)
+	text_line(root,"Esc / B · Voltar ao menu",15,MUTED)
+	back.grab_focus()
 
 func import_dialog():
 	var chooser=FileDialog.new()
@@ -306,10 +351,15 @@ func show_camp(tab:String="contracts"):
 	var top=HBoxContainer.new()
 	root.add_child(top)
 	var title=text_line(top,"Pedra do Freixo",34,GOLD,true)
-	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	text_line(top,"%s  ·  %d marcas"%[Data.catalog.heroes[Save.profile.character].name,Save.profile.marks],20)
+	title.autowrap_mode=TextServer.AUTOWRAP_OFF
+	var stats=text_line(top,"%s  ·  %d marcas"%[Data.catalog.heroes[Save.profile.character].name,Save.profile.marks],20)
+	stats.autowrap_mode=TextServer.AUTOWRAP_OFF
+	stats.size_flags_horizontal=Control.SIZE_SHRINK_END
+	stats.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	var back=button(top,"Menu principal",show_title)
 	back.size_flags_horizontal=Control.SIZE_SHRINK_END
+	back.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.x=170
 	var h=HBoxContainer.new()
 	root.add_child(h)
 	h.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -360,13 +410,23 @@ func show_camp(tab:String="contracts"):
 	text_line(footer,region.name+(" · descida de 3 andares" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · infinita" if run_kind=="endless" else " · cerco" if run_kind=="siege" else " · defesa" if run_kind=="defense" else " · escolta" if run_kind=="escort" else " · provação" if run_kind=="depths" else ""),18,MUTED).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var start=button(footer,"⚔  INICIAR CAÇADA",func(): begin_run(false))
 	start.custom_minimum_size=Vector2(255,52)
+	start.size_flags_horizontal=Control.SIZE_SHRINK_END
+	start.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 
 func cards(parent:Node,columns:int=3) -> GridContainer:
 	var g=GridContainer.new()
-	g.columns=columns
+	g.set_meta("max_columns",columns)
+	g.columns=clampi(int((size.x-310)/250),1,columns)
+	card_grids.append(g)
 	parent.add_child(g)
 	g.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	return g
+
+func _notification(what:int):
+	if what==NOTIFICATION_RESIZED:
+		for g in card_grids:
+			if is_instance_valid(g) and not g.is_queued_for_deletion():
+				g.columns=clampi(int((size.x-310)/250),1,int(g.get_meta("max_columns",3)))
 
 func contracts_page():
 	text_line(content,"Escolhe o destino. Cinco regiões externas, duas masmorras; a descida é opcional.",17,MUTED)
@@ -456,7 +516,7 @@ func gear_page():
 		button(v,"Encantar",func():Save.enchant(item,enchant);show_camp("gear"),Save.can_enchant(item,enchant))
 
 func weapons_page():
-	var select=HBoxContainer.new()
+	var select=HFlowContainer.new()
 	content.add_child(select)
 	for id in Data.catalog.weaponPaths:
 		var b=button(select,Data.catalog.gear[id].name.split(" ")[0],func(): selected_weapon=id;show_camp("weapons"))
@@ -929,8 +989,7 @@ func notice(s:String):
 		status_time=3.0
 
 func modal(title:String,description:String) -> VBoxContainer:
-	if is_instance_valid(overlay):
-		overlay.free()
+	retire(overlay)
 	overlay=Control.new()
 	ui.add_child(overlay)
 	full(overlay)
@@ -938,9 +997,15 @@ func modal(title:String,description:String) -> VBoxContainer:
 	dim.color=Color(0.02,0.04,0.03,0.82)
 	overlay.add_child(dim)
 	full(dim)
+	var m=margin(overlay,24,18)
+	var scroll=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=true
+	m.add_child(scroll)
 	var center=CenterContainer.new()
-	overlay.add_child(center)
-	full(center)
+	center.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
 	var p=PanelContainer.new()
 	p.custom_minimum_size=Vector2(650,0)
 	p.add_theme_stylebox_override("panel",box(Color("#1a2822"),GOLD,4))
@@ -987,9 +1052,8 @@ func show_map():
 	button(v,"RETOMAR",resume_run).grab_focus()
 
 func resume_run():
-	if is_instance_valid(overlay):
-		overlay.free()
-		overlay=null
+	retire(overlay)
+	overlay=null
 	mode="playing"
 	arena.paused=false
 
@@ -1004,8 +1068,20 @@ func show_result(summary:Dictionary):
 	for note in summary.get("notes",[]):text_line(v,note,16,GOLD)
 	if not summary.gear.is_empty():
 		text_line(v,"%d equipamentos obtidos"%summary.gear.size(),17)
-	button(v,"VOLTAR AO ACAMPAMENTO",func():run_kind="contract";deep=false;show_camp("trade" if summary.kind=="escort" else "endgame" if summary.kind=="depths" else "contracts")).grab_focus()
+	button(v,"VOLTAR AO ACAMPAMENTO",return_from_result).grab_focus()
 	button(v,"MENU PRINCIPAL",show_title)
+
+func return_from_result():
+	run_kind="contract"
+	deep=false
+	var kind=last_result.get("kind","contract")
+	show_camp("trade" if kind=="escort" else "endgame" if kind=="depths" else "contracts")
+
+func return_from_cloud():
+	if Cloud.busy:
+		if Cloud.server.is_listening():Cloud.cancel()
+		else:return
+	show_title()
 
 func toggle_fullscreen():
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -1023,15 +1099,35 @@ func _process(dt):
 			status_time-=dt
 			if status_time<=0 and is_instance_valid(status_label):
 				status_label.text=""
-	if Input.is_action_just_pressed("fullscreen"):
+
+# Use unhandled events so a focused dialog can consume Escape first.
+func _unhandled_input(event:InputEvent):
+	if event.is_action_pressed("fullscreen") and not event.is_echo():
+		get_viewport().set_input_as_handled()
 		toggle_fullscreen()
-	if Input.is_action_just_pressed("pause"):
-		if mode=="playing":
+		return
+	if event.is_echo():return
+	var pause=event.is_action_pressed("pause")
+	var cancel=event.is_action_pressed("ui_cancel")
+	if mode=="playing":
+		if pause:
+			get_viewport().set_input_as_handled()
 			show_pause()
-		elif mode in ["pause","map"]:
+		elif event.is_action_pressed("map"):
+			get_viewport().set_input_as_handled()
+			show_map()
+		return
+	if not (pause or cancel):return
+	get_viewport().set_input_as_handled()
+	match mode:
+		"pause","map":resume_run()
+		"settings","camp":show_title()
+		"cloud":return_from_cloud()
+		"story":
+			arena.story_site={}
 			resume_run()
-	if mode=="playing" and Input.is_action_just_pressed("map"):
-		show_map()
+		"result":return_from_result()
+		# A level-up choice is mandatory; Escape cannot discard it.
 
 # Shipped binary self-test: uses a transient profile and normal game scene.
 func native_smoke():
@@ -1131,10 +1227,11 @@ func show_cloud():
 	mode="cloud"
 	clear_ui()
 	background("res://assets/ermo-camp.png",0.78)
-	var m=margin(ui,58,40)
-	var v=VBoxContainer.new()
-	m.add_child(v)
-	text_line(v,"Conta Google e progresso",38,GOLD,true)
+	var m=margin(ui,34,20)
+	var root=VBoxContainer.new()
+	m.add_child(root)
+	var back=page_header(root,"Conta Google e progresso","Voltar ao menu",return_from_cloud,not Cloud.busy or Cloud.server.is_listening())
+	var v=scroll_body(root)
 	text_line(v,Cloud.status,19,CREAM)
 	text_line(v,"Local · %d vitórias · %d abates · %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],18,MUTED)
 	if Cloud.uid=="":
@@ -1152,4 +1249,5 @@ func show_cloud():
 		button(v,"Enviar o perfil deste computador",func():confirm_choice("Enviar progresso","Substituir o perfil ONLINE de "+Cloud.email+" pela cópia local? A revisão é conferida pelo servidor, e nenhuma atualização concorrente será perdida.",Cloud.upload),not Cloud.busy and Cloud.remote_revision>=0)
 		button(v,"Encerrar sessão Google",Cloud.logout,not Cloud.busy)
 	text_line(v,"Nada é enviado automaticamente. Confere os dois perfis e confirma qual cópia queres usar.",16,MUTED)
-	button(v,"Voltar ao menu",show_title,not Cloud.busy)
+	text_line(root,"Esc / B · Voltar ao menu",15,MUTED)
+	if not back.disabled:back.grab_focus()

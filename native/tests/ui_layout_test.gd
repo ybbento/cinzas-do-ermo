@@ -1,0 +1,193 @@
+extends Node
+# Real Control sizing and GUI event dispatch with a deterministic profile.
+# Runs on Linux and Windows headless; does not claim a visual GPU test.
+var failures=0
+var checks=0
+var viewport:SubViewport
+var view
+const MAIN=preload("res://main.tscn")
+
+func check(ok:bool,message:String):
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL ",message)
+	else:print("PASS ",message)
+
+func _ready():
+	call_deferred("run")
+
+func settle():
+	for i in range(5):await get_tree().process_frame
+
+func find_button(node:Node,label:String) -> Button:
+	for child in node.get_children():
+		if child is Button and child.text.strip_edges().trim_prefix("›").strip_edges()==label and child.is_visible_in_tree():return child
+		var found=find_button(child,label)
+		if found!=null:return found
+	return null
+
+func find_enabled(node:Node,label:String) -> Button:
+	for child in node.get_children():
+		if child is Button and child.text.strip_edges().begins_with(label) and child.is_visible_in_tree() and not child.disabled:return child
+		var found=find_enabled(child,label)
+		if found!=null:return found
+	return null
+
+func find_label(node:Node,label:String) -> Label:
+	for child in node.get_children():
+		if child is Label and child.text.begins_with(label) and child.is_visible_in_tree():return child
+		var found=find_label(child,label)
+		if found!=null:return found
+	return null
+
+func in_view(c:Control) -> bool:
+	if not is_instance_valid(c) or not c.is_visible_in_tree():return false
+	var r=c.get_global_rect()
+	if r.size.x<72 or r.size.y<20 or r.position.x<-1 or r.position.y<-1 or r.end.x>viewport.size.x+1 or r.end.y>viewport.size.y+1:return false
+	var p=c.get_parent()
+	while p!=null:
+		if p is ScrollContainer and not p.get_global_rect().grow(1).encloses(r):return false
+		p=p.get_parent()
+	return true
+
+func reveal(b:Button):
+	if not is_instance_valid(b):return
+	var p=b.get_parent()
+	while p!=null:
+		if p is ScrollContainer:p.ensure_control_visible(b)
+		p=p.get_parent()
+	await settle()
+
+func click(b:Button) -> bool:
+	if not is_instance_valid(b) or b.disabled:return false
+	await reveal(b)
+	if not in_view(b):
+		printerr("Button not in viewport ",b.text," ",b.get_global_rect())
+		return false
+	var point=b.get_global_rect().get_center()
+	var move=InputEventMouseMotion.new()
+	move.position=point
+	move.global_position=point
+	viewport.push_input(move,true)
+	var event=InputEventMouseButton.new()
+	event.position=point
+	event.global_position=point
+	event.button_index=MOUSE_BUTTON_LEFT
+	event.pressed=true
+	viewport.push_input(event,true)
+	event=event.duplicate()
+	event.pressed=false
+	viewport.push_input(event,true)
+	await settle()
+	return true
+
+func press_key(key:Key):
+	var ev=InputEventKey.new()
+	ev.keycode=key
+	ev.physical_keycode=key
+	ev.pressed=true
+	viewport.push_input(ev,true)
+	ev=ev.duplicate()
+	ev.pressed=false
+	viewport.push_input(ev,true)
+	await settle()
+
+func press_pad(index:JoyButton):
+	var ev=InputEventJoypadButton.new()
+	ev.button_index=index
+	ev.pressed=true
+	viewport.push_input(ev,true)
+	ev=ev.duplicate()
+	ev.pressed=false
+	viewport.push_input(ev,true)
+	await settle()
+
+func test_size(res:Vector2i):
+	viewport.size=res
+	await settle()
+	var prefix="%dx%d "%[res.x,res.y]
+	check(view.size.is_equal_approx(Vector2(res)),prefix+"viewport adapted")
+	check(await click(find_button(view.ui,"CONTROLES E OPÇÕES")) and view.mode=="settings",prefix+"open controls by click")
+	var controls=find_label(view.ui,"WASD")
+	var back=find_button(view.ui,"Voltar")
+	check(is_instance_valid(controls) and controls.size.x>=250 and controls.get_line_count()<=2,prefix+"controls readable")
+	check(in_view(back) and back.size.y<80,prefix+"fixed back visible")
+	check(await click(back) and view.mode=="title",prefix+"return controls by click")
+	await click(find_button(view.ui,"CONTROLES E OPÇÕES"))
+	await press_key(KEY_ESCAPE)
+	check(view.mode=="title",prefix+"Escape returns")
+	await click(find_button(view.ui,"CONTROLES E OPÇÕES"))
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="title",prefix+"B returns")
+	check(await click(find_button(view.ui,"CONTA GOOGLE E NUVEM")) and view.mode=="cloud",prefix+"open cloud")
+	check(await click(find_button(view.ui,"Voltar ao menu")) and view.mode=="title",prefix+"return cloud")
+	check(await click(find_button(view.ui,"JOGAR")) and view.mode=="camp",prefix+"open camp")
+	# Test all sidebar tabs with actual clicks and scrolling (not show_camp calls).
+	for tab in view.ORDER:
+		var ok=await click(find_button(view.ui,view.NAV[tab]))
+		check(ok and view.mode=="camp" and view.current==tab and view.content.get_child_count()>0,prefix+"navigation "+tab)
+		var stats=find_label(view.ui,Data.catalog.heroes[Save.profile.character].name+"  ·  ")
+		var menu=find_button(view.ui,"Menu principal")
+		var start=find_button(view.ui,"⚔  INICIAR CAÇADA")
+		check(is_instance_valid(stats) and stats.get_line_count()==1 and in_view(menu) and menu.size.y<80 and in_view(start),prefix+"header/footer "+tab)
+		check(view.content.size.x>=res.x-380 and view.content.size.x<=res.x-240,prefix+"content width "+tab)
+	# Learning a talent recreates the current camp page inside its click callback.
+	await click(find_button(view.ui,"Talentos"))
+	var mastery=Save.profile.mastery[Save.profile.character]
+	mastery.points=3
+	mastery.earned=3
+	await click(find_button(view.ui,"Talentos"))
+	var talent=find_enabled(view.content,"Aprender")
+	var talent_ok=await click(talent)
+	check(talent_ok and mastery.nodes.size()>0 and view.current=="talents",prefix+"learn talent using GUI")
+	Save.respec(Save.profile.character)
+	check(await click(find_button(view.ui,"Menu principal")) and view.mode=="title",prefix+"camp back click")
+	await click(find_button(view.ui,"JOGAR"))
+	await press_key(KEY_ESCAPE)
+	check(view.mode=="title",prefix+"camp Escape")
+	await click(find_button(view.ui,"JOGAR"))
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="title",prefix+"camp B")
+
+func run():
+	Save.test_mode=true
+	Save.reset()
+	Save.refresh()
+	viewport=SubViewport.new()
+	viewport.size=Vector2i(1280,720)
+	viewport.gui_embed_subwindows=true
+	add_child(viewport)
+	view=MAIN.instantiate()
+	viewport.add_child(view)
+	await settle()
+	for res in [Vector2i(960,540),Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2560,1080)]:
+		await test_size(res)
+	# Resize an existing page; no rebuilding necessary for card layout.
+	viewport.size=Vector2i(960,540)
+	await settle()
+	await click(find_button(view.ui,"JOGAR"))
+	var grid=view.card_grids[0]
+	check(grid.columns==2,"compact cards in two columns")
+	viewport.size=Vector2i(1920,1080)
+	await settle()
+	check(grid.columns==3,"cards reflow on live resize")
+	viewport.size=Vector2i(960,540)
+	await settle()
+	check(await click(find_button(view.ui,"⚔  INICIAR CAÇADA")) and view.mode=="playing","start hunt by GUI")
+	view.arena.auto_sim=true
+	await press_key(KEY_ESCAPE)
+	check(view.mode=="pause" and in_view(find_button(view.overlay,"RETOMAR")),"pause and visible resume")
+	check(await click(find_button(view.overlay,"Mapa e detalhes")) and view.mode=="map","map via pause button")
+	check(await click(find_button(view.overlay,"RETOMAR")) and view.mode=="playing","resume from map at 960x540")
+	await press_key(KEY_ESCAPE)
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="playing","controller B resumes")
+	view.arena.finish(false)
+	await settle()
+	check(view.mode=="result","result screen")
+	check(await click(find_button(view.overlay,"VOLTAR AO ACAMPAMENTO")) and view.mode=="camp","return from results by click")
+	viewport.queue_free()
+	await settle()
+	print("UI RESULT ",checks-failures,"/",checks," checks passed")
+	get_tree().quit(0 if failures==0 else 1)

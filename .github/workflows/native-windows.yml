@@ -39,6 +39,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $log = Get-Content "$env:RUNNER_TEMP/native-tests.log" -Raw
           if ($log -match "SCRIPT ERROR:|FAIL " -or $log -notmatch "RESULT \d+/\d+ checks passed") { throw "Native regression failure" }
+      - name: UI layout and real menu input regression (Windows)
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path native res://tests/ui_layout_test.tscn -- --native-test 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/ui-layout.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $log = Get-Content "$env:RUNNER_TEMP/ui-layout.log" -Raw
+          if ($log -match "ERROR:|FAIL " -or $log -notmatch "UI RESULT (\d+)/\1 checks passed") { throw "UI layout or menu navigation failure" }
       - name: Full gameplay simulation (Windows)
         if: ${{ hashFiles('native/tests/gameplay_test.tscn') != '' }}
         shell: pwsh
@@ -87,6 +94,7 @@ jobs:
           path: |
             ${{ runner.temp }}/native-tests.log
             ${{ runner.temp }}/gameplay.log
+            ${{ runner.temp }}/ui-layout.log
             ${{ runner.temp }}/native-smoke.log
           if-no-files-found: warn
       - name: Publish tested Windows executable as workflow artifact

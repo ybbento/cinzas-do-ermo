@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.3
+# Cinzas do Ermo — 2.0-native.4
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -27,7 +27,25 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Interação | G | LB |
 | Mapa | M | View |
 | Pausa | Esc ou P | Start |
+| Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Correção 2.0-native.4 — navegação e layout
+
+Relatos no Windows: textos quebravam letra por letra, o retorno das opções
+ficava fora da janela e algumas abas (incluindo Talentos) fechavam o jogo.
+A reprodução automatizada identificou rótulos com largura de 1 px e o erro
+do Godot de liberar um objeto durante a emissão de seu próprio sinal.
+O descarte das interfaces agora é diferido, com proteção contra cliques
+enfileirados em telas antigas. Cabeçalhos e retornos são fixos, as áreas
+longas têm rolagem, as cartas se reorganizam com a largura da janela,
+e Esc/B voltam nos menus (a escolha obrigatória de nível deve ser concluída).
+O perfil local mantém o mesmo caminho e formato, sem migração adicional.
+
+A suíte de UI injeta eventos reais de mouse, Escape e controle no viewport
+do Godot, abre todas as 16 abas, aprende talentos, redimensiona a janela e
+testa pausa, mapa e resultados em 960×540, 1280×720, 1920×1080 e 2560×1080.
+O teste é headless: não substitui a validação visual em um PC físico.
 
 ### O que está nesta prévia
 
@@ -156,6 +174,7 @@ godot --path native
 # Testar isoladamente, sem gravar perfil do usuário:
 godot --headless --path native res://tests/native_test.tscn -- --native-test
 godot --headless --path native res://tests/gameplay_test.tscn -- --native-test
+godot --headless --path native res://tests/ui_layout_test.tscn -- --native-test
 # Exportar Windows 64 bits e Linux 64 bits:
 mkdir -p dist
 godot --headless --path native --export-release "Windows Desktop" ../dist/Cinzas_do_Ermo.exe
