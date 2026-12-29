@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -40,3 +40,20 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test real menu layout and download input
         run: node test/download-browser.cjs
+      - name: Verify the deployed GitHub Pages menu
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://ybbento.github.io/cinzas-do-ermo/"
+          version=$(jq -er .version distribution/windows/release.json)
+          asset=$(jq -er .asset distribution/windows/release.json)
+          link="https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$asset"
+          for attempt in {1..15}; do
+            if curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "$url?deploy=$GITHUB_SHA" > /tmp/ermo-page.html && grep -Fq 'id="downloadPcBtn"' /tmp/ermo-page.html && grep -Fq "$link" /tmp/ermo-page.html; then
+              echo "PUBLIC WEB MENU PASS: $url"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "GitHub Pages did not serve the updated menu within the polling limit." >&2
+          exit 1
