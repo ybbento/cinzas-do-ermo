@@ -1,12 +1,12 @@
 {
-  "version": "2.0-native.9",
+  "version": "2.0-native.10",
   "platform": "Windows Server 2025 x64, GitHub Actions",
   "date": "2026-12-29",
-  "commit": "09d6347f7182c5dd7070bac399354a4a82922dc5",
-  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52575256788",
+  "commit": "edbcc25093c912841c8a5a65a7ff4eb2e3ea49be",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52618641835",
   "regression": {
-    "passed": 163,
-    "total": 163
+    "passed": 164,
+    "total": 164
   },
   "ui": {
     "passed": 471,
@@ -34,7 +34,11 @@
     "connected_silhouettes": true,
     "shared_contact_rect": true,
     "mirrored_uv_alignment": true,
-    "edrik_frames": 36
+    "edrik_frames": 36,
+    "edrik_splash_px": [
+      1024,
+      1536
+    ]
   },
   "gameplay": {
     "checks": 94,
@@ -45,14 +49,14 @@
     "input": "move/dodge/explore; automatic combat"
   },
   "exported_exe_smoke": "PASS",
-  "exe_sha256": "f76d4babadb99ba9c9ce54a493f5fcf1d5679b9ca24d73b7e8b511aed03893e8",
+  "exe_sha256": "c47bca409e227d98cb752bfc5f7091fc39c72b6adbd051c13e69d2083191ac49",
   "limitations": "Windows headless QA on CI; Linux actual framebuffer via Mesa software OpenGL. No physical graphical Windows desktop, GPU, real controller or Firebase account verification.",
   "visual_render": {
     "passed": 68,
     "total": 68,
     "renderer": "Mesa OpenGL 4.5 llvmpipe, Linux Xvfb",
     "captures": 26,
-    "artifact_id": 18167252458,
+    "artifact_id": 18185897049,
     "shadow_repro": [
       "idle",
       "attack-left",
