@@ -1,12 +1,12 @@
 {
-  "version": "2.0-native.10",
+  "version": "2.0-native.11",
   "platform": "Windows Server 2025 x64, GitHub Actions",
   "date": "2026-12-29",
-  "commit": "edbcc25093c912841c8a5a65a7ff4eb2e3ea49be",
-  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52618641835",
+  "commit": "b9f4dae97455ee8b747a6546c69dac74243e1c01",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52622905722",
   "regression": {
-    "passed": 164,
-    "total": 164
+    "passed": 173,
+    "total": 173
   },
   "ui": {
     "passed": 471,
@@ -44,19 +44,19 @@
     "checks": 94,
     "failures": 0,
     "runs": 18,
-    "seconds": 2220.9,
+    "seconds": 2219.1,
     "wins": 17,
     "input": "move/dodge/explore; automatic combat"
   },
   "exported_exe_smoke": "PASS",
-  "exe_sha256": "c47bca409e227d98cb752bfc5f7091fc39c72b6adbd051c13e69d2083191ac49",
+  "exe_sha256": "1fd9349761772f5f66f21164a500732c1a5dfd08240df7d96375bb9ecb1ab2fc",
   "limitations": "Windows headless QA on CI; Linux actual framebuffer via Mesa software OpenGL. No physical graphical Windows desktop, GPU, real controller or Firebase account verification.",
   "visual_render": {
     "passed": 68,
     "total": 68,
     "renderer": "Mesa OpenGL 4.5 llvmpipe, Linux Xvfb",
     "captures": 26,
-    "artifact_id": 18185897049,
+    "artifact_id": 18187851259,
     "shadow_repro": [
       "idle",
       "attack-left",
