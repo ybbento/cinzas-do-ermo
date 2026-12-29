@@ -159,6 +159,8 @@ var dash_trail=[]
 var trail_clock=0.0
 var attack_style="light"
 var hit_numbers=[]
+const CombatVisuals=preload("res://scripts/combat_visuals.gd")
+var fx=CombatVisuals.new()
 
 
 
@@ -368,6 +370,7 @@ func build_floor():
 	stakes.clear()
 	bolts.clear()
 	dash_trail.clear()
+	fx.reset()
 	enemies.clear()
 	missiles.clear()
 	gems.clear()
@@ -531,7 +534,7 @@ func spawn(id: String, pos: Vector2, room_id: int = -1) -> Dictionary:
 	var boss = d.attack=="boss"
 	var scale_hp = (1+0.12*(floor_num-1)+(0 if boss else minf(time,450.0)*0.0023))*enemy_hp*(1+waves*0.32+waves*waves*0.025)
 	next_entity_id+=1
-	var e = {"id":id,"pos":pos,"hp":d.hp*scale_hp,"maxhp":d.hp*scale_hp,"r":float(d.r),"damage":d.damage*(1+0.08*(floor_num-1))*enemy_damage*(1+waves*0.15),"speed":float(d.speed)*enemy_speed*minf(1.4,1+waves*0.035),"xp":maxi(1,int(d.xp*enemy_xp*(1+waves*0.15))),"boss":boss,"phase":1,"state":"walk","clock":rng.randf_range(0.5,1.4),"wind":0.0,"target":pos,"stagger":0.0,"posture":0.0,"transition":0.0,"room":room_id,"flash":0.0,"dead":false,"dir":Vector2.DOWN,"uid":next_entity_id,"variant":"","last_hit":time,"role":"contract"}
+	var e = {"id":id,"pos":pos,"hp":d.hp*scale_hp,"maxhp":d.hp*scale_hp,"r":float(d.r),"damage":d.damage*(1+0.08*(floor_num-1))*enemy_damage*(1+waves*0.15),"speed":float(d.speed)*enemy_speed*minf(1.4,1+waves*0.035),"xp":maxi(1,int(d.xp*enemy_xp*(1+waves*0.15))),"boss":boss,"phase":1,"state":"walk","clock":rng.randf_range(0.5,1.4),"wind":0.0,"target":pos,"stagger":0.0,"posture":0.0,"transition":0.0,"room":room_id,"flash":0.0,"dead":false,"dir":Vector2.DOWN,"uid":next_entity_id,"variant":"","last_hit":time,"role":"contract","visual_gait":0.0,"visual_moving":0.0,"visual_strike":0.0}
 	if not boss and id!="elite" and (time>40 or tier>0 or mode_kind=="depths") and rng.randf()<(0.55 if "swarm" in trial_mods else 0.32 if mode_kind=="depths" else minf(0.27,0.06+tier*0.045+floor_num*0.02)):
 		variant(e,["fury","iron","regen","volatile"][rng.randi_range(0,3)])
 	enemies.append(e)
@@ -597,6 +600,7 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 	damage_dealt+=minf(value,e.hp)
 	e.last_hit=time
 	e.flash=0.13
+	if not auto_sim:fx.impact(e.pos+Vector2(0,-e.r*0.8),kind,pressure>=45)
 	if not auto_sim and hit_numbers.size()<80:hit_numbers.append({"pos":e.pos+Vector2(0,-e.r*2),"value":int(value),"life":0.65,"color":Color("#d5e6ad") if d.weak.get(kind,1)>1 else PALE})
 	e.posture+=pressure
 	if e.posture>= (130 if e.boss else 45+e.r*0.9):
@@ -604,6 +608,7 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 		e.posture=0.0
 		e.stagger=1.05 if e.boss else 1.8
 		e.state="walk"
+		if not auto_sim:fx.burst(e.pos,PALE,14,150,0.5,"spark")
 	var remain = e.hp-value
 	if e.boss and e.id!="elite" and e.phase<3:
 		var threshold=e.maxhp*(0.7 if e.phase==1 else 0.35)
@@ -612,6 +617,7 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 			e.phase+=1
 			e.transition=1.1
 			e.state="walk"
+			if not auto_sim:fx.burst(e.pos,Color("#d3bfff"),24,180,0.65,"mote")
 			e.clock=1.5
 			notice.emit(Data.catalog.phaseNames.get(e.id,["I","II","III"])[e.phase-1])
 			for i in range(e.phase+1):
@@ -627,6 +633,7 @@ func kill_enemy(e: Dictionary):
 	if e.dead or run_done:
 		return
 	e.dead=true
+	if not auto_sim:fx.defeat(e.id,e.phase,e.pos,e.r*(2.65 if e.boss else 2.45),e.dir.x<0,e.boss)
 	kills+=1
 	if e.variant!="":
 		variant_kills[e.variant]=variant_kills.get(e.variant,0)+1
@@ -713,6 +720,7 @@ func hit(amount: float, source: Vector2):
 			reflexes+=1
 			counter=1.4
 			notice.emit("Esquiva perfeita!")
+			if not auto_sim:fx.defensive(p.pos,"dodge")
 			inv=0.4
 		return
 	var frontal=direction.dot((source-p.pos).normalized())>0.05
@@ -722,14 +730,17 @@ func hit(amount: float, source: Vector2):
 			reflexes+=1
 			counter=1.4
 			notice.emit("Aparo perfeito!")
+			if not auto_sim:fx.defensive(p.pos,"parry")
 			guard_time=1.0
 			return
 		amount*=0.42
+		if not auto_sim:fx.burst(p.pos+direction*22,Color("#d2e6f7"),7,90,0.3,"spark")
 	if shield>0:
 		amount*=0.28
 	var damage=amount*incoming_mult*(1.0-clampf(p.defense,0,0.75))
 	health_lost+=damage
 	p.hp-=damage
+	if not auto_sim:fx.impact(p.pos+Vector2(0,-22),"enemy",true)
 	if p.hp<=0 and "plate" in legendary and not saved_from_death:
 		saved_from_death=true
 		p.hp=p.maxhp*0.25
@@ -742,7 +753,8 @@ func hit(amount: float, source: Vector2):
 		finish(false)
 
 func pulse(radius: float, amount: float, kind: String, pressure: float, color: Color):
-	rings.append({"pos":p.pos,"r":radius,"life":0.42,"max":0.42,"color":color})
+	rings.append({"pos":p.pos,"r":radius,"life":0.42,"max":0.42,"color":color,"kind":kind})
+	if not auto_sim:fx.pulse(p.pos,radius,kind,color)
 	for e in enemies.duplicate():
 		if p.pos.distance_squared_to(e.pos)<pow(radius+e.r,2):
 			strike(e,amount,kind,pressure)
@@ -761,7 +773,7 @@ func weapon_hit(e: Dictionary, amount: float, pressure: float):
 	if up.has("solar"):
 		strike(e,value*0.65,"fire")
 		if not e.dead:
-			rings.append({"pos":e.pos,"r":48.0,"life":0.22,"max":0.22,"color":Color("#e89b68")})
+			rings.append({"pos":e.pos,"r":48.0,"life":0.22,"max":0.22,"color":Color("#e89b68"),"kind":"fire"})
 	mastery_xp=mini(30,mastery_xp+1)
 
 func basic():
@@ -774,6 +786,7 @@ func basic():
 	attack_style="light"
 	var aim=(e.pos-p.pos).normalized()
 	direction=aim
+	if not auto_sim:fx.start_action("light",0.26,aim)
 	for target in enemies.duplicate():
 		var delta=target.pos-p.pos
 		if delta.length()<p.range+target.r and (delta.normalized().dot(aim)>-0.15 or weapon=="greatsword"):
@@ -788,11 +801,15 @@ func heavy():
 	var extra=20 if counter>0 and "spear" in legendary else 0
 	var target=nearest(p.range+45+extra)
 	if not target.is_empty() and not target.boss and target.stagger>0 and target.hp<target.maxhp*0.28:
+		if not auto_sim:
+			fx.start_action("execution",0.48,(target.pos-p.pos).normalized())
+			fx.impact(target.pos,"steel",true)
 		kill_enemy(target)
 		counter=0
 		notice.emit("Execução!")
 		heavy_clock=2.45
 		return
+	if not auto_sim:fx.start_action("counter" if counter>0 else "heavy",0.48,(target.pos-p.pos).normalized() if not target.is_empty() else direction)
 	if counter>0:counters+=1
 	var power = 1.5 if counter>0 else 1.0
 	heavy_clock=maxf(0.6,2.45*pow(0.82,int(up.get("heavy",0))))
@@ -802,13 +819,15 @@ func heavy():
 	for e in enemies.duplicate():
 		if p.pos.distance_squared_to(e.pos)<pow(p.range+50+extra+e.r,2):
 			weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0))+(0.2 if "greatsword" in legendary else 0))*power,57*power*(1.3 if "mace" in legendary else 1))
-	rings.append({"pos":p.pos,"r":p.range+50,"life":0.3,"max":0.3,"color":PALE})
+	rings.append({"pos":p.pos,"r":p.range+50,"life":0.3,"max":0.3,"color":PALE,"kind":"steel"})
+	if not auto_sim:fx.pulse(p.pos,p.range+50,"steel",PALE)
 	if up.has("rift"):
 		pulse(p.range+80,p.runePower*0.7,"arcane",25,Color("#af9ee6"))
 
 func rune():
 	if cast_clock>0:
 		return
+	if not auto_sim:fx.start_action("rune",0.42,direction)
 	cast_clock=7.0 if "saltcircle" in sets_active else 9.0
 	pulse(150+17*int(up.get("rune",0))+(28 if "runeaxe" in legendary else 0),p.runePower*(1+0.25*up.get("rune",0))*(1.3 if "runeaxe" in legendary else 1),"arcane",50,Color("#b9a4ed"))
 	if up.has("voidseal"):
@@ -823,6 +842,10 @@ func skill():
 		return
 	skill_clock=hero.cd*clampf(1-p.abilityCut,0.3,1)
 	attack_anim=0.58
+	if not auto_sim:
+		var target=nearest(500) if hero_id=="lys" else {}
+		fx.start_action("skill",0.58,(target.pos-p.pos).normalized() if not target.is_empty() else direction)
+		fx.signature(p.pos,hero_id)
 	var amp=1+p.skillAmp
 	if "mantle" in legendary:shield=maxf(shield,1.8)
 	if "iron" in sets_active:shield=maxf(shield,2.2)
@@ -865,7 +888,8 @@ func powers():
 				var e=nearest(360)
 				if not e.is_empty():
 					var color=Color("#ed9b55") if id=="ember" else Color("#8ca762")
-					rings.append({"pos":e.pos,"r":70+n*8,"life":0.45,"max":0.45,"color":color})
+					rings.append({"pos":e.pos,"r":70+n*8,"life":0.45,"max":0.45,"color":color,"kind":"fire" if id=="ember" else "venom"})
+					if not auto_sim:fx.pulse(e.pos,70+n*8,"fire" if id=="ember" else "venom",color)
 					for target in enemies.duplicate():
 						if target.pos.distance_to(e.pos)<70+n*8:
 							strike(target,24+n*12,"fire" if id=="ember" else "venom",10)
@@ -913,6 +937,9 @@ func update_enemy(e: Dictionary, dt: float):
 		e.wind-=dt
 		if e.wind<=0:
 			e.state="recover"
+			if not auto_sim:
+				e.visual_strike=0.32
+				fx.burst(e.pos if ranged else e.target,Color("#c8a0e7") if ranged else Color("#e7a183"),12 if e.boss else 5,90,0.35,"spark")
 			e.clock=maxf(0.55,1.6-0.22*(e.phase-1))
 			if ranged:
 				missiles.append({"pos":e.pos,"vel":(e.target-e.pos).normalized()*260,"life":2.2,"enemy":true,"damage":e.damage,"kind":d.attack})
@@ -1209,6 +1236,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		return
 	time+=dt
 	sim_steps+=1
+	if not auto_sim:fx.tick(dt)
 	for num in hit_numbers:num.life-=dt;num.pos.y-=dt*38
 	hit_numbers=hit_numbers.filter(func(n):return n.life>0)
 	for trail in dash_trail:trail.life-=dt
@@ -1237,6 +1265,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		walk+=dt*10
 	if actions.get("dash",false) and dash_clock<=0:
 		dash_left=0.35
+		if not auto_sim:fx.start_action("dash",0.35,direction)
 		dash_clock=2.0 if "sabre" in legendary else 2.3 if spec_id=="wayfarer" else 2.8
 		if "sabre" in legendary or "wind" in sets_active:auto_clock=0
 		if "leather" in legendary:p.hp=minf(p.maxhp,p.hp+9)
@@ -1245,9 +1274,14 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		guarding=false
 	if dash_left>0:
 		move=direction
+	var before_motion:Vector2=p.pos
 	p.pos=slide(p.pos,move*p.speed*dt*(3.3 if dash_left>0 else 0.48 if guarding else 1.0))
+	if not auto_sim:fx.motion(dt,before_motion,p.pos,guarding,dash_left>0)
 	if actions.get("heal",false) and p.potions>0 and p.hp<p.maxhp:
 		p.potions-=1
+		if not auto_sim:
+			fx.pulse(p.pos,58,"heal",Color("#9ad6a0"))
+			rings.append({"pos":p.pos,"r":58.0,"life":0.55,"max":0.55,"color":Color("#9ad6a0"),"kind":"heal"})
 		p.hp=minf(p.maxhp,p.hp+(45+(22 if "moon" in legendary else 0))*potion_mult)
 	if actions.get("interact",false):
 		interact()
@@ -1318,7 +1352,13 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		return
 	# Use stable array snapshots: phase reinforcements can append during damage.
 	for e in enemies.duplicate():
+		var previous:Vector2=e.pos
 		update_enemy(e,dt)
+		if not auto_sim:
+			var moved:float=e.pos.distance_to(previous)
+			e.visual_gait=fposmod(float(e.visual_gait)+moved*0.20,TAU*2)
+			e.visual_moving=move_toward(float(e.visual_moving),clampf(moved/maxf(1,dt*60),0,1),dt*9)
+			e.visual_strike=maxf(0,float(e.visual_strike)-dt)
 		if run_done:
 			return
 	# Spatial lookup only when missiles exist; no all-against-all body scan.
@@ -1654,6 +1694,128 @@ func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE
 		rect.size.x=-width
 	draw_texture_rect(tex,rect,false,tint)
 
+func actor_sprite(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool,tilt:float=0.0,stretch:Vector2=Vector2.ONE):
+	if tex==null:return
+	var width=height*float(tex.get_width())/maxf(1,tex.get_height())
+	draw_set_transform(origin+pos,tilt,stretch)
+	var rect=Rect2(-width/2,-height+8,width,height)
+	if flip:
+		rect.position.x+=width
+		rect.size.x=-width
+	draw_texture_rect(tex,rect,false,tint)
+	draw_set_transform(origin)
+
+func actor_shadow(pos:Vector2,radius:float,origin:Vector2):
+	draw_set_transform(origin+pos+Vector2(0,6),0,Vector2(1.0,0.39))
+	draw_circle(Vector2.ZERO,radius*1.13,Color("#090d0d33"))
+	draw_circle(Vector2.ZERO,radius*0.87,Color("#090d0d88"))
+	draw_set_transform(origin)
+
+func facing_of(aim:Vector2) -> int:
+	return 2 if absf(aim.x)>absf(aim.y) else 1 if aim.y<0 else 0
+
+func draw_hero(origin:Vector2):
+	var aim=fx.action_dir if fx.action_left>0 else direction
+	var facing=facing_of(aim)
+	var movement=fx.moving
+	var stride=floori(fx.gait/PI)%2
+	var pose="run" if movement>0.20 else "idle"
+	var bob=sin(fx.gait*2)*1.6*movement if movement>0.02 else sin(time*2.4)*0.55
+	var lean=aim.x*(0.065*movement)
+	var offset=Vector2(0,bob)
+	var stretch=Vector2(1.0+0.026*sin(fx.gait)*movement,1.0-0.024*sin(fx.gait)*movement)
+	var height=76.0
+	if guarding:
+		pose="guard"
+		height=69.0
+		offset-=aim*4
+		lean=-aim.x*0.06
+	if fx.action_left>0:
+		var phase=fx.phase()
+		match fx.action_tag:
+			"dash":
+				pose="dash"
+				height=56.0
+				offset-=aim*3
+				lean=aim.x*0.15
+			"light","heavy","counter","execution","skill","rune":
+				pose="guard" if phase<0.18 else "attack" if phase<0.84 else "idle"
+				var energy=sin(phase*PI)
+				offset+=aim*(4+energy*10)
+				lean=aim.x*(energy*0.13-0.045)
+				stretch=Vector2(1.0+0.04*energy,1.0-0.03*energy)
+				height=72.0 if pose=="guard" else 76.0
+	var flip=aim.x<0 and (facing==2 or pose in ["guard","attack","dash"])
+	var tint=Color(1.0,0.84,0.80,0.80) if inv>0 and dash_left<=0 else Color(0.85,0.96,1.0,0.9) if dash_left>0 else Color.WHITE
+	actor_sprite(Data.hero_pose(hero_id,facing,pose,stride),p.pos+offset,height,origin,tint,flip,lean,stretch)
+
+func draw_enemy_actor(e:Dictionary,origin:Vector2):
+	var d=Data.catalog.monsters[e.id]
+	var gait=float(e.get("visual_gait",0.0))+e.uid*0.41
+	var moving=float(e.get("visual_moving",0.0))
+	var body=e.r*(2.65 if e.boss else 2.45)
+	var spectral=d.family.contains("Espectro")
+	var attack_time=float(e.get("visual_strike",0.0))
+	var strike_frame=e.state=="recover" and attack_time>0.02
+	var tint=Color.WHITE
+	if e.flash>0:tint=Color("#ffd7b5")
+	elif e.transition>0:tint=Color("#d6baff")
+	elif e.variant!="":tint=Color.WHITE.lerp(Color(Data.catalog.variants[e.variant].color),0.16)
+	var phase=sin(gait)
+	var bob=phase*2.9*moving-(4+sin(time*2.8+e.uid)*3 if spectral else 0)
+	var offset=Vector2(0,bob)
+	var stretch=Vector2(1.0+phase*0.045*moving,1.0-phase*0.035*moving)
+	var tilt=e.dir.x*0.045*phase*moving
+	if e.state=="wind":
+		var wind=clampf(e.wind/(1.15 if e.boss else 0.5),0,1)
+		offset-=e.dir*(6+5*(1-wind))
+		stretch=Vector2(1.05,0.89+0.08*wind)
+		tilt=-e.dir.x*0.12
+	elif strike_frame:
+		var amount=sin(clampf(attack_time/0.32,0,1)*PI)
+		offset+=e.dir*(8+e.r*0.35)*amount
+		tilt=e.dir.x*0.16*amount
+		stretch=Vector2(1.09,0.97)
+	elif e.stagger>0:
+		tilt=sin(time*16+e.uid)*0.11
+		stretch=Vector2(1.04,0.94)
+	if e.flash>0:offset-=e.dir*4*clampf(e.flash/0.13,0,1)
+	var tex=Data.enemy_pose(e.id,e.phase,strike_frame)
+	actor_sprite(tex,e.pos+offset,body,origin,tint,e.dir.x<0,tilt,stretch)
+
+func draw_enemy_status(e:Dictionary):
+	var base=e.pos+Vector2(0,-e.r*(2.64 if e.boss else 2.46)-6)
+	if e.variant!="":
+		draw_arc(e.pos,e.r+5,0,TAU,26,Color(Data.catalog.variants[e.variant].color),1.5,true)
+	if e.stagger>0:
+		for i in range(3):
+			var point=base+Vector2.from_angle(time*4+TAU*i/3)*8
+			draw_circle(point,2.4,PALE)
+	if e.transition>0:draw_arc(e.pos,e.r+16,0,TAU,36,Color("#d0c3ff"),3,true)
+	if e.hp<e.maxhp or e.boss:
+		draw_rect(Rect2(base+Vector2(-e.r,0),Vector2(e.r*2,5)),Color("#121713dd"))
+		draw_rect(Rect2(base+Vector2(-e.r,0),Vector2(e.r*2*clampf(e.hp/e.maxhp,0,1),5)),Color("#b85d4f"))
+		if e.posture>0:draw_rect(Rect2(base+Vector2(-e.r,6),Vector2(e.r*2*clampf(float(e.posture)/(130 if e.boss else 45+e.r*0.9),0,1),2)),PALE)
+
+func draw_telegraph(e:Dictionary):
+	var d=Data.catalog.monsters[e.id]
+	var wind_color=Color("#f29b79")
+	var progress=1-clampf(e.wind/(1.15 if e.boss else 0.5),0,1)
+	if d.attack in ["orb","venom"]:
+		var end:Vector2=e.target
+		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.22),12,true)
+		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.68),2,true)
+		draw_arc(end,18,0,TAU,22,CombatVisuals.alpha(wind_color,0.8),2,true)
+		return
+	var radius=154.0+22*(e.phase-1) if e.boss else maxf(30,e.r+22)
+	draw_circle(e.target,radius,Color("#d64b301f"))
+	draw_arc(e.target,radius,0,TAU,48,CombatVisuals.alpha(wind_color,0.68),1.5,true)
+	draw_arc(e.target,radius,0,TAU*progress,48,CombatVisuals.alpha(wind_color,0.97),3,true)
+	if e.role=="secret" and e.id=="eclipse":
+		for i in range(4+2*int(e.phase==3)):
+			var ray=(e.target-e.pos).normalized().rotated(TAU*i/(4+2*int(e.phase==3)))
+			draw_line(e.pos,e.pos+ray*325,Color("#d9b2ef88"),3,true)
+
 func _draw():
 	if p.is_empty() or not Data.loaded_art:
 		return
@@ -1728,75 +1890,58 @@ func _draw():
 	for g in gems:
 		if view.has_point(g.pos):
 			draw_circle(g.pos,4,Color("#99d6ba"))
+	# Telegraphs and surface effects remain beneath bodies; actual actor feet are depth sorted.
 	for ring in rings:
-		var c=ring.color
-		c.a=ring.life/ring.max*0.8
-		draw_arc(ring.pos,ring.r*(1.0-0.1*ring.life/ring.max),0,TAU,48,c,3)
+		if view.grow(ring.r).has_point(ring.pos):fx.draw_ring(self,ring)
 	for hazard in hazards:
-		if view.has_point(hazard.pos):
-			if not hazard.get("annulus",false):draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.18))
-			draw_arc(hazard.pos,hazard.r,0,TAU,32,Color("#f5a1e7"),14 if hazard.get("annulus",false) else 2)
+		if view.grow(hazard.r).has_point(hazard.pos):
+			var warning=Color("#e5a5df")
+			if not hazard.get("annulus",false):draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.15))
+			draw_arc(hazard.pos,hazard.r,0,TAU,42,CombatVisuals.alpha(warning,0.83),14 if hazard.get("annulus",false) else 2,true)
 	if not active_event.is_empty() and active_event.kind=="caravan":
-		draw_arc(active_event.pos,125,0,TAU,48,Color("#e6cf92"),3)
+		draw_arc(active_event.pos,125,0,TAU,48,Color("#e6cf92"),3,true)
+	var origin=half-camera
+	var visible_actors:Array=[]
 	for e in enemies:
-		if not view.has_point(e.pos) or e.dead:
-			continue
-		if e.state=="wind":
-			var radius=154+22*(e.phase-1) if e.boss else e.r+22
-			draw_circle(e.target,radius,Color(0.8,0.18,0.14,0.18))
-			draw_arc(e.target,radius,0,TAU,32,Color("#ee9972"),2)
-			if e.role=="secret" and e.id=="eclipse":
-				for i in range(4+2*int(e.phase==3)):
-					var ray=(e.target-e.pos).normalized().rotated(TAU*i/(4+2*int(e.phase==3)))
-					draw_line(e.pos,e.pos+ray*325,Color("#d9b2ef88"),3)
-		draw_set_transform(half-camera,0,Vector2.ONE)
-		draw_circle(e.pos+Vector2(3,5),e.r*0.85,Color("#0b110db0"))
-		var tint=Color(1.0,0.75,0.58) if e.flash>0 else Color.WHITE
-		if e.variant!="":
-			draw_arc(e.pos,e.r+6,0,TAU,26,Color(Data.catalog.variants[e.variant].color),2)
-		var bob=sin(time*8+e.uid)*3.1 if e.state=="walk" else 0.0
-		var stretch=1.0+sin(time*9+e.uid)*0.035 if e.state=="walk" else 0.91 if e.state=="wind" else 1.07 if e.state=="recover" else 1.0
-		var lunge=e.dir*12 if e.state=="recover" and e.clock>1.1 else -e.dir*7 if e.state=="wind" else Vector2.ZERO
-		sprite_at(Data.enemy_texture(e.id,e.phase),e.pos+Vector2(0,bob)+lunge,e.r*(2.65 if e.boss else 2.45)*stretch,tint,e.dir.x<0)
-		if e.stagger>0:draw_arc(e.pos+Vector2(0,-e.r*2.4),9,0,TAU,15,PALE,2)
-		if e.transition>0:draw_arc(e.pos,e.r+14,0,TAU,32,Color("#d0c3ff"),4)
-		if e.hp<e.maxhp or e.boss:
-			draw_rect(Rect2(e.pos+Vector2(-e.r,-e.r*2.25),Vector2(e.r*2,4)),Color("#191a19"))
-			draw_rect(Rect2(e.pos+Vector2(-e.r,-e.r*2.25),Vector2(e.r*2*clampf(e.hp/e.maxhp,0,1),4)),Color("#b85d4f"))
+		if not view.has_point(e.pos) or e.dead:continue
+		if e.state=="wind":draw_telegraph(e)
+		actor_shadow(e.pos,e.r,origin)
+		visible_actors.append({"y":e.pos.y,"e":e})
+	actor_shadow(p.pos,25,origin)
+	for dead in fx.deaths:
+		if not view.has_point(dead.pos):continue
+		var d=clampf(dead.life/dead.max,0,1)
+		actor_sprite(Data.enemy_texture(dead.id,dead.phase),dead.pos,dead.height*(0.82+0.18*d),origin,Color(0.62,0.61,0.58,d*0.85),dead.flip,0.27*(1-d),Vector2(1.0,0.4+0.6*d))
+	for trail in dash_trail:
+		var face=facing_of(trail.dir)
+		actor_sprite(Data.hero_pose(hero_id,face,"dash"),trail.pos,56,origin,Color(0.57,0.83,0.99,trail.life*1.35),trail.dir.x<0)
+	visible_actors.append({"y":p.pos.y,"e":{}})
+	visible_actors.sort_custom(func(a,b):return a.y<b.y)
+	for actor in visible_actors:
+		if actor.e.is_empty():draw_hero(origin)
+		else:draw_enemy_actor(actor.e,origin)
 	for shot in missiles:
-		if view.has_point(shot.pos):
-			draw_circle(shot.pos,6 if shot.enemy else 4,Color("#c29bdd") if shot.enemy else PALE)
+		if view.has_point(shot.pos):fx.draw_projectile(self,shot)
 	if not familiar.is_empty():
-		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48
+		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48+Vector2(0,-8+sin(time*5)*4)
 		var pet_art=Data.art_texture("settlement:"+familiar)
 		if pet_art!=null:draw_texture_rect(pet_art,Rect2(familiar_pos-Vector2.ONE*13,Vector2.ONE*26),false)
 		else:draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
 		var pet_glow=Color(Data.catalog.familiars[familiar].color)
-		pet_glow.a=0.55
-		draw_arc(familiar_pos,13,0,TAU,18,pet_glow,2)
+		draw_arc(familiar_pos,15,0,TAU,22,CombatVisuals.alpha(pet_glow,0.8),2,true)
 	for b in bolts:
-		draw_line(b.a,b.b,Color("#8cbbe9"),6,true)
-		draw_line(b.a,b.b,Color("#f4edff"),2,true)
+		draw_line(b.a,b.b,Color("#76b7f33d"),13,true)
+		draw_line(b.a,b.b,Color("#8cbbe9"),5,true)
+		draw_line(b.a,b.b,Color("#f4edff"),1.8,true)
 	for stake in stakes:
-		draw_circle(stake.pos,14,Color("#7cb0bf55"))
-		draw_line(stake.pos,stake.pos+Vector2(0,-28),Color("#d5ecf4"),5)
+		draw_circle(stake.pos,16,Color("#7cb0bf38"))
+		draw_line(stake.pos,stake.pos+Vector2(0,-28),Color("#d5ecf4"),5,true)
 		draw_circle(stake.pos+Vector2(0,-28),5,Color("#d5ecf4"))
-	for trail in dash_trail:
-		var face=2 if absf(trail.dir.x)>absf(trail.dir.y) else 1 if trail.dir.y<0 else 0
-		sprite_at(Data.hero_texture(hero_id,face),trail.pos,75.0,Color(0.5,0.75,0.85,trail.life*1.5),trail.dir.x<0 and face==2)
-	draw_circle(p.pos+Vector2(3,7),22,Color("#0c100cb8"))
-	var facing=2 if absf(direction.x)>absf(direction.y) else 1 if direction.y<0 else 0
-	var bob=sin(walk)*3.4 if move_axis.length()>0.1 else sin(time*2.4)*0.8
-	var pose=direction*minf(12,attack_anim*24) if attack_anim>0 else -direction*5 if guarding else Vector2.ZERO
-	var height=68.0 if guarding else 79.0 if dash_left>0 else 75.0+sin(walk*2)*1.8 if move_axis.length()>0.1 else 75.0
-	sprite_at(Data.hero_texture(hero_id,facing),p.pos+Vector2(0,bob)+pose,height,Color(1,1,1,0.55) if inv>0 else Color.WHITE,direction.x<0 and facing==2)
-	if guarding or shield>0:
-		draw_arc(p.pos,35,0,TAU,32,Color("#d7e2fa"),3)
-	if attack_anim>0:
-		var phase=1.0-clampf(attack_anim/(0.48 if attack_style=="heavy" else 0.26),0,1)
-		var a=direction.angle()-1.5+phase*2.8
-		for i in range(3):
-			draw_arc(p.pos,p.range*(0.63+0.045*i),a-0.86,a+0.68,24,Color(1.0,0.82+0.07*i,0.50+0.13*i,clampf(attack_anim*2.5,0,1)),7-i*2,true)
+	fx.draw_sweep(self,p.pos,p.range+(40 if fx.action_tag!="light" else 0),weapon,hero_id,combo)
+	fx.draw_guard(self,p.pos,direction,guarding,shield>0,guard_time,time)
+	fx.draw_particles(self,view)
+	for actor in visible_actors:
+		if not actor.e.is_empty():draw_enemy_status(actor.e)
 	for n in hit_numbers:
 		var c=n.color
 		c.a=minf(1,n.life*3)
@@ -1888,7 +2033,8 @@ func oath_powers(dt:float):
 		if stake.tick<=0:
 			stake.tick=1.0
 			var radius=100+n*9+(30 if up.has("thornfort") else 0)
-			rings.append({"pos":stake.pos,"r":radius,"life":0.5,"max":0.5,"color":Color("#c2d8fa")})
+			rings.append({"pos":stake.pos,"r":radius,"life":0.5,"max":0.5,"color":Color("#c2d8fa"),"kind":"salt"})
+			if not auto_sim:fx.pulse(stake.pos,radius,"salt",Color("#c2d8fa"))
 			for e in enemies.duplicate():
 				if not e.dead and e.pos.distance_to(stake.pos)<radius and line_of_sight(stake.pos,e.pos):
 					strike(e,(15+n*8)*(1.25 if up.has("thornfort") else 1.0),"salt",22 if up.has("thornfort") else 12)

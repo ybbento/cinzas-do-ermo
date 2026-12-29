@@ -20,6 +20,46 @@ func run_tests():
 	Save.refresh()
 	check(Data.catalog.heroes.size()==6 and Data.catalog.monsters.size()==39 and Data.catalog.contracts.size()==7,"snapshot catalogue 6/39/7")
 	check(Data.hero_frames.size()==6 and Data.terrain.size()==8 and Data.final_frames.size()==3,"atlas cache 18 heroes, terrain and boss")
+	# Visual regressions: atlas coverage, actual distinct keyframes, cosmetic budget.
+	check(Data.enemy_frames.size()==38 and Data.final_frames.size()==3,"distinct art for 39 bestiary entries")
+	var art=Dictionary()
+	for id in Data.catalog.monsters:
+		var t=Data.enemy_texture(id)
+		if t!=null:art[t.get_instance_id()]=true
+	check(art.size()==39,"no generic reused monster sprite")
+	for hero in Data.HERO_ORDER:
+		var poses={}
+		for dir in range(3):
+			for phase in range(2):
+				var tex=Data.hero_pose(hero,dir,"run",phase)
+				if tex!=null and tex.get_width()>30 and tex.get_height()>30:poses[tex.get_instance_id()]=true
+		for key in ["guard","attack","dash"]:
+			var tex=Data.hero_pose(hero,2,key)
+			if tex!=null and tex.get_width()>30 and tex.get_height()>30:poses[tex.get_instance_id()]=true
+		check(poses.size()==9,"nine unique action keyframes "+hero)
+	check(Data.enemy_attacks.size()==12 and Data.enemy_attacks.keys().all(func(id):return Data.enemy_pose(id,1,true)!=Data.enemy_pose(id,1,false)),"twelve enemy attack keyframes")
+	var visual=World.CombatVisuals.new()
+	visual.start_action("heavy",0.48,Vector2.RIGHT)
+	visual.start_action("light",0.26,Vector2.DOWN)
+	check(visual.action_tag=="heavy" and visual.action_dir==Vector2.RIGHT,"heavy pose cannot be overwritten by automatic attack")
+	visual.tick(0.5)
+	check(visual.action_left==0 and visual.action_tag=="","action pose returns to idle")
+	visual.motion(0.2,Vector2.ZERO,Vector2.ZERO,false,false)
+	check(visual.particles.is_empty() and visual.gait==0,"blocked movement emits no dust or stride")
+	visual.motion(0.2,Vector2.ZERO,Vector2.RIGHT*20,false,false)
+	check(visual.moving>0 and visual.gait>0 and not visual.particles.is_empty(),"footstep gait uses actual movement")
+	for i in range(40):visual.burst(Vector2.ZERO,Color.WHITE,50,90,0.5)
+	check(visual.particles.size()==visual.MAX_PARTICLES,"fixed full particle budget")
+	visual.reset()
+	visual.reduced=true
+	for i in range(40):visual.burst(Vector2.ZERO,Color.WHITE,50,90,0.5)
+	check(visual.particles.size()==52,"reduced particle budget")
+	visual.tick(1.0)
+	check(visual.particles.is_empty(),"particles expire")
+	for i in range(40):visual.defeat("husk",1,Vector2.ZERO,100,false,false)
+	check(visual.deaths.size()==visual.MAX_DEATHS,"bounded defeat sprites")
+	visual.reset()
+	check(visual.particles.is_empty() and visual.deaths.is_empty() and visual.reduced,"clear effects on floor transition, retain option")
 	var view=load("res://main.tscn").instantiate()
 	get_tree().root.add_child(view)
 	await get_tree().process_frame

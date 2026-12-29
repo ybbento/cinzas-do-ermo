@@ -135,6 +135,11 @@ func test_size(res:Vector2i):
 	check(view.mode=="title",prefix+"B returns")
 	check(await click(find_button(view.ui,"CONTA GOOGLE E NUVEM")) and view.mode=="cloud",prefix+"open cloud")
 	check(await click(find_button(view.ui,"Voltar ao menu")) and view.mode=="title",prefix+"return cloud")
+	if res==Vector2i(960,540):
+		await click(find_button(view.ui,"CONTROLES E OPÇÕES"))
+		check(await click(find_button(view.ui,"Efeitos de combate: completos")) and view.reduced_fx,prefix+"reduced effects option")
+		check(await click(find_button(view.ui,"Efeitos de combate: reduzidos")) and not view.reduced_fx,prefix+"complete effects option")
+		check(await click(find_button(view.ui,"Voltar")) and view.mode=="title",prefix+"return visual options")
 	check(await click(find_button(view.ui,"JOGAR")) and view.mode=="camp",prefix+"open camp")
 	# Test all sidebar tabs with actual clicks and scrolling (not show_camp calls).
 	for tab in view.ORDER:

@@ -31,8 +31,12 @@ var ui_font: SystemFont
 var title_font: SystemFont
 var status = ""
 var card_grids: Array[GridContainer] = []
+var reduced_fx=false
 
 func _ready():
+	var options=ConfigFile.new()
+	if not Save.test_mode and options.load("user://visual-options.cfg")==OK:
+		reduced_fx=bool(options.get_value("visual","reduced_fx",false))
 	setup_inputs()
 	create_theme()
 	music = AudioStreamPlayer.new()
@@ -281,7 +285,7 @@ func show_title():
 	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
 	text_line(v,"Cinzas do Ermo",66,CREAM,true)
 	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.5",15,MUTED)
+	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.6",15,MUTED)
 	gap(v,22)
 	var rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -323,6 +327,13 @@ func show_settings():
 	button(actions,"Música: "+("ligada" if music.playing else "desligada"),func():
 		if music.playing: music.stop()
 		else: music.play()
+		show_settings())
+	button(v,"Efeitos de combate: "+("reduzidos" if reduced_fx else "completos"),func():
+		reduced_fx=not reduced_fx
+		if not Save.test_mode:
+			var options=ConfigFile.new()
+			options.set_value("visual","reduced_fx",reduced_fx)
+			options.save("user://visual-options.cfg")
 		show_settings())
 	text_line(v,"A edição nativa funciona offline. A importação copia o perfil v7 sem alterar o navegador. A nuvem é opcional e exige confirmação.",16,MUTED)
 	text_line(root,"Esc / B · Voltar ao menu",15,MUTED)
@@ -894,6 +905,7 @@ func begin_run(finale:bool=false):
 	mode="playing"
 	clear_ui()
 	arena=Arena.new()
+	arena.fx.reduced=reduced_fx
 	add_child(arena)
 	move_child(arena,0)
 	arena.upgrade_offered.connect(show_choice)
@@ -1180,7 +1192,7 @@ func native_smoke():
 		return
 	Save.reset()
 	Save.refresh()
-	if Data.icons.size()!=81 or Data.scenery.size()!=20 or Data.art_texture("gear:spear")==null:
+	if Data.icons.size()!=81 or Data.scenery.size()!=20 or Data.art_texture("gear:spear")==null or Data.enemy_frames.size()!=38 or Data.enemy_attacks.size()!=12 or Data.hero_pose("edrik",2,"run",0)==Data.hero_pose("edrik",2,"run",1):
 		printerr("NATIVE SMOKE FAIL: atlas registry")
 		get_tree().quit(2)
 		return

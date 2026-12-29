@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.5
+# Cinzas do Ermo — 2.0-native.6
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,31 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Atualização 2.0-native.6 — animação e combate visual
+
+* Seis vigias têm 54 novas poses em três atlas (duas passadas em três
+  direções, guarda/preparação, ataque e esquiva por personagem). Mantêm-se
+  os dezoito quadros originais de repouso. Animação combina keyframes e
+  transições procedurais, não rig esquelético completo.
+* Onze criaturas que reutilizavam o Umbral agora têm arte dedicada
+  (chefes raros, territoriais e lunares e inimigos noturnos). Doze
+  criaturas-base ganharam poses de ataque; os demais usam animação
+  procedural por estado. Todos os 39 registros têm arte própria.
+* Peso e direção de movimento por deslocamento real, inclinação,
+  sombras elípticas, ordenação dos atores por profundidade, poses de
+  preparação/impacto/recuo, tremor de postura, morte com dissipação e
+  rastro de esquiva. Projéteis elementais têm trilhas e pontas.
+* Efeitos de habilidades: arcos e estocadas de arma, expansão de runa
+  geométrica, sal, brasas, névoa venenosa, virotes, escudo, aparo,
+  esquiva perfeita, poção e partículas de impacto. Limites de partículas
+  e opção de efeitos reduzidos, salva separadamente do perfil.
+* Cinco novos atlas WebP em `assets/v206`, arte original gerada a partir
+  do catálogo visual do Ermo. A camada de efeitos não consome o RNG da
+  partida nem altera alcance, dano, colisões ou progressão.
+* QA automatizado: cobertura de atlas, poses, prioridade de efeitos,
+  limites, interface, gameplay e execução Windows; teste de renderização
+  OpenGL real com Mesa/Xvfb no CI Linux. Não é um teste físico de GPU Windows.
 
 ### Atualização 2.0-native.5 — arte e interface de combate
 
