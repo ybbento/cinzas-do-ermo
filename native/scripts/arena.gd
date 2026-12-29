@@ -7,6 +7,9 @@ signal notice(text: String)
 signal story_offered(id: String)
 const SIZE = Vector2(4200,3300)
 const TILE = 160.0
+
+func _init():
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 const CAP = 160
 const PALE = Color("#dfc48c")
 var rng = RandomNumberGenerator.new()
@@ -1694,14 +1697,17 @@ func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE
 		rect.size.x=-width
 	draw_texture_rect(tex,rect,false,tint)
 
-func actor_sprite(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool,tilt:float=0.0,stretch:Vector2=Vector2.ONE):
+# All sprite cells share the same pixel grid and feet baseline. No rotation,
+# stretching, or linear filtering: those make chunky pixel silhouettes shimmer.
+func actor_sprite(tex:Texture2D,pos:Vector2,height:float,origin:Vector2,tint:Color,flip:bool,_tilt:float=0.0,_stretch:Vector2=Vector2.ONE):
 	if tex==null:return
-	var width=height*float(tex.get_width())/maxf(1,tex.get_height())
-	draw_set_transform(origin+pos,tilt,stretch)
-	var rect=Rect2(-width/2,-height+8,width,height)
+	var scale_pixel=maxf(1.0,roundf(height/48.0*2.0)/2.0)
+	var size=Vector2(tex.get_size())*scale_pixel
+	draw_set_transform((origin+pos).round())
+	var rect=Rect2(Vector2(-size.x/2,-44.0*scale_pixel+6).round(),size)
 	if flip:
-		rect.position.x+=width
-		rect.size.x=-width
+		rect.position.x+=size.x
+		rect.size.x=-size.x
 	draw_texture_rect(tex,rect,false,tint)
 	draw_set_transform(origin)
 
@@ -1724,10 +1730,10 @@ func draw_hero(origin:Vector2):
 	var lean=aim.x*(0.065*movement)
 	var offset=Vector2(0,bob)
 	var stretch=Vector2(1.0+0.026*sin(fx.gait)*movement,1.0-0.024*sin(fx.gait)*movement)
-	var height=76.0
+	var height=96.0
 	if guarding:
 		pose="guard"
-		height=69.0
+		height=96.0
 		offset-=aim*4
 		lean=-aim.x*0.06
 	if fx.action_left>0:
@@ -1735,7 +1741,7 @@ func draw_hero(origin:Vector2):
 		match fx.action_tag:
 			"dash":
 				pose="dash"
-				height=56.0
+				height=96.0
 				offset-=aim*3
 				lean=aim.x*0.15
 			"light","heavy","counter","execution","skill","rune":
@@ -1744,7 +1750,7 @@ func draw_hero(origin:Vector2):
 				offset+=aim*(4+energy*10)
 				lean=aim.x*(energy*0.13-0.045)
 				stretch=Vector2(1.0+0.04*energy,1.0-0.03*energy)
-				height=72.0 if pose=="guard" else 76.0
+				height=96.0
 	var flip=aim.x<0 and (facing==2 or pose in ["guard","attack","dash"])
 	var tint=Color(1.0,0.84,0.80,0.80) if inv>0 and dash_left<=0 else Color(0.85,0.96,1.0,0.9) if dash_left>0 else Color.WHITE
 	actor_sprite(Data.hero_pose(hero_id,facing,pose,stride),p.pos+offset,height,origin,tint,flip,lean,stretch)
@@ -1780,7 +1786,8 @@ func draw_enemy_actor(e:Dictionary,origin:Vector2):
 		tilt=sin(time*16+e.uid)*0.11
 		stretch=Vector2(1.04,0.94)
 	if e.flash>0:offset-=e.dir*4*clampf(e.flash/0.13,0,1)
-	var tex=Data.enemy_pose(e.id,e.phase,strike_frame)
+	var pose="wind" if e.state=="wind" else "run" if moving>0.15 else "idle"
+	var tex=Data.enemy_pose(e.id,e.phase,strike_frame,pose,floori(gait/PI)%2)
 	actor_sprite(tex,e.pos+offset,body,origin,tint,e.dir.x<0,tilt,stretch)
 
 func draw_enemy_status(e:Dictionary):
@@ -1914,7 +1921,7 @@ func _draw():
 		actor_sprite(Data.enemy_texture(dead.id,dead.phase),dead.pos,dead.height*(0.82+0.18*d),origin,Color(0.62,0.61,0.58,d*0.85),dead.flip,0.27*(1-d),Vector2(1.0,0.4+0.6*d))
 	for trail in dash_trail:
 		var face=facing_of(trail.dir)
-		actor_sprite(Data.hero_pose(hero_id,face,"dash"),trail.pos,56,origin,Color(0.57,0.83,0.99,trail.life*1.35),trail.dir.x<0)
+		actor_sprite(Data.hero_pose(hero_id,face,"dash"),trail.pos,96,origin,Color(0.57,0.83,0.99,trail.life*1.35),trail.dir.x<0)
 	visible_actors.append({"y":p.pos.y,"e":{}})
 	visible_actors.sort_custom(func(a,b):return a.y<b.y)
 	for actor in visible_actors:
@@ -1924,7 +1931,7 @@ func _draw():
 		if view.has_point(shot.pos):fx.draw_projectile(self,shot)
 	if not familiar.is_empty():
 		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48+Vector2(0,-8+sin(time*5)*4)
-		var pet_art=Data.art_texture("settlement:"+familiar)
+		var pet_art=Data.scenery_texture(familiar)
 		if pet_art!=null:draw_texture_rect(pet_art,Rect2(familiar_pos-Vector2.ONE*13,Vector2.ONE*26),false)
 		else:draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
 		var pet_glow=Color(Data.catalog.familiars[familiar].color)

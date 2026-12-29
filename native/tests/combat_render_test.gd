@@ -22,10 +22,10 @@ func take(name:String,world:Node2D) -> Image:
 	await RenderingServer.frame_post_draw
 	var im=get_viewport().get_texture().get_image()
 	var colors={}
-	for x in range(0,im.get_width(),31):
-		for y in range(0,im.get_height(),31):
+	for x in range(0,im.get_width(),5):
+		for y in range(0,im.get_height(),5):
 			colors[im.get_pixel(x,y).to_html(false)]=true
-	check(im.get_width()>=960 and im.get_height()>=540 and colors.size()>70,name+" colorful framebuffer")
+	check(im.get_width()>=960 and im.get_height()>=540 and colors.size()>38,name+" colorful framebuffer")
 	check(im.save_png(out+"/"+name+".png")==OK,name+" capture saved")
 	return im
 
@@ -64,24 +64,30 @@ func run():
 		check(idle.get_data()!=action.get_data() and world.fx.action_tag=="skill" and world.fx.particles.size()>0,hero+" skill and visual state")
 		world.queue_free()
 		await get_tree().process_frame
-	# Explicitly showcase 11 newly designed enemies and the alternative attack pose.
-	var gallery=World.new()
-	add_child(gallery)
-	gallery.active=false
-	gallery.begin("ruins","edrik",false,false,981)
-	gallery.props.clear()
-	gallery.prop_grid.clear()
-	gallery.sites.clear()
-	for i in range(11):
-		var pos=Vector2(-475+(i%6)*180,-140+floori(i/6.0)*250)
-		var e=gallery.spawn(Data.EXTRA_ENEMIES[i],pos)
-		e.dir=Vector2.RIGHT
-		e.clock=5
-	var monster=gallery.spawn("husk",Vector2(0,145))
-	monster.state="recover"
-	monster.visual_strike=0.18
-	await take("new-enemies",gallery)
-	gallery.queue_free()
-	await get_tree().process_frame
+	# Explicitly showcase every bestiary sprite and the alternate poses.
+	var ids:Array=Data.catalog.monsters.keys()
+	for group in range(4):
+		var gallery=World.new()
+		add_child(gallery)
+		gallery.active=false
+		gallery.begin("ruins","edrik",false,false,981+group)
+		gallery.props.clear()
+		gallery.prop_grid.clear()
+		gallery.sites.clear()
+		check(gallery.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"nearest-neighbor arena")
+		for i in range(10):
+			if group*10+i>=ids.size():break
+			var pos=Vector2(-440+(i%5)*220,-100+floori(i/5.0)*230)
+			var e=gallery.spawn(ids[group*10+i],pos)
+			e.dir=Vector2.RIGHT
+			e.clock=5
+		await take("pixel-bestiary-"+str(group+1),gallery)
+		# Actual alternate poses used by renderer (without damage or position edits).
+		for e in gallery.enemies:
+			e.state="recover"
+			e.visual_strike=0.18
+		await take("pixel-attacks-"+str(group+1),gallery)
+		gallery.queue_free()
+		await get_tree().process_frame
 	print("RENDER RESULT ",checks-failures,"/",checks," checks passed")
 	get_tree().quit(0 if failures==0 else 1)

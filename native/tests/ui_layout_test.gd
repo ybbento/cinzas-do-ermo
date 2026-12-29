@@ -185,7 +185,7 @@ func run():
 	viewport.add_child(view)
 	await settle()
 	check(Data.icons.size()==81,"all 81 original atlas cells")
-	check(Data.scenery.size()==20 and Data.scenery.values().all(func(t):return t!=null and t.get_width()>10 and t.get_height()>10),"all 20 original environment sprites")
+	check(Data.scenery.size()==23 and Data.scenery.values().all(func(t):return t!=null and t.get_width()>10 and t.get_height()>10),"all 23 original environment and familiar sprites")
 	for group in Data.ART_ATLASES:
 		var sheet=Data.ART_ATLASES[group]
 		var distinct={}

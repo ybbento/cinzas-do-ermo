@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.6
+# Cinzas do Ermo — 2.0-native.7
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,31 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Atualização 2.0-native.7 — pixel art original, sem recortes de IA
+
+* Substituição integral dos quadros de vigias e monstros por arte construída
+  em grade de 48 × 48 pixels, com contornos definidos, paletas de até 32
+  cores por quadro e transparência de 0 ou 255. Sem redimensionar pinturas
+  ou aproveitar pixels de imagens geradas anteriormente.
+* 108 quadros de vigias: 18 por personagem (repouso, duas passadas, guarda,
+  ataque e esquiva nas três direções). 205 quadros de criaturas: 38
+  monstros + três estados do Usurpador, com repouso, duas passadas,
+  preparação e ataque por aparência. 313 quadros distintos.
+* 20 objetos e três familiares recriados em pixel art, oito terrenos
+  de 80 × 80 pixels com textura discreta. Partículas quadradas, projéteis
+  com núcleo pixelado e filtros nearest-neighbor, âncora estável e sem
+  deformação/rotação subpixel de atores. As ilustrações dos menus e os
+  ícones de equipamento permanecem.
+* Código-fonte editável em `tools/pixel-art.cjs` (Node, sem dependências);
+  quatro atlas PNG em `assets/v207` e registro em `data/pixel-art.json`.
+  A arte anterior fica no histórico do projeto, não é carregada pelo
+  jogo nativo nem incluída nos novos exports. Nenhuma mudança nas
+  colisões, combate, salvamento ou edição web.
+* Validação do conteúdo dos 313 quadros: margem transparente, ausência
+  de pixels semitransparentes e componentes desconectados, paletas e
+  hashes distintos. Teste gráfico do bestiário completo e habilidades
+  em OpenGL por software.
 
 ### Atualização 2.0-native.6 — animação e combate visual
 

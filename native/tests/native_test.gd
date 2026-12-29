@@ -20,24 +20,79 @@ func run_tests():
 	Save.refresh()
 	check(Data.catalog.heroes.size()==6 and Data.catalog.monsters.size()==39 and Data.catalog.contracts.size()==7,"snapshot catalogue 6/39/7")
 	check(Data.hero_frames.size()==6 and Data.terrain.size()==8 and Data.final_frames.size()==3,"atlas cache 18 heroes, terrain and boss")
-	# Visual regressions: atlas coverage, actual distinct keyframes, cosmetic budget.
-	check(Data.enemy_frames.size()==38 and Data.final_frames.size()==3,"distinct art for 39 bestiary entries")
-	var art=Dictionary()
+	# Visual regressions: validate actual rendered texture pixels and frame content.
+	check(Data.enemy_frames.size()==38 and Data.final_frames.size()==3 and Data.enemy_animation.size()==41,"39 monsters and 3 Usurper phases")
+	var art={}
 	for id in Data.catalog.monsters:
 		var t=Data.enemy_texture(id)
-		if t!=null:art[t.get_instance_id()]=true
-	check(art.size()==39,"no generic reused monster sprite")
+		if t!=null:art[hash(t.get_image().get_data())]=true
+	check(art.size()==39,"all 39 bestiary sprites have distinct pixels")
 	for hero in Data.HERO_ORDER:
 		var poses={}
 		for dir in range(3):
-			for phase in range(2):
-				var tex=Data.hero_pose(hero,dir,"run",phase)
-				if tex!=null and tex.get_width()>30 and tex.get_height()>30:poses[tex.get_instance_id()]=true
-		for key in ["guard","attack","dash"]:
-			var tex=Data.hero_pose(hero,2,key)
-			if tex!=null and tex.get_width()>30 and tex.get_height()>30:poses[tex.get_instance_id()]=true
-		check(poses.size()==9,"nine unique action keyframes "+hero)
-	check(Data.enemy_attacks.size()==12 and Data.enemy_attacks.keys().all(func(id):return Data.enemy_pose(id,1,true)!=Data.enemy_pose(id,1,false)),"twelve enemy attack keyframes")
+			for tex in [Data.hero_pose(hero,dir),Data.hero_pose(hero,dir,"run",0),Data.hero_pose(hero,dir,"run",1),Data.hero_pose(hero,dir,"guard"),Data.hero_pose(hero,dir,"attack"),Data.hero_pose(hero,dir,"dash")]:
+				if tex!=null and tex.get_size()==Vector2(48,48):poses[hash(tex.get_image().get_data())]=true
+		check(poses.size()==18,"eighteen distinct direction/action keyframes "+hero)
+	check(Data.enemy_attacks.size()==39,"all monsters have attack keyframes")
+	for id in Data.enemy_animation:
+		var unique={}
+		for tex in Data.enemy_animation[id]:
+			if tex!=null and tex.get_size()==Vector2(48,48):unique[hash(tex.get_image().get_data())]=true
+		check(unique.size()==5,"idle / two strides / preparation / attack "+id)
+	var frame_hashes={}
+	var alpha_good=true
+	var margin_good=true
+	var palettes_good=true
+	var silhouettes_good=true
+	for tex in Data.pixel_actor_frames:
+		var img=tex.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var bytes=img.get_data()
+		frame_hashes[hash(bytes)]=true
+		var colors={}
+		var pixels=0
+		for y in range(48):
+			for x in range(48):
+				var off=(y*48+x)*4
+				var alpha=bytes[off+3]
+				if alpha!=0 and alpha!=255:alpha_good=false
+				if alpha==255:
+					pixels+=1
+					colors[bytes[off]*65536+bytes[off+1]*256+bytes[off+2]]=true
+					if x==0 or x==47 or y==0 or y==47:margin_good=false
+		if colors.size()>32 or pixels<150:palettes_good=false
+		# One connected body, including weapons/limbs. No stray cutout flecks.
+		var visited={}
+		var start=-1
+		for i in range(2304):
+			if bytes[i*4+3]==255:
+				start=i
+				break
+		if start<0:
+			silhouettes_good=false
+			continue
+		var stack=[start]
+		visited[start]=true
+		while not stack.is_empty():
+			var i:int=stack.pop_back()
+			var x=i%48
+			var y=floori(float(i)/48)
+			for dy in range(-1,2):
+				for dx in range(-1,2):
+					var nx=x+dx
+					var ny=y+dy
+					if nx<0 or nx>=48 or ny<0 or ny>=48:continue
+					var n=ny*48+nx
+					if not visited.has(n) and bytes[n*4+3]==255:
+						visited[n]=true
+						stack.append(n)
+		if visited.size()!=pixels:silhouettes_good=false
+	check(Data.pixel_actor_frames.size()==313 and frame_hashes.size()==313,"313 unique actual pixel frames")
+	check(alpha_good,"all sprite pixels use binary alpha, no translucent fringe")
+	check(margin_good,"all sprite cells have at least one transparent border pixel")
+	check(palettes_good,"all sprite frames have <=32 colors and substantial opaque area")
+	check(silhouettes_good,"all actor silhouettes connected, no disconnected fragments")
+	check(Data.scenery.size()==23 and Data.terrain.size()==8,"23 scenery and familiar sprites, eight native tiles")
 	var visual=World.CombatVisuals.new()
 	visual.start_action("heavy",0.48,Vector2.RIGHT)
 	visual.start_action("light",0.26,Vector2.DOWN)

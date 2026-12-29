@@ -10,8 +10,9 @@ var enemy_frames: Dictionary = {}
 var hero_motion: Dictionary = {}
 var hero_combat: Dictionary = {}
 var enemy_attacks: Dictionary = {}
+var enemy_animation: Dictionary = {}
+var pixel_actor_frames: Array[Texture2D] = []
 const EXTRA_ENEMIES=["ironvow","frostveil","gatecaptain","thornmatron","cinderknell","veilwarden","moonfang","nightveil","rotling","redharbinger","hollowabbot","husk"]
-const ATTACK_ENEMIES=["husk","wolf","shade","brute","spider","knight","elite","boss","bell","mire","frostling","snowhound"]
 var terrain: Dictionary = {}
 var final_frames: Array[Texture2D] = []
 var ui_art: Dictionary = {}
@@ -52,74 +53,53 @@ func _ready():
 func section(key: String) -> Dictionary:
 	return catalog[key]
 
-func frame(source: Image, columns: int, rows: int, index: int, cuts: Dictionary = {}, trim: bool = true, clean: bool = false) -> Texture2D:
-	var x = index % columns
-	var y = floori(float(index) / columns)
-	var xs = cuts.get("x", [])
-	var ys = cuts.get("y", [])
-	var left = roundi(source.get_width() * (float(x) / columns if xs.is_empty() else float(xs[x])))
-	var right = roundi(source.get_width() * (float(x+1) / columns if xs.is_empty() else float(xs[x+1])))
-	var top = roundi(source.get_height() * (float(y) / rows if ys.is_empty() else float(ys[y])))
-	var bottom = roundi(source.get_height() * (float(y+1) / rows if ys.is_empty() else float(ys[y+1])))
-	var image = source.get_region(Rect2i(left, top, right-left, bottom-top))
-	if clean:
-		image.convert(Image.FORMAT_RGBA8)
-		var pixels=image.get_data()
-		for offset in range(3,pixels.size(),4):
-			# Remove nearly invisible matte pixels before bounds calculation.
-			if pixels[offset]<30:pixels[offset]=0
-		image=Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,pixels)
+# Native 48x48 frames: fixed cell and anchor, no resampling or per-pose crop.
+func pixel_cell(source:Image,columns:int,size:int,index:int,trim:bool=false) -> Texture2D:
+	var image=source.get_region(Rect2i(index%columns*size,floori(float(index)/columns)*size,size,size))
 	if trim:
-		var rect = image.get_used_rect()
-		if rect.size.x > 1 and rect.size.y > 1:
-			image = image.get_region(rect)
-		var ratio = minf(1.0, 256.0 / maxf(image.get_width(), image.get_height()))
-		image.resize(maxi(1,roundi(image.get_width()*ratio)), maxi(1,roundi(image.get_height()*ratio)), Image.INTERPOLATE_LANCZOS)
+		var bounds=image.get_used_rect()
+		if bounds.size.x>1 and bounds.size.y>1:image=image.get_region(bounds)
 	return ImageTexture.create_from_image(image)
 
 func _load_art():
-	if loaded_art:
-		return
-	var heroes: Texture2D = load("res://assets/v20/vigias.webp")
-	var img = heroes.get_image()
-	for i in range(HERO_ORDER.size()):
-		var frames: Array[Texture2D] = []
-		for j in range(3):
-			frames.append(frame(img, 6, 3, j*6+i,{},true,true))
-		hero_frames[HERO_ORDER[i]] = frames
-	var motion_a=_load_sheet("vigias-corrida-a.webp",6,3)
-	var motion_b=_load_sheet("vigias-corrida-b.webp",6,3)
-	var combat=_load_sheet("vigias-combate.webp",6,3,{"y":[0.0,0.344,0.69,1.0]})
-	for i in range(HERO_ORDER.size()):
-		var id=HERO_ORDER[i]
+	if loaded_art:return
+	var layout=JSON.parse_string(FileAccess.get_file_as_string("res://data/pixel-art.json"))
+	assert(layout.cell==48 and layout.heroPoses==["idle","stepA","stepB","guard","attack","dash"])
+	var columns=int(layout.cols)
+	var size=int(layout.cell)
+	var img:Image=load("res://assets/v207/vigias.png").get_image()
+	for i in range(layout.heroes.size()):
+		var id:String=layout.heroes[i]
+		hero_frames[id]=[]
 		hero_motion[id]=[]
 		hero_combat[id]=[]
-		for facing in range(3):
-			var idx=facing*6+i
-			var first=motion_a[idx] if motion_a.size()==18 else hero_frames[id][facing]
-			var second=motion_b[idx] if motion_b.size()==18 else first
-			hero_motion[id].append([first,second])
-			hero_combat[id].append(combat[idx] if combat.size()==18 else hero_frames[id][2])
-	var material: Texture2D = load("res://assets/v20/terrain.webp")
-	img = material.get_image()
-	for i in range(BIOME_ORDER.size()):
-		terrain[BIOME_ORDER[i]] = frame(img,4,2,i,{},false)
-	for sheet in catalog.enemyAtlases:
-		var atlas: Texture2D = load("res://"+sheet.file)
-		img = atlas.get_image()
-		for i in range(sheet.ids.size()):
-			enemy_frames[sheet.ids[i]] = frame(img,int(sheet.get("cols",4)),int(sheet.get("rows",3)),i,sheet.get("cuts",{}),true,true)
-	var extras=_load_sheet("inimigos-extras.webp",4,3)
-	if extras.size()==12:
-		for i in range(11):enemy_frames[EXTRA_ENEMIES[i]]=extras[i]
-		enemy_attacks["husk"]=extras[11]
-	var attacks=_load_sheet("inimigos-ataques.webp",4,3,{"y":[0.0,0.30,0.638,1.0]})
-	if attacks.size()==12:
-		for i in range(ATTACK_ENEMIES.size()):enemy_attacks[ATTACK_ENEMIES[i]]=attacks[i]
-	var boss: Texture2D = load("res://assets/v20/usurper.webp")
-	img = boss.get_image()
-	for i in range(3):
-		final_frames.append(frame(img,3,1,i,{},true,true))
+		for dir in range(3):
+			var poses:Array[Texture2D]=[]
+			for f in range(6):
+				var tex=pixel_cell(img,columns,size,(i*3+dir)*6+f)
+				poses.append(tex)
+				pixel_actor_frames.append(tex)
+			hero_frames[id].append(poses[0])
+			hero_motion[id].append([poses[1],poses[2]])
+			hero_combat[id].append([poses[3],poses[4],poses[5]])
+	img=load("res://assets/v207/criaturas.png").get_image()
+	for i in range(layout.enemies.size()):
+		var key:String=layout.enemies[i]
+		var poses:Array[Texture2D]=[]
+		for f in range(5):
+			var tex=pixel_cell(img,columns,size,i*5+f)
+			poses.append(tex)
+			pixel_actor_frames.append(tex)
+		enemy_animation[key]=poses
+		if key.begins_with("usurper:"):
+			final_frames.append(poses[0])
+			enemy_attacks["usurper"]=poses[4]
+		else:
+			enemy_frames[key]=poses[0]
+			enemy_attacks[key]=poses[4]
+	img=load("res://assets/v207/terreno.png").get_image()
+	for i in range(layout.biomes.size()):
+		terrain[layout.biomes[i]]=pixel_cell(img,4,int(layout.terrainCell),i)
 	# AtlasTexture shares the five imported textures rather than allocating a texture per icon.
 	for group in ART_ATLASES:
 		var sheet=ART_ATLASES[group]
@@ -135,39 +115,27 @@ func _load_art():
 			if group=="biome":
 				ui_art[sheet[3][i]]=tex
 	ui_art["trail"]=ui_art["chronicle"]
-	var props_atlas:Texture2D=load("res://assets/ermo-cenarios.png")
-	var props_image=props_atlas.get_image()
-	var props_ids=["pine","deadTree","rock","shrub","column","ruin","willow","stump","snowpine","ice","obsidian","charred"]
-	for i in range(props_ids.size()):
-		scenery[props_ids[i]]=frame(props_image,4,3,i,{"y":[0.0,362.0/1086.0,721.0/1086.0,1.0]})
-	var object_atlas:Texture2D=load("res://assets/ermo-objetos.png")
-	var object_image=object_atlas.get_image()
-	var objects=["chest","openChest","altar","shrine","sarcophagus","brazier","bones","crates"]
-	for i in range(objects.size()):
-		scenery[objects[i]]=frame(object_image,4,2,i)
-	loaded_art = true
+	img=load("res://assets/v207/objetos.png").get_image()
+	for i in range(layout.props.size()):
+		scenery[layout.props[i]]=pixel_cell(img,int(layout.propCols),size,i,true)
+	loaded_art=true
 
-func _load_sheet(file:String,cols:int,rows:int,cuts:Dictionary={}) -> Array[Texture2D]:
-	var result:Array[Texture2D]=[]
-	var path="res://assets/v206/"+file
-	if not ResourceLoader.exists(path):return result
-	var texture:Texture2D=load(path)
-	var img=texture.get_image()
-	for i in range(cols*rows):result.append(frame(img,cols,rows,i,cuts,true,true))
-	return result
-
-# Each hero has two actual gait keyframes in each direction and three battle poses.
+# Each direction now has idle, two strides and three distinct combat poses.
 func hero_pose(id:String,facing:int,pose:String="idle",stride:int=0) -> Texture2D:
 	var hero_id=id if hero_frames.has(id) else "edrik"
 	var dir=clampi(facing,0,2)
-	if pose=="run" and hero_motion.has(hero_id):return hero_motion[hero_id][dir][posmod(stride,2)]
-	if pose in ["guard","attack","dash"] and hero_combat.has(hero_id):
-		return hero_combat[hero_id][["guard","attack","dash"].find(pose)]
+	if pose=="run":return hero_motion[hero_id][dir][posmod(stride,2)]
+	if pose in ["guard","attack","dash"]:
+		return hero_combat[hero_id][dir][["guard","attack","dash"].find(pose)]
 	return hero_texture(hero_id,dir)
 
-func enemy_pose(id:String,phase:int=1,attack:bool=false) -> Texture2D:
-	if attack and enemy_attacks.has(id):return enemy_attacks[id]
-	return enemy_texture(id,phase)
+func enemy_pose(id:String,phase:int=1,attack:bool=false,pose:String="idle",stride:int=0) -> Texture2D:
+	var key="usurper:"+str(clampi(phase,1,3)) if id=="usurper" else id
+	var frames=enemy_animation.get(key,enemy_animation["shade"])
+	if attack:return frames[4]
+	if pose=="wind":return frames[3]
+	if pose=="run":return frames[1+posmod(stride,2)]
+	return frames[0]
 
 func art_texture(key:String) -> Texture2D:
 	return icons.get(ART_ALIASES.get(key,key))

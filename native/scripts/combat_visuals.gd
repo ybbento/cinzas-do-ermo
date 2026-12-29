@@ -138,20 +138,29 @@ func draw_ring(canvas:Node2D,ring:Dictionary):
 				var a=t*2.4+TAU*i/3
 				canvas.draw_arc(center,wave*0.93,a,a+0.72,12,alpha(c,0.76*strength),3,true)
 
+# Quantized sprite-like motes. Keep attack telegraphs/radii clear and independent.
+func pixel_point(pos:Vector2) -> Vector2:
+	return (pos/2.0).round()*2.0
+
+func pixel_spark(canvas:Node2D,pos:Vector2,size:float,color:Color):
+	var width=maxf(2.0,roundf(size/2.0)*2.0)
+	canvas.draw_rect(Rect2(pixel_point(pos)-Vector2.ONE*width*0.5,Vector2.ONE*width),color)
+
 func draw_particles(canvas:Node2D,view:Rect2):
 	for p in particles:
 		if not view.has_point(p.pos):continue
 		var f=clampf(p.life/p.max,0,1)
 		var c:Color=p.color
 		if p.kind=="dust":
-			canvas.draw_circle(p.pos,p.size*(1.2+2.0*(1-f)),alpha(c,f*0.23))
+			pixel_spark(canvas,p.pos,p.size*(1.2+2.0*(1-f)),alpha(c,f*0.23))
 		elif p.kind=="mote":
-			if not reduced:canvas.draw_circle(p.pos,p.size*2.3,alpha(c,f*0.12))
-			canvas.draw_circle(p.pos,maxf(1,p.size*f),alpha(c,0.9*f))
+			if not reduced:pixel_spark(canvas,p.pos,p.size*2.3,alpha(c,f*0.12))
+			pixel_spark(canvas,p.pos,p.size*f,alpha(c,0.9*f))
 		else:
 			var back=p.pos-p.vel.normalized()*(4.0+p.size*2.4)*f
-			canvas.draw_line(back,p.pos,alpha(c,0.88*f),maxf(1,p.size*f),true)
-			if not reduced:canvas.draw_circle(p.pos,1.4,alpha(Color("#fff5d9"),f))
+			canvas.draw_line(pixel_point(back),pixel_point(p.pos),alpha(c,0.88*f),maxf(2,p.size*f),false)
+			pixel_spark(canvas,p.pos,p.size*f,alpha(c,0.95*f))
+			if not reduced:pixel_spark(canvas,p.pos,2.0,alpha(Color("#fff5d9"),f))
 
 func draw_projectile(canvas:Node2D,shot:Dictionary):
 	var c:Color=COLORS.get(shot.get("kind","steel"),COLORS.orb if shot.enemy else COLORS.steel)
@@ -161,8 +170,8 @@ func draw_projectile(canvas:Node2D,shot:Dictionary):
 	var width=5 if shot.enemy else 3
 	canvas.draw_line(back,shot.pos,alpha(c,0.19),width*3,true)
 	canvas.draw_line(back,shot.pos,alpha(c,0.86),width,true)
-	canvas.draw_circle(shot.pos,4.5 if shot.enemy else 3.3,c)
-	canvas.draw_circle(shot.pos,1.7,Color("#fff7ea"))
+	pixel_spark(canvas,shot.pos,8 if shot.enemy else 6,c)
+	pixel_spark(canvas,shot.pos,2,Color("#fff7ea"))
 	if not shot.enemy and not reduced:
 		var left=shot.pos-dir*8+dir.orthogonal()*4
 		var right=shot.pos-dir*8-dir.orthogonal()*4

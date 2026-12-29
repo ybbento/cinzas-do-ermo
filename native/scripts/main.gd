@@ -208,6 +208,7 @@ func panel(parent:Node,fill:Color=PANEL) -> VBoxContainer:
 func texture(parent:Node,tex:Texture2D,size:Vector2,cover:bool=false) -> TextureRect:
 	var r=TextureRect.new()
 	r.texture=tex
+	if tex!=null and tex.get_size()==Vector2(48,48):r.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	r.custom_minimum_size=size
 	r.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1192,7 +1193,7 @@ func native_smoke():
 		return
 	Save.reset()
 	Save.refresh()
-	if Data.icons.size()!=81 or Data.scenery.size()!=20 or Data.art_texture("gear:spear")==null or Data.enemy_frames.size()!=38 or Data.enemy_attacks.size()!=12 or Data.hero_pose("edrik",2,"run",0)==Data.hero_pose("edrik",2,"run",1):
+	if Data.icons.size()!=81 or Data.scenery.size()!=23 or Data.art_texture("gear:spear")==null or Data.enemy_frames.size()!=38 or Data.enemy_attacks.size()!=39 or Data.pixel_actor_frames.size()!=313 or Data.hero_pose("edrik",2,"run",0)==Data.hero_pose("edrik",2,"run",1):
 		printerr("NATIVE SMOKE FAIL: atlas registry")
 		get_tree().quit(2)
 		return
