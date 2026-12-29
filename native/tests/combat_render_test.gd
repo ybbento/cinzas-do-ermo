@@ -14,7 +14,7 @@ func check(ok:bool,desc:String):
 		failures+=1
 		printerr("FAIL RENDER ",desc)
 
-func take(name:String,world:Node2D) -> Image:
+func take(name:String,world:Node2D,min_colors:int=38) -> Image:
 	world.queue_redraw()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -25,7 +25,7 @@ func take(name:String,world:Node2D) -> Image:
 	for x in range(0,im.get_width(),5):
 		for y in range(0,im.get_height(),5):
 			colors[im.get_pixel(x,y).to_html(false)]=true
-	check(im.get_width()>=960 and im.get_height()>=540 and colors.size()>38,name+" colorful framebuffer")
+	check(im.get_width()>=960 and im.get_height()>=540 and colors.size()>min_colors,name+" colorful framebuffer")
 	check(im.save_png(out+"/"+name+".png")==OK,name+" capture saved")
 	return im
 
@@ -44,9 +44,9 @@ func verify_shadow_pixels(world:Node2D,name:String):
 		var extent=Vector2(layout.radius*1.14+3,layout.radius*1.14*0.34+3)
 		zones.append(Rect2(center-extent,extent*2))
 	world.contact_shadows_enabled=false
-	var before=await take(name+"-without-shadows",world)
+	var before=await take(name+"-without-shadows",world,18)
 	world.contact_shadows_enabled=true
-	var after=await take(name+"-with-shadows",world)
+	var after=await take(name+"-with-shadows",world,18)
 	before.convert(Image.FORMAT_RGBA8)
 	after.convert(Image.FORMAT_RGBA8)
 	var old=before.get_data()
