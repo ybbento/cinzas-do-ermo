@@ -34,7 +34,7 @@ function loadArenaArt(){
   }catch{$("game").dataset.terrainArt="fallback"}
  };
  image.onerror=()=>{$("game").dataset.terrainArt="fallback"};
- image.src="assets/v11/terrain.webp";
+ image.onerror=()=>{image.onerror=()=>$("game").dataset.terrainArt="fallback";image.src="assets/v11/terrain.webp"};image.src="assets/v20/terrain.webp";
  readAtlas("assets/v11/foliage.webp",4,3,192,frames=>{
   for(let i=0;i<ARENA_FOLIAGE.length;i++)if(frames[i])arenaFoliage.set(ARENA_FOLIAGE[i],frames[i]);
   $("game").dataset.foliageArt=String(arenaFoliage.size)

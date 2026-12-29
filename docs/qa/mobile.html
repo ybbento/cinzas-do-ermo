@@ -5,7 +5,7 @@
 </style>
 <header><strong>Teste de layout · Cinzas do Ermo</strong><label for="size">Tela</label><select id="size"><option>480 × 270</option><option>568 × 320</option><option selected>667 × 375</option><option>844 × 390</option><option>915 × 412</option><option>320 × 568</option><option>390 × 844</option><option>1024 × 600</option></select></header>
 <p>Ambiente de teste isolado, sem login ou acesso aos salvamentos. Nos Controles, escolhe “Sempre mostrar toque” para simular os botões do celular.</p>
-<main><iframe id="preview" title="Prévia isolada do jogo" sandbox="allow-scripts" src="../?qa=mobile-19" width="667" height="375"></iframe></main>
+<main><iframe id="preview" title="Prévia isolada do jogo" sandbox="allow-scripts" src="../?qa=mobile-20" width="667" height="375"></iframe></main>
 <script>
 document.querySelector("#size").addEventListener("change",e=>{const [w,h]=e.target.value.split(" × ").map(Number),frame=document.querySelector("#preview");frame.width=w;frame.height=h});
 </script></html>

@@ -17,8 +17,8 @@ function defaultWeaponMastery(){return Object.fromEntries(Object.keys(CHARACTERS
 function normalizeWeaponMastery(raw){const out=defaultWeaponMastery();for(const c of Object.keys(out))for(const w of Object.keys(out[c]))out[c][w]=safeInt(raw?.[c]?.[w],WEAPON_XP_MAX);return out}
 function weaponRank(xp){let level=0;for(let i=1;i<WEAPON_XP_LEVELS.length;i++)if(xp>=WEAPON_XP_LEVELS[i])level=i;return level}
 function weaponRankFor(p){return weaponRank(profile.weaponMastery?.[p.charId]?.[weaponId(p)]||0)}
-function weaponDamageBonus(p){return 1+.02*(p.weaponRank||0)}
-function weaponPressureBonus(p){return 1+.04*(p.weaponRank||0)}
+function weaponDamageBonus(p){return 1+.02*(p.weaponRank||0)+(p.treeDamage||0)}
+function weaponPressureBonus(p){return 1+.04*(p.weaponRank||0)+(p.treePressure||0)}
 function initForgeCombat(r){const p=r.player,c=p.combat;p.weaponRank=weaponRankFor(p);
  Object.assign(c,{guardEnergy:100,guard: false,guardLeft:0,guardCd:0,guardSource:null,guardPulse:0});
  Object.assign(r.combatStats,{blocks:0,parries:0,executions:0,weaponXP:0});

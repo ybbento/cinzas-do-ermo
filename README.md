@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.9: Ecos da Escuridão
+# Cinzas do Ermo — v2.0: O Legado dos Vigias
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,16 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Novidades v2.0 — O Legado dos Vigias
+- **Direção artística:** três atlas originais WebP com seis vigias em três direções (18 quadros), oito materiais de terreno e três fases do Usurpador. Poses e golpes usam os quadros e animação procedural, com fallback e opção de movimento reduzido.
+- **Legado** em Arquivo: doze conquistas persistentes, retroativas quando há dados suficientes, com títulos cosméticos equipáveis. Novos vigias secretos: Naira (concluir Catacumbas do Lamento ou sua provação) e Varek (derrotar um chefe lunar). Cada um ganha habilidade R, passiva, seis talentos, duas especializações e estilo de combate.
+- **Árvores de armas** em Vigia: sete tipos, cinco nós por árvore, com pré-requisitos de patente 1/2/3 e custos de 8/15/22 marcas. A raiz é permanente e os dois ramos podem ser aprendidos; apenas um ramo fica ativo por tipo de arma. A troca de ramo aprendido é gratuita no acampamento. Efeitos reais de dano, pressão, alcance, defesa, crítico, cura, intervalo e poder rúnico conforme arma. Maestria exigida do vigia selecionado.
+- **Descidas abissais** em Arquivo → Legado ou Contratos. Catacumbas/Fornalha têm uma opção de três andares procedurais; rompe três selos por andar, derrota a sentinela e desce pela escada (G/toque). O terceiro andar tem o guardião original em três fases. Conserva a build, saque recolhido, nível e recargas; recupera 25% da vida máxima e +1 elixir na transição. O próximo andar é mais difícil (+12% vida e +8% dano/XP inimigos por andar adicional). Orbes não recolhidos e inimigos ficam para trás. Contratos normais permanecem disponíveis.
+- **Desafios** em Expedição: quatro objetivos possíveis por periodicidade (abates, interações, reflexos ou vitórias), acumulados em contratos e provações, com recompensa de 12–14/40–45 marcas por período. Renovação diária à meia-noite, semanal às segundas-feiras, horário America/Sao_Paulo. Resgata antes da renovação. Sem validação servidor/antifraude ou competição.
+- **Epílogo:** após qualquer final da campanha, enfrenta o Usurpador do Limiar em uma arena isolada acessível na Campanha e no Legado. Três fases, 180 segundos, ondas e áreas anunciadas. Primeira vitória concede 30 marcas adicionais, 8 essências e um Machado Rúnico lendário; repetição, 12 marcas, 4 essências e arma épica. Não contabiliza vitória em contrato regular.
+- **Desempenho/balanceamento:** índice espacial de projéteis em hordas a partir de 40 criaturas, busca de alvo verifica distância antes de linha de visão, 550 partículas simultâneas e intervalo mínimo de geração de hordas de 0,15 s para controlar combinações extremas. Progressão escalonada das descidas, limites e custos nas novas recompensas. Não é promessa de FPS ou balanceamento competitivo; é preciso playtest em dispositivos reais.
+- Perfil v7 mantido; novo campo opcional normalizado `legado`, sem alteração no Firebase/Auth ou nas regras. Navegação por teclado, controle e seletor compacto por toque.
 
 ## Novidades v1.9 — Ecos da Escuridão
 - **Campanha lunar opcional** em Arquivo → Calendário lunar. Quatro fases (nova, crescente, cheia, eclipse rubro), avançadas por caçadas comuns nos cinco biomas externos com vitória, chefe lunar, pelo menos 25 s ou 12 abates. Sem avanço offline, em treino, cercos, escoltas ou modos de endgame. Lua cheia e eclipse começam à noite; o eclipse dura a expedição. Feras e espectros ficam mais rápidos e perigosos sob a lua; a frequência de criaturas noturnas aumenta.

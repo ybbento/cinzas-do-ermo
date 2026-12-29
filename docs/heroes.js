@@ -121,7 +121,30 @@ function drawHunterAura(c,p,t,v,pose){
  if(p.shield>0){const sr=32+Math.sin(t*8)*2;shine(c,p.x,p.y,sr+10,"#cce5f6",.19);c.strokeStyle="#cde4ffbe";c.lineWidth=2.2;c.beginPath();c.arc(p.x,p.y,sr,0,6.283);c.stroke();for(let i=0;i<6;i++){const a=t*.7+i*6.283/6;circle(c,p.x+Math.cos(a)*sr,p.y+Math.sin(a)*sr,2.5,"#dcefff")}}
  c.restore()
 }
+const LEGEND_HERO_ORDER=["edrik","maura","lys","orun","naira","varek"],legendHeroFrames={};
+function initLegendHeroArt(){readAtlas("assets/v20/vigias.webp",6,3,256,frames=>{
+ let count=0;for(let j=0;j<3;j++)for(let i=0;i<6;i++){const im=frames[j*6+i];if(im){(legendHeroFrames[LEGEND_HERO_ORDER[i]]??={})[["front","back","side"][j]]=im;count++}}
+ $("game").dataset.heroLegendArt=String(count);if(LEGEND_HERO_ORDER.slice(0,4).some(id=>!legendHeroFrames[id]?.front||!legendHeroFrames[id]?.back||!legendHeroFrames[id]?.side)){initHunterArt();initHeroActionArt();initHeroSideArt()}
+})}
+function drawLegendHero(c,p,t,ghost=false){
+ const id=p.charId,ch=CHARACTERS[id],pose=hunterPose(p,t),im=legendHeroFrames[id]?.[pose.view];if(!im||!ch)return false;const v=ch.visual;
+ const size=(id==="orun"||id==="varek"?72:66),w=size*im.width/im.height,bob=ghost?0:pose.bob,hand={x:pose.flip?-w*.22:w*.22,y:-size*.40};
+ c.save();c.translate(p.x,p.y);if(!ghost){ell(c,2,13,w*.60,8,"#07100cc7");ell(c,0,14,w*.36,5,"#000b")}
+ if(p.inv>0&&Math.floor(t*19)%2===0)c.globalAlpha*=.68;c.translate(0,-bob);
+ if(!reduced&&pose.swing)c.translate(Math.cos(pose.dir)*pose.pulse*6,Math.sin(pose.dir)*pose.pulse*2);
+ c.translate(0,14);c.rotate(reduced?0:Math.cos(pose.dir)*(pose.pace*.075+pose.pulse*.10));c.translate(0,-14);
+ if(pose.view==="back")drawHunterArmament(c,p,pose,hand,.98);
+ c.save();if(pose.flip)c.scale(-1,1);
+ const y=14-size;if(pose.walking&&!reduced&&pose.view!=="side"){
+ const split=Math.floor(im.height*.76),top=size*split/im.height,half=Math.floor(im.width/2),lw=w*half/im.width,stride=Math.sin(pose.step)*2.4*Math.max(.25,pose.pace);
+ c.drawImage(im,0,split,half,im.height-split,-w/2,y+top+stride,lw,size-top);c.drawImage(im,half,split,im.width-half,im.height-split,-w/2+lw,y+top-stride,w-lw,size-top);c.drawImage(im,0,0,im.width,split,-w/2,y,w,top)
+ }else c.drawImage(im,-w/2,y,w,size);
+ drawEquipmentOverlay(c,p,pose,size,w);c.restore();if(pose.view!=="back")drawHunterArmament(c,p,pose,hand,.98);c.restore();
+ if(!ghost)drawHunterAura(c,p,t,v,pose);return true
+}
 function drawHunter(c,p,t,ghost=false){
+ if(drawLegendHero(c,p,t,ghost))return;
+ if(Object.hasOwn(LEGEND_HEROES,p.charId)){drawHunterFallback(c,p,t,ghost);return}
  const id=HERO_ORDER.includes(p.charId)?p.charId:"edrik",ch=CHARACTERS[id],v=ch.visual,pose=hunterPose(p,t);
  if(pose.view==="side"&&!heroSideFrames[id]?.sideIdle)pose.view=Math.sin(pose.dir)<-.18?"back":"front";
  const key=heroFrameKey(pose),side=pose.view==="side",action=side?heroSideFrames[id]?.[key]||heroSideFrames[id]?.sideIdle:heroActionFrames[id]?.[key],im=action||heroFrames[id]?.[pose.view];
