@@ -1,5 +1,5 @@
 CINZAS DO ERMO — O Legado dos Vigias
-2.0-native.5 | pacote portátil para Windows x64
+2.0-native.6 | pacote portátil para Windows x64
 29/12/2026
 
 COMO JOGAR
@@ -8,6 +8,18 @@ COMO JOGAR
 3. Executa Cinzas_do_Ermo.exe da nova pasta.
 Não precisa do navegador, do GPT, da instalação do Godot ou de criar conta.
 O binário não possui assinatura digital. Não desative proteções do sistema.
+
+ANIMAÇÃO E COMBATE VISUAL — NATIVE.6
+- 54 novos quadros de ação dos seis vigias: duas passadas nas três
+  direções, guarda, ataque e esquiva.
+- Onze novos desenhos de criaturas, doze poses de ataque; todos os 39
+  registros do bestiário agora têm arte própria.
+- Sombras e ordenação de profundidade, preparação/impacto, recuo, postura,
+  morte, rastro de esquiva; trilhas elementais, runas, fogo, sal e veneno.
+- Opção Efeitos de combate: reduzidos (em Controles e opções).
+- Arte original baseada nos personagens do Ermo, sem alteração de regras,
+  colisões ou do perfil local. As animações são keyframes e transições
+  procedurais, não um rig esquelético completo.
 
 MELHORIAS VISUAIS
 - 73 ícones originais e 8 panoramas em cinco atlas compartilhados.
@@ -41,8 +53,9 @@ OAuth desktop; conta real ainda não validada.
 
 QA
 Consulte QA-WINDOWS.json e os logs incluídos.
-Os testes automatizados usam o motor headless e eventos de interface,
-não uma execução gráfica no monitor ou controle físico.
+Os testes Windows usam o motor headless e eventos de interface; o CI
+Linux testa a renderização OpenGL por software em Xvfb. Não equivale
+a execução gráfica no teu monitor ou a controle físico.
 A edição web preserva o gameplay; seu botão de download aponta à release aprovada.
 Código: https://github.com/ybbento/cinzas-do-ermo/tree/main/native
-CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52513722827
+CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52516241299

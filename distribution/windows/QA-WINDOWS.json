@@ -1,16 +1,16 @@
 {
-  "version": "2.0-native.5",
+  "version": "2.0-native.6",
   "platform": "Windows Server 2025 x64, GitHub Actions",
   "date": "2026-12-29",
-  "commit": "6871ba651ed0dc23aae2fc2b45ad1de02acb6cc8",
-  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52513722827",
+  "commit": "7545afbc73df162114513d2137bae7d4b74fdd1d",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52516241299",
   "regression": {
-    "passed": 63,
-    "total": 63
+    "passed": 81,
+    "total": 81
   },
   "ui": {
-    "passed": 468,
-    "total": 468,
+    "passed": 471,
+    "total": 471,
     "resolutions": [
       "960x540",
       "1280x720",
@@ -25,7 +25,11 @@
     "icons": 73,
     "panoramas": 8,
     "environment_sprites": 20,
-    "hud_slots": 7
+    "hud_slots": 7,
+    "new_hero_action_frames": 54,
+    "new_unique_monsters": 11,
+    "monster_attack_frames": 12,
+    "unique_bestiary_entries": 39
   },
   "gameplay": {
     "checks": 94,
@@ -35,6 +39,13 @@
     "wins": 17
   },
   "exported_exe_smoke": "PASS",
-  "exe_sha256": "e6b58d532ae1efd03342cc1f0802045ed47a2318b703f998e216c65a33c0075d",
-  "limitations": "No physical graphical Windows desktop, GPU, real controller or Firebase account verification."
+  "exe_sha256": "ad8a03bebdddac52030dc5b14e5bf6b1fa68b0b6d91a39ab2a51d441f45246d3",
+  "limitations": "Windows headless QA on CI; Linux actual framebuffer via Mesa software OpenGL. No physical graphical Windows desktop, GPU, real controller or Firebase account verification.",
+  "visual_render": {
+    "passed": 32,
+    "total": 32,
+    "renderer": "Mesa OpenGL 4.5 llvmpipe, Linux Xvfb",
+    "captures": 13,
+    "artifact_id": 18142811845
+  }
 }
