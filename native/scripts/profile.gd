@@ -14,7 +14,7 @@ func _ready():
 
 func reset():
 	profile = Data.catalog.defaultProfile.duplicate(true)
-	profile["nativeSchema"] = 2
+	profile["nativeSchema"] = 3
 
 func _restore(base: Variant, value: Variant) -> Variant:
 	if base is Dictionary:
@@ -38,7 +38,7 @@ func normalize(raw: Variant) -> Dictionary:
 	if not raw is Dictionary or not (raw.get("version") is int or raw.get("version") is float) or int(raw.version) != 7:
 		return {}
 	var p = _restore(Data.catalog.defaultProfile,raw)
-	p.nativeSchema = 2
+	p.nativeSchema = 3
 	for k in ["vital","steel","herbs"]:
 		p.up[k]=clampi(int(p.up[k]),0,5)
 	if not p.character is String or not Data.catalog.heroes.has(p.character):
@@ -56,7 +56,9 @@ func normalize(raw: Variant) -> Dictionary:
 					allowed.append(affix)
 			item.affixes=allowed.slice(0,2)
 			var enchant=item.get("enchant")
-			item.enchant=enchant if enchant is String and Data.catalog.enchants.has(enchant) and Data.catalog.enchants[enchant].slot==Data.catalog.gear[item.template].slot else null
+			var enchant_id=enchant.get("id") if enchant is Dictionary else enchant
+			var enchant_level=safe_num(enchant.get("level",0),3) if enchant is Dictionary else 1
+			item.enchant={"id":enchant_id,"level":enchant_level} if enchant_level>0 and enchant_id is String and Data.catalog.enchants.has(enchant_id) and Data.catalog.enchants[enchant_id].slot==Data.catalog.gear[item.template].slot else null
 			valid.append(item)
 			ids[item.id] = true
 		if valid.size() >= 120:
@@ -158,6 +160,15 @@ func normalize(raw: Variant) -> Dictionary:
 		if not q.rival in ["iron","ash","veil"] or q.rival==q.owner:q.rival="ash" if q.owner!="ash" else "iron"
 		if q.owner=="wild":q.claimed=false
 	p.war.threat=safe_num(p.war.threat,100)
+	for id in Data.catalog.tradeRoutes:
+		p.trade.routes[id].next=mini(int(p.trade.routes[id].next),int(p.war.turn)+2)
+		p.frontier.regions[id].pressure=safe_num(p.frontier.regions[id].pressure,100)
+		p.night.regions[id]=safe_num(p.night.regions[id],100)
+	if not p.oaths.active is String or not Data.catalog.oathOrders.has(p.oaths.active):p.oaths.active=null
+	for id in p.legacy.choices.keys():
+		if not Data.catalog.stories.has(id) or not Data.catalog.stories[id].choices.any(func(c):return c.id==p.legacy.choices[id]):p.legacy.choices.erase(id)
+	for id in p.legacy.discovered.keys():
+		if not Data.catalog.secretBosses.has(id) or p.legacy.discovered[id]!=true:p.legacy.discovered.erase(id)
 	for period in ["daily","weekly"]:
 		var key=p.legado[period].key
 		if not key is String or not valid_date(key):
@@ -411,15 +422,26 @@ func forge(item: Dictionary) -> bool:
 	persist()
 	return true
 
+func enchant_level(item:Dictionary,id:String) -> int:
+	var e=item.get("enchant")
+	return int(e.level) if e is Dictionary and e.id==id else 0
+
+func enchant_cost(item:Dictionary,id:String) -> Dictionary:
+	var n=enchant_level(item,id)+1
+	return {"marks":6+n*4+["common","uncommon","rare","epic","legendary"].find(item.rarity)*2,"count":n+1}
+
 func can_enchant(item: Dictionary,id: String) -> bool:
 	var d=Data.catalog.enchants[id]
-	return Data.catalog.gear[item.template].slot==d.slot and item.get("enchant")!=id and profile.marks>=10 and profile.bag[d.mat]>=2
+	var c=enchant_cost(item,id)
+	return Data.catalog.gear[item.template].slot==d.slot and enchant_level(item,id)<3 and profile.marks>=c.marks and profile.bag[d.mat]>=c.count
 
 func enchant(item: Dictionary,id: String) -> bool:
 	if not can_enchant(item,id):return false
-	profile.marks-=10
-	profile.bag[Data.catalog.enchants[id].mat]-=2
-	item.enchant=id
+	var c=enchant_cost(item,id)
+	var n=enchant_level(item,id)+1
+	profile.marks-=c.marks
+	profile.bag[Data.catalog.enchants[id].mat]-=c.count
+	item.enchant={"id":id,"level":n}
 	persist()
 	return true
 
@@ -549,3 +571,38 @@ func war_advance(region: String,won: bool,mission: String):
 		w.regions[region].contest=maxi(0,int(w.regions[region].contest)-8)
 	if not (mission=="defense" and won):w.threat=mini(100,int(w.threat)+14+(3 if q.corruption>=60 else 0))
 	if w.threat>=90:w.supplyBroken=true
+
+func escort_plan(id: String) -> Dictionary:
+	if not Data.catalog.tradeRoutes.has(id):return {}
+	var w=profile.war
+	var q=w.regions[id]
+	var route=profile.trade.routes[id]
+	if (id!="forest" and not q.claimed) or w.turn<route.next:return {}
+	return {"risk":clampi(int((q.corruption+q.contest*0.5)/30),0,3),"post":int(q.post) if q.claimed else 0,"first":route.delivered==0,"owner":w.regions[id].owner}
+
+func depth_modifiers(region:String,sequence:int) -> Array:
+	var pool=Data.catalog.depthMods.keys()
+	var random=RandomNumberGenerator.new()
+	random.seed=(sequence+17)*19231+(931 if region=="forge" else 113)
+	var first=pool.pop_at(random.randi_range(0,pool.size()-1))
+	return [first,pool[random.randi_range(0,pool.size()-1)]]
+
+func oath_offer(id:String) -> Dictionary:
+	if not Data.catalog.oathOrders.has(id):return {}
+	var d=Data.catalog.oathOrders[id].duplicate(true)
+	var seq=safe_num(profile.oaths.done[id],1000000)
+	var tier=mini(3,1+int(seq/3))
+	var regions=["forest","ruins","mire","frost","ash"]
+	d.merge({"id":id,"seq":seq,"tier":tier,"region":regions[(seq+int(d.offset))%5],"marks":d.marks+3*(tier-1),"count":2+tier,"rarity":"epic" if tier==3 else "rare"},true)
+	var goals={}
+	for task in d.tasks:
+		goals[task[0]]=int(task[1])+(7*(tier-1) if task[0]=="kills" else 0 if task[0]=="elite" else tier-1)
+	d.tasks=goals
+	return d
+
+func choose_story(id:String,choice:String) -> bool:
+	if not Data.catalog.stories.has(id) or profile.legacy.choices.has(id):return false
+	if not Data.catalog.stories[id].choices.any(func(c):return c.id==choice):return false
+	profile.legacy.choices[id]=choice
+	persist()
+	return true

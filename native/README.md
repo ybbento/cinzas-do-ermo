@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.2
+# Cinzas do Ermo — 2.0-native.3
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -71,13 +71,35 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
   preço/estoque/demanda por turno. Novos menus roláveis, sons de passos/rugidos
   reaproveitados, melhor proteção de perfil e recuperação de backup.
 
+### Atualização 2.0-native.3 — rotas, provações e segredos
+
+- Intendência: cinco escoltas com domínio e espera por turno, risco dinâmico,
+  carga dependente do posto, duas emboscadas, inimigos focados na carroça,
+  reparo ao repelir a onda e efeitos na economia e na ameaça.
+- Provações das duas masmorras: dois de cinco modificadores determinísticos
+  por tentativa, três selos, +50% multiplicador e prêmio épico adicional.
+- Três juramentos com três graus, metas de uma única caçada e recompensas
+  idempotentes. Corrente Rúnica, Estacas de Sal e Voto da Guarda, com suas
+  três evoluções reimplementadas.
+- Quatro encontros narrativos permanentes e três chefes secretos (Cervo,
+  Pranteadora, Serpe), requisitos de exploração/selos, fases com projéteis,
+  anéis e focos de perigo distintos, recompensas sem acabar o contrato.
+- Fronteira: esconderijos, ruínas, bandos migrantes, pressão por região,
+  infestação lunar acoplada à chance de criaturas noturnas.
+- Animações procedurais novas sobre os atlas existentes: golpes em arco
+  progressivos, rastro de esquiva, reação de impacto, preparação e recuo
+  do inimigo, postura de guarda, números de dano e carroça com rodas e
+  passada animadas. Encantamentos agora usam o formato web v7 e três níveis;
+  a versão string do native.2 é migrada automaticamente.
+- Conta Google e nuvem opcional, com OAuth desktop/PKCE e REST autenticada.
+  A conexão real depende do cliente OAuth desktop configurado pelo proprietário.
+
 Esta é uma **prévia jogável**, não equivalência funcional completa com a web.
-As escoltas das caravanas, a campanha de fronteira detalhada, provações com
-modificadores próprios, juramentos, segredos e eventos narrativos específicos,
-padrões especiais de cada chefe e efeitos visuais mais complexos ainda
-precisam de portagem. A campanha lunar não replica toda a infestação regional
-da web. Contas Google/Firebase desktop e mobile permanecem fora desta etapa.
-A nova versão mantém o arquivo local da anterior; recomenda-se guardar backup.
+Ainda faltam detalhes históricos (gruta separada, comerciante, sobrevivente,
+caçador rival, alquimia de campo e ecologia predador/presa), padrões dedicados de
+todos os chefes e sprites com animações quadro a quadro. A provação é de um
+andar, separada da descida de três andares. A edição móvel segue fora desta
+etapa; testes gráficos, de áudio e gamepad físicos ainda precisam ser feitos.
 
 ### Progresso
 
@@ -85,8 +107,41 @@ Perfil local: `%APPDATA%\Godot\app_userdata\Cinzas do Ermo\perfil-nativo.json`
 (Windows) ou `user://perfil-nativo.json` (dentro do Godot). Mantenha backup.
 Na edição web, exporte o perfil JSON pelo arquivo/caderno. No menu inicial
 nativo clique em **Importar perfil web (.JSON)** e confirme a substituição
-da cópia local. O jogo preserva campos ainda não portados, mas não sincroniza
-nem modifica os dados web/Firebase.
+da cópia local. O jogo preserva campos ainda não portados. A importação manual não modifica
+os dados web/Firebase.
+
+### Ativação do Google/Firebase no desktop (opcional)
+
+A edição desktop não usa as credenciais OAuth do aplicativo web. No projeto
+**cinzas-do-ermo**, no [Google Cloud Console](https://console.cloud.google.com/auth/clients),
+crie um cliente OAuth do tipo **Aplicativo para computador (Desktop app)**.
+Configure a tela de consentimento e, se estiver em teste, inclua sua conta
+entre os usuários de teste. Baixe o JSON do cliente instalado. Não use chave
+de conta de serviço, não troque o cliente Web existente e não publique
+credenciais no repositório.
+
+No menu principal, entre em **Conta Google e nuvem → Abrir pasta do perfil**.
+Copie o JSON para essa pasta com o nome `google-desktop-oauth.json`.
+Volte à tela da nuvem (ou reabra o menu), clique em Entrar com Google e
+autorize no navegador do sistema. O jogo continua executável nativo.
+Se necessário, confira se o cliente desktop pertence ao mesmo projeto e se o
+Firebase aceita o provedor Google para esse cliente. As regras existentes
+para `players/{uid}` permanecem intactas.
+
+O login abre apenas uma sessão em memória (sem gravar tokens em disco).
+O retorno OAuth usa loopback 127.0.0.1, estado aleatório e PKCE SHA-256;
+o Firebase recebe a credencial Google e fornece ID/refresh tokens do usuário.
+A interface mostra os dados local e remoto. **Nada é enviado automaticamente.**
+Escolha explicitamente carregar a nuvem (backup local adicional) ou enviar o
+perfil atual. O envio usa pré-condição de versão/timestamp, revisão +1 e
+timestamp de servidor, compatíveis com as regras vigentes. Em conflito,
+atualize a prévia e decida novamente. Não há fusão automática de perfis.
+A sessão expira com o fechamento do jogo. Na falta de configuração,
+o jogo offline permanece inteiramente funcional.
+
+A lógica está testada com respostas simuladas, inclusive renovação/revisão
+e conflito. A autenticação real e a sincronização de duas instalações
+ainda exigem o cliente OAuth e um teste controlado com uma conta real.
 
 ### Desenvolver e compilar
 

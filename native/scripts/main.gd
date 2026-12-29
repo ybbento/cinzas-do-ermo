@@ -5,8 +5,8 @@ const PANEL = Color("#15231f")
 const GOLD = Color("#d9b77b")
 const CREAM = Color("#e8ddc8")
 const MUTED = Color("#aab8ab")
-const ORDER = ["contracts","heroes","talents","gear","weapons","alchemy","bestiary","endgame","night","legacy","challenges","village","war","trade"]
-const NAV = {"contracts":"Contratos","heroes":"Vigias","gear":"Equipamento","weapons":"Árvores de armas","alchemy":"Alquimia","bestiary":"Bestiário","legacy":"Legado","challenges":"Desafios","village":"Pedra do Freixo","talents":"Talentos","endgame":"Fim do Ermo","night":"Campanha lunar","war":"Guerra do Ermo","trade":"Mercado"}
+const ORDER = ["contracts","heroes","talents","gear","weapons","alchemy","bestiary","endgame","night","legacy","challenges","village","war","trade","oaths","stories"]
+const NAV = {"contracts":"Contratos","heroes":"Vigias","gear":"Equipamento","weapons":"Árvores de armas","alchemy":"Alquimia","bestiary":"Bestiário","legacy":"Legado","challenges":"Desafios","village":"Pedra do Freixo","talents":"Talentos","endgame":"Fim do Ermo","night":"Campanha lunar","war":"Guerra do Ermo","trade":"Intendência","oaths":"Juramentos","stories":"Crônicas e segredos"}
 var arena: Node2D
 var ui: Control
 var content: VBoxContainer
@@ -53,6 +53,8 @@ func _ready():
 	roar_audio.stream=load("res://assets/audio/creature-boss.mp3")
 	roar_audio.volume_db=-17
 	add_child(roar_audio)
+	Cloud.changed.connect(func():
+		if mode=="cloud":show_cloud())
 	show_title()
 	if "--native-smoke" in OS.get_cmdline_user_args():call_deferred("native_smoke")
 
@@ -219,7 +221,7 @@ func show_title():
 	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
 	text_line(v,"Cinzas do Ermo",66,CREAM,true)
 	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.2",15,MUTED)
+	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.3",15,MUTED)
 	gap(v,22)
 	var rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
@@ -228,6 +230,7 @@ func show_title():
 	var play=button(rows,"JOGAR",func(): show_camp("contracts"))
 	button(rows,"CONTROLES E OPÇÕES",show_settings)
 	button(rows,"IMPORTAR PERFIL WEB (.JSON)",import_dialog)
+	button(rows,"CONTA GOOGLE E NUVEM",show_cloud)
 	button(rows,"SAIR",func(): get_tree().quit())
 	gap(v,16)
 	text_line(v,"%d vitórias   ·   %d abates   ·   %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],17,CREAM)
@@ -342,6 +345,8 @@ func show_camp(tab:String="contracts"):
 		"night": night_page()
 		"war": war_page()
 		"trade": trade_page()
+		"oaths": oaths_page()
+		"stories": stories_page()
 		"gear": gear_page()
 		"weapons": weapons_page()
 		"alchemy": alchemy_page()
@@ -352,7 +357,7 @@ func show_camp(tab:String="contracts"):
 	var footer=HBoxContainer.new()
 	root.add_child(footer)
 	var region=Data.catalog.contracts[Save.profile.selected]
-	text_line(footer,region.name+(" · descida de 3 andares" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · infinita" if run_kind=="endless" else " · cerco" if run_kind=="siege" else " · defesa" if run_kind=="defense" else ""),18,MUTED).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	text_line(footer,region.name+(" · descida de 3 andares" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · infinita" if run_kind=="endless" else " · cerco" if run_kind=="siege" else " · defesa" if run_kind=="defense" else " · escolta" if run_kind=="escort" else " · provação" if run_kind=="depths" else ""),18,MUTED).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var start=button(footer,"⚔  INICIAR CAÇADA",func(): begin_run(false))
 	start.custom_minimum_size=Vector2(255,52)
 
@@ -446,7 +451,8 @@ func gear_page():
 			button(v,"Forjar +%d · %d marcas · %d %s"%[int(item.get("forge",0))+1,c.marks,c.count,Data.catalog.materials[c.mat].name],func():Save.forge(item);show_camp("gear"),Save.can_forge(item))
 		var enchant="ember" if d.slot=="weapon" else "shelter" if d.slot=="armor" else "twilight"
 		var enchant_data=Data.catalog.enchants[enchant]
-		text_line(v,enchant_data.name+" · "+("gravado" if item.get("enchant")==enchant else "10 marcas + 2 "+Data.catalog.materials[enchant_data.mat].name),14,MUTED)
+		var ec=Save.enchant_cost(item,enchant)
+		text_line(v,enchant_data.name+" · %d/3"%Save.enchant_level(item,enchant)+(" · %d marcas + %d %s"%[ec.marks,ec.count,Data.catalog.materials[enchant_data.mat].name] if Save.enchant_level(item,enchant)<3 else ""),14,MUTED)
 		button(v,"Encantar",func():Save.enchant(item,enchant);show_camp("gear"),Save.can_enchant(item,enchant))
 
 func weapons_page():
@@ -505,6 +511,7 @@ func bestiary_page():
 	text_line(content,"39 fichas preservadas da v2.0. Criaturas de conteúdo ainda não portado aparecem como registros.",17,MUTED)
 	var g=cards(content,3)
 	for id in Data.catalog.monsters:
+		if Data.catalog.monsters[id].get("secret",false) and not Save.profile.legacy.discovered.get(id,false):continue
 		var d=Data.catalog.monsters[id]
 		var v=panel(g)
 		texture(v,Data.enemy_texture(id),Vector2(0,105))
@@ -655,6 +662,21 @@ func endgame_page():
 		text_line(v,d.name+" · ×%.2f marcas"%d.reward,22,Color(d.color),true)
 		text_line(v,d.desc,16)
 		button(v,"Ativa" if eg.tier==i else "Selecionar",func():eg.tier=i;Save.persist();show_camp("endgame"),i<=eg.unlocked and eg.tier!=i and (run_kind!="ancestral" or i>=Data.catalog.ancestors[eg.ancestor].tier))
+	text_line(content,"Provações das profundezas · dois modificadores",23,GOLD,true)
+	var trials=cards(content,2)
+	for id in ["crypt","forge"]:
+		var v=panel(trials)
+		text_line(v,Data.catalog.contracts[id].name+" · %d concluídas"%Save.profile.depths.clears[id],20,GOLD,true)
+		for mod in Save.depth_modifiers(id,int(Save.profile.runs)):
+			var d=Data.catalog.depthMods[mod]
+			text_line(v,d.name+" · "+d.desc,16)
+		text_line(v,"+50% multiplicador · prêmio épico",15,MUTED)
+		button(v,"Preparar provação",func():
+			run_kind="depths"
+			deep=false
+			Save.profile.selected=id
+			Save.persist()
+			show_camp("endgame"),eg.unlocked>=1)
 	text_line(content,"Maldições · até três simultâneas",23,GOLD,true)
 	var curses=cards(content,2)
 	for id in Data.catalog.curses:
@@ -768,9 +790,30 @@ func trade_page():
 		text_line(v,"Estoque %d · demanda %d"%[q.left,q.demand],16)
 		button(v,"Comprar 1 · %d marcas"%q.buy,func():Save.exchange(id,true);show_camp("trade"),q.left>0 and Save.profile.marks>=q.buy)
 		button(v,"Vender 1 · %d marcas"%q.sell,func():Save.exchange(id,false);show_camp("trade"),q.demand>0 and Save.profile.bag[id]>0)
-	text_line(content,"As escoltas de caravanas e as rotas comerciais completas continuam em migração.",15,MUTED)
+	text_line(content,"Rotas de abastecimento",25,GOLD,true)
+	text_line(content,"%d entregas · %d perdas · mantém-te perto da carroça e repele duas emboscadas."%[Save.profile.trade.deliveries,Save.profile.trade.failures],16)
+	var routes=cards(content,2)
+	for id in Data.catalog.tradeRoutes:
+		var d=Data.catalog.tradeRoutes[id]
+		var plan=Save.escort_plan(id)
+		var route=Save.profile.trade.routes[id]
+		var v=panel(routes)
+		text_line(v,d.name,22,GOLD,true)
+		var locked=id!="forest" and not Save.profile.war.regions[id].claimed
+		text_line(v,"%d entregas · %s"%[route.delivered,"exige domínio" if locked else "aguarda %d turno(s)"%maxi(0,int(route.next-Save.profile.war.turn)) if plan.is_empty() else "risco %d/3 · %d marcas base"%[plan.risk,d.base+plan.risk*3+8*int(plan.first)]],16)
+		button(v,"Preparar escolta",func():
+			Save.profile.selected=id
+			run_kind="escort"
+			deep=false
+			Save.persist()
+			show_camp("trade"),not plan.is_empty())
+
 
 func begin_run(finale:bool=false):
+	if not finale and run_kind=="escort" and Save.escort_plan(Save.profile.selected).is_empty():
+		run_kind="contract"
+		show_camp("trade")
+		return
 	mode="playing"
 	clear_ui()
 	arena=Arena.new()
@@ -779,6 +822,7 @@ func begin_run(finale:bool=false):
 	arena.upgrade_offered.connect(show_choice)
 	arena.completed.connect(show_result)
 	arena.notice.connect(notice)
+	arena.story_offered.connect(show_story)
 	arena.begin("ruins" if finale else Save.profile.selected,Save.profile.character,deep,finale,0,run_kind)
 	if ambience.playing:
 		ambience.stop()
@@ -857,6 +901,7 @@ func update_hud():
 	hud.hptext.text="%d / %d   ·   Nível %d"%[a.p.hp,a.p.maxhp,a.level]
 	hud.stamina.value=a.stamina
 	hud.objective.text=a.objective()
+	if not a.oath.is_empty():hud.objective.text+="\n"+a.oath_status()
 	hud.time.text="%02d:%02d   ·   %d abates"%[int(a.time)/60,int(a.time)%60,a.kills]
 	hud.progress.max_value=a.xp_need
 	hud.progress.value=a.xp
@@ -938,6 +983,7 @@ func show_map():
 	map.custom_minimum_size=Vector2(630,340)
 	v.add_child(map)
 	text_line(v,"Tu · dourado   |   sítios · verde   |   salas com selo · âmbar   |   chefe · vermelho",15,MUTED)
+	if not arena.trial_mods.is_empty():text_line(v,"Provação · "+", ".join(arena.trial_mods.map(func(id):return Data.catalog.depthMods[id].name)),15,GOLD)
 	button(v,"RETOMAR",resume_run).grab_focus()
 
 func resume_run():
@@ -952,12 +998,13 @@ func show_result(summary:Dictionary):
 	last_result=summary
 	if ambience.playing:
 		ambience.stop()
-	var v=modal("O guardião tombou" if summary.win else "A noite venceu",summary.contract)
+	var v=modal(("Caravana entregue" if summary.kind=="escort" else "O guardião tombou") if summary.win else "Operação encerrada" if summary.kind=="escort" else "A noite venceu",summary.contract)
 	text_line(v,"%02d:%02d   ·   %d abates   ·   nível %d"%[int(summary.time)/60,int(summary.time)%60,summary.kills,summary.level],24,CREAM,true)
 	text_line(v,"+%d marcas   ·   %d aparos/esquivas perfeitas"%[summary.marks,summary.reflexes],20,GOLD)
+	for note in summary.get("notes",[]):text_line(v,note,16,GOLD)
 	if not summary.gear.is_empty():
 		text_line(v,"%d equipamentos obtidos"%summary.gear.size(),17)
-	button(v,"VOLTAR AO ACAMPAMENTO",func():show_camp("contracts")).grab_focus()
+	button(v,"VOLTAR AO ACAMPAMENTO",func():run_kind="contract";deep=false;show_camp("trade" if summary.kind=="escort" else "endgame" if summary.kind=="depths" else "contracts")).grab_focus()
 	button(v,"MENU PRINCIPAL",show_title)
 
 func toggle_fullscreen():
@@ -1024,3 +1071,85 @@ func native_smoke():
 	show_title()
 	await get_tree().process_frame
 	get_tree().quit(0)
+
+func show_story(id:String):
+	mode="story"
+	var d=Data.catalog.stories[id]
+	var v=modal(d.title,d.speaker)
+	text_line(v,d.text,18)
+	for c in d.choices:
+		var card=panel(v)
+		text_line(card,c.title+" · "+c.effect,20,GOLD,true)
+		text_line(card,c.text,16)
+		button(card,"Confirmar escolha permanente",func():arena.story_choose(c.id);resume_run())
+	button(v,"Voltar sem decidir",func():arena.story_site={};resume_run())
+
+func oaths_page():
+	var active=Save.profile.oaths.active
+	text_line(content,"Assume uma ordem. Cumpre todas as metas numa única caçada comum; o prêmio é pago ao encerrar.",17,MUTED)
+	for id in Data.catalog.oathOrders:
+		var q=Save.oath_offer(id)
+		var v=panel(content)
+		text_line(v,q.name+" · grau %d · %d cumpridos"%[q.tier,q.seq],23,GOLD,true)
+		text_line(v,Data.catalog.contracts[q.region].name+" · "+q.title,17)
+		var labels={"sites":"Locais explorados","kills":"Abates","elite":"Sentinelas","defense":"Aparos ou esquivas perfeitas","breaks":"Rupturas de postura"}
+		for key in q.tasks:text_line(v,"%s · %d"%[labels[key],q.tasks[key]],16)
+		text_line(v,"%d marcas + %d %s + equipamento %s"%[q.marks,q.count,Data.catalog.materials[q.material].name,Data.catalog.rarities[q.rarity].name],16,GOLD)
+		button(v,"Preparar caçada" if active==id else "Assumir juramento",func():
+			Save.profile.oaths.active=id
+			Save.profile.selected=q.region
+			run_kind="contract"
+			deep=false
+			Save.persist()
+			show_camp("oaths"),active==null or active==id)
+	if active!=null:button(content,"Cancelar juramento",func():Save.profile.oaths.active=null;Save.persist();show_camp("oaths"))
+
+func stories_page():
+	text_line(content,"Escolhas permanentes e guardiões ocultos",25,GOLD,true)
+	for id in Data.catalog.stories:
+		var d=Data.catalog.stories[id]
+		var v=panel(content)
+		text_line(v,d.title+" · "+Data.catalog.contracts[d.contract].name,22,GOLD,true)
+		var selected=Save.profile.legacy.choices.get(id)
+		if selected==null:text_line(v,"Procura o encontro narrativo junto à entrada.",16,MUTED)
+		else:
+			for choice in d.choices:
+				if choice.id==selected:text_line(v,choice.title+" · "+choice.effect,16)
+		button(v,"Preparar contrato",func():Save.profile.selected=d.contract;run_kind="contract";deep=false;Save.persist();show_camp("stories"))
+	for id in Data.catalog.secretBosses:
+		var d=Data.catalog.secretBosses[id]
+		var v=panel(content)
+		text_line(v,d.title if Save.profile.legacy.discovered.get(id,false) else "Guardião desconhecido",21,GOLD,true)
+		text_line(v,d.hint,16)
+		text_line(v,"Primeiro abate: "+Data.catalog.gear[d.reward].name+" lendário · %d marcas"%d.marks,15,GOLD)
+	text_line(content,"Pressão da fronteira",23,GOLD,true)
+	for id in Data.catalog.tradeRoutes:
+		var f=Save.profile.frontier.regions[id]
+		text_line(content,"%s · %d/100 · %d descobertas · %d migrações contidas"%[Data.catalog.contracts[id].name,f.pressure,f.secrets,f.migrations],16)
+
+func show_cloud():
+	mode="cloud"
+	clear_ui()
+	background("res://assets/ermo-camp.png",0.78)
+	var m=margin(ui,58,40)
+	var v=VBoxContainer.new()
+	m.add_child(v)
+	text_line(v,"Conta Google e progresso",38,GOLD,true)
+	text_line(v,Cloud.status,19,CREAM)
+	text_line(v,"Local · %d vitórias · %d abates · %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],18,MUTED)
+	if Cloud.uid=="":
+		text_line(v,"A entrada usa o navegador do sistema apenas para autorização Google. O jogo continua nativo e offline.",17)
+		if Cloud.config().is_empty():text_line(v,"Para ativar: coloca google-desktop-oauth.json na pasta do perfil. Consulta o README.",17,GOLD)
+		button(v,"Entrar com Google",Cloud.login,not Cloud.busy and not Cloud.config().is_empty())
+		button(v,"Abrir pasta do perfil",func():OS.shell_open(ProjectSettings.globalize_path("user://")),not Cloud.busy)
+		if Cloud.busy and Cloud.server.is_listening():button(v,"Cancelar entrada",Cloud.cancel)
+	else:
+		text_line(v,"Conta: "+Cloud.email,18,GOLD)
+		if Cloud.remote_revision>0:
+			text_line(v,"Nuvem · revisão %d · %d vitórias · %d abates · %d marcas"%[Cloud.remote_revision,Cloud.remote.wins,Cloud.remote.kills,Cloud.remote.marks],18)
+		button(v,"Atualizar prévia da nuvem",Cloud.read_remote,not Cloud.busy)
+		button(v,"Baixar o perfil online",func():confirm_choice("Carregar perfil online","Substituir o progresso LOCAL pelo perfil desta conta Google? Uma cópia do local será preservada.",func():Cloud.download()),not Cloud.busy and Cloud.remote_revision>0)
+		button(v,"Enviar o perfil deste computador",func():confirm_choice("Enviar progresso","Substituir o perfil ONLINE de "+Cloud.email+" pela cópia local? A revisão é conferida pelo servidor, e nenhuma atualização concorrente será perdida.",Cloud.upload),not Cloud.busy and Cloud.remote_revision>=0)
+		button(v,"Encerrar sessão Google",Cloud.logout,not Cloud.busy)
+	text_line(v,"Nada é enviado automaticamente. Confere os dois perfis e confirma qual cópia queres usar.",16,MUTED)
+	button(v,"Voltar ao menu",show_title,not Cloud.busy)

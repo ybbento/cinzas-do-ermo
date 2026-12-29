@@ -3,6 +3,7 @@ extends Node2D
 signal upgrade_offered(options: Array)
 signal completed(summary: Dictionary)
 signal notice(text: String)
+signal story_offered(id: String)
 const SIZE = Vector2(4200,3300)
 const TILE = 160.0
 const CAP = 160
@@ -131,6 +132,33 @@ var war_owner="watch"
 var war_done=false
 var war_points=[Vector2(-260,0),Vector2(260,0)]
 var war_boss=""
+var cart=Vector2(-410,0)
+var escort={}
+var cart_moving=false
+var trial_mods=[]
+var oath={}
+var breaks=0
+var counters=0
+var last_reaction=0
+var last_counter=0
+var chain_cd=0.0
+var stake_cd=0.0
+var vow_cd=0.0
+var stakes=[]
+var bolts=[]
+var story_site={}
+var secrets_won=0
+var secret_active=""
+var frontier_count=0
+var migration_won=false
+var frontier_pressure=0
+var frontier_event={}
+var run_notes=[]
+var dash_trail=[]
+var trail_clock=0.0
+var attack_style="light"
+var hit_numbers=[]
+
 
 
 func begin(region: String, character: String, deep: bool = false, finale: bool = false, fixed_seed: int = 0, kind: String = "contract"):
@@ -138,8 +166,10 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	hero_id = character
 	final_mode = finale
 	mode_kind="finale" if finale else kind
-	if mode_kind in ["siege","defense","endless"] and Data.catalog.contracts[region].get("dungeon",false):
+	if mode_kind in ["siege","defense","escort","endless"] and Data.catalog.contracts[region].get("dungeon",false):
 		mode_kind="contract"
+	if mode_kind=="escort" and Save.escort_plan(region).is_empty():mode_kind="contract"
+	if mode_kind=="depths" and (not region in ["crypt","forge"] or Save.profile.endgame.unlocked<1):mode_kind="contract"
 	if mode_kind=="ancestral" and (not Data.catalog.ancestors.has(Save.profile.endgame.ancestor) or Data.catalog.ancestors[Save.profile.endgame.ancestor].contract!=region or Save.profile.endgame.unlocked<Data.catalog.ancestors[Save.profile.endgame.ancestor].tier):
 		mode_kind="contract"
 	contract = Data.catalog.contracts[region].duplicate(true)
@@ -148,6 +178,12 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 		war_boss=Data.catalog.warTerritories[region].boss if territory.corruption>=60 else "gatecaptain"
 		war_owner=Save.profile.settlement.faction if Save.profile.settlement.faction!=null else "watch"
 		contract.merge({"name":"Cerco · "+Data.catalog.warTerritories[region].post,"boss":war_boss,"time":220,"reward":0,"dungeon":false},true)
+	if mode_kind=="escort":
+		escort=Save.escort_plan(region)
+		Save.profile.war.enabled=true
+		war_max_integrity=110+22*escort.post
+		war_integrity=war_max_integrity
+		contract.merge({"name":"Escolta · "+Data.catalog.tradeRoutes[region].name,"time":180,"reward":0,"dungeon":false},true)
 	if mode_kind=="defense":
 		contract.merge({"name":"Defesa de Pedra do Freixo","time":150,"reward":0,"dungeon":false},true)
 	if mode_kind=="ancestral":
@@ -156,7 +192,7 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	if final_mode:
 		contract.merge({"name":"O Último Limiar","biome":"ruins","boss":"usurper","time":10,"reward":0,"dungeon":false},true)
 	hero = Data.catalog.heroes[character]
-	depth = deep and contract.get("dungeon",false)
+	depth = deep and mode_kind=="contract" and contract.get("dungeon",false)
 	floor_total = 3 if depth else 1
 	seed_value = fixed_seed if fixed_seed else int(Time.get_ticks_usec())
 	rng.seed = seed_value
@@ -179,8 +215,17 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	p.runePower+=pr.settlement.rank*2
 	if pr.depths.familiar is String and Data.catalog.familiars.has(pr.depths.familiar) and pr.wins>=Data.catalog.familiars[pr.depths.familiar].wins:
 		familiar=pr.depths.familiar
+	for id in pr.legacy.choices:
+		if Data.catalog.stories.has(id):
+			for c in Data.catalog.stories[id].choices:
+				if c.id==pr.legacy.choices[id]:apply_stats(c.stats)
+	if mode_kind=="contract" and not depth and not dungeon() and pr.frontier.regions.has(region):
+		frontier_pressure=int(pr.frontier.regions[region].pressure)
+	if mode_kind=="contract" and not depth and not dungeon() and pr.oaths.active is String:
+		var offer=Save.oath_offer(pr.oaths.active)
+		if offer.get("region")==region:oath=offer
 	var eg=pr.endgame
-	tier=0 if final_mode or mode_kind in ["siege","defense"] else clampi(int(eg.tier),0,int(eg.unlocked))
+	tier=0 if final_mode or mode_kind in ["siege","defense","escort"] else clampi(int(eg.tier),0,int(eg.unlocked))
 	if mode_kind=="ancestral":tier=maxi(tier,int(Data.catalog.ancestors[eg.ancestor].tier))
 	var diff=Data.catalog.difficulties[tier]
 	enemy_hp=diff.hp
@@ -189,7 +234,16 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	enemy_xp=diff.xp
 	spawn_rate=diff.rate
 	curse_bonus=diff.reward+pr.settlement.rank*0.03
-	if not final_mode and mode_kind not in ["siege","defense"]:
+	if mode_kind=="depths":
+		trial_mods=Save.depth_modifiers(region,int(pr.runs))
+		curse_bonus+=0.5
+		for mod in trial_mods:
+			var m=Data.catalog.depthMods[mod]
+			enemy_hp*=m.get("hp",1)
+			enemy_speed*=m.get("speed",1)
+			enemy_damage*=m.get("damage",1)
+			potion_mult*=m.get("potion",1)
+	if not final_mode and mode_kind not in ["siege","defense","escort"]:
 		for id in eg.curses:
 			var curse=Data.catalog.curses[id]
 			curse_bonus+=curse.reward
@@ -210,7 +264,7 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 			if item.rarity=="legendary":legendary.append(item.template)
 			for affix in item.get("affixes",[]):
 				if Data.catalog.affixes.has(affix):apply_stats(Data.catalog.affixes[affix].stats)
-			if item.get("enchant") is String and Data.catalog.enchants.has(item.enchant):apply_stats(Data.catalog.enchants[item.enchant].stats)
+			if item.get("enchant") is Dictionary and Data.catalog.enchants.has(item.enchant.id):apply_stats(Data.catalog.enchants[item.enchant.id].stats,item.enchant.level)
 	for id in Data.catalog.sets:
 		var d=Data.catalog.sets[id]
 		var n=0
@@ -219,7 +273,7 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 		if n==3:
 			apply_stats(d.three)
 			sets_active.append(id)
-	if not final_mode and mode_kind not in ["siege","defense"] and "frailty" in eg.curses:p.maxhp=maxf(40,p.maxhp*0.75)
+	if not final_mode and mode_kind not in ["siege","defense","escort"] and "frailty" in eg.curses:p.maxhp=maxf(40,p.maxhp*0.75)
 	var tree = Save.profile.legado.weapons.get(weapon,{})
 	for n in tree.get("nodes",[]):
 		if n=="root" or n[0]==tree.path:
@@ -306,6 +360,13 @@ func dungeon() -> bool:
 	return contract.get("dungeon",false)
 
 func build_floor():
+	active_event={}
+	frontier_event={}
+	secret_active=""
+	story_site={}
+	stakes.clear()
+	bolts.clear()
+	dash_trail.clear()
 	enemies.clear()
 	missiles.clear()
 	gems.clear()
@@ -364,9 +425,9 @@ func build_floor():
 		sites.append({"pos":Vector2(80,65),"type":"chest","used":false})
 		found_rooms[0]=true
 	else:
-		for i in range(65 if not (final_mode or mode_kind in ["siege","defense"]) else 4):
+		for i in range(65 if not (final_mode or mode_kind in ["siege","defense","escort"]) else 4):
 			var pos = Vector2(rng.randf_range(-SIZE.x/2+90,SIZE.x/2-90),rng.randf_range(-SIZE.y/2+90,SIZE.y/2-90))
-			if final_mode or mode_kind in ["siege","defense"]:
+			if final_mode or mode_kind in ["siege","defense","escort"]:
 				pos=Vector2(-450 if i%2==0 else 450,-270 if i<2 else 270)
 			if pos.length()>240:
 				props.append({"pos":pos,"r":rng.randf_range(25,48),"style":rng.randi_range(0,2)})
@@ -374,7 +435,7 @@ func build_floor():
 			var cell=Vector2i((prop.pos/160.0).floor())
 			if not prop_grid.has(cell):prop_grid[cell]=[]
 			prop_grid[cell].append(prop)
-		if not final_mode and mode_kind not in ["siege","defense"]:
+		if not final_mode and mode_kind not in ["siege","defense","escort"]:
 			for i in range(14):
 				var pos = Vector2(rng.randf_range(-1650,1650),rng.randf_range(-1300,1300))
 				if pos.length()<260 or not clear_at(pos,42):
@@ -384,6 +445,14 @@ func build_floor():
 				add_special_site("event",Vector2(300,0))
 				add_special_site("world_boss",Vector2(-400,0))
 				if night_active and night_phase==3:add_special_site("lunar",Vector2(0,-500))
+	if mode_kind=="escort":
+		p.pos=cart+Vector2(25,40)
+	if mode_kind=="contract" and not depth:
+		install_story()
+		if not dungeon() and Save.profile.frontier.regions.has(contract_id):
+			add_special_site("cache",Vector2(0,380))
+			add_special_site("ruin",Vector2(0,-350))
+			if frontier_pressure>=60:add_special_site("migration",Vector2(550,200))
 	clock_spawn = 0.5
 
 func clear_at(v: Vector2, radius: float = 13.0) -> bool:
@@ -393,7 +462,7 @@ func clear_at(v: Vector2, radius: float = 13.0) -> bool:
 			if not floor_cells.has(tile):
 				return false
 		return true
-	var limit = Vector2(620,420) if final_mode or mode_kind in ["siege","defense"] else SIZE/2.0
+	var limit = Vector2(620,420) if final_mode or mode_kind in ["siege","defense","escort"] else SIZE/2.0
 	if absf(v.x)>limit.x-radius or absf(v.y)>limit.y-radius:
 		return false
 	var cell=Vector2i((v/160.0).floor())
@@ -462,7 +531,7 @@ func spawn(id: String, pos: Vector2, room_id: int = -1) -> Dictionary:
 	var scale_hp = (1+0.12*(floor_num-1)+(0 if boss else minf(time,450.0)*0.0023))*enemy_hp*(1+waves*0.32+waves*waves*0.025)
 	next_entity_id+=1
 	var e = {"id":id,"pos":pos,"hp":d.hp*scale_hp,"maxhp":d.hp*scale_hp,"r":float(d.r),"damage":d.damage*(1+0.08*(floor_num-1))*enemy_damage*(1+waves*0.15),"speed":float(d.speed)*enemy_speed*minf(1.4,1+waves*0.035),"xp":maxi(1,int(d.xp*enemy_xp*(1+waves*0.15))),"boss":boss,"phase":1,"state":"walk","clock":rng.randf_range(0.5,1.4),"wind":0.0,"target":pos,"stagger":0.0,"posture":0.0,"transition":0.0,"room":room_id,"flash":0.0,"dead":false,"dir":Vector2.DOWN,"uid":next_entity_id,"variant":"","last_hit":time,"role":"contract"}
-	if not boss and id!="elite" and (time>40 or tier>0) and rng.randf()<minf(0.27,0.06+tier*0.045+floor_num*0.02):
+	if not boss and id!="elite" and (time>40 or tier>0 or mode_kind=="depths") and rng.randf()<(0.55 if "swarm" in trial_mods else 0.32 if mode_kind=="depths" else minf(0.27,0.06+tier*0.045+floor_num*0.02)):
 		variant(e,["fury","iron","regen","volatile"][rng.randi_range(0,3)])
 	enemies.append(e)
 	return e
@@ -478,8 +547,11 @@ func variant(e: Dictionary,id: String):
 		e.hp=e.maxhp
 
 func pick_monster() -> String:
-	if night_active and rng.randf()<Data.catalog.moonPhases[night_phase].chance:
+	if night_active and rng.randf()<minf(0.8,Data.catalog.moonPhases[night_phase].chance+float(Save.profile.night.regions[contract_id])*0.0015):
 		return ["moonfang","nightveil","rotling"][rng.randi_range(0,2)]
+	if frontier_pressure>=30 and time>=30 and rng.randf()<(0.18 if frontier_pressure>=60 else 0.09):
+		var migrants=Data.catalog.migrants[contract_id]
+		return migrants[rng.randi_range(0,migrants.size()-1)]
 	var weights = []
 	for row in contract.roster:
 		if time>=row[1]:
@@ -524,8 +596,10 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 	damage_dealt+=minf(value,e.hp)
 	e.last_hit=time
 	e.flash=0.13
+	if not auto_sim and hit_numbers.size()<80:hit_numbers.append({"pos":e.pos+Vector2(0,-e.r*2),"value":int(value),"life":0.65,"color":Color("#d5e6ad") if d.weak.get(kind,1)>1 else PALE})
 	e.posture+=pressure
 	if e.posture>= (130 if e.boss else 45+e.r*0.9):
+		breaks+=1
 		e.posture=0.0
 		e.stagger=1.05 if e.boss else 1.8
 		e.state="walk"
@@ -573,6 +647,19 @@ func kill_enemy(e: Dictionary):
 			award_gear(rarity)
 			loot[Data.catalog.warTerritories[contract_id].mat]+=4
 			finish(true)
+			return
+		if e.role=="secret":
+			var dsecret=Data.catalog.secretBosses[e.id]
+			marks+=dsecret.marks
+			gear_loot.append(make_item(dsecret.reward,"legendary" if Save.profile.bestiary.get(e.id,0)==0 and slain[e.id]==1 else "epic"))
+			loot[d.drop]+=5
+			p.hp=minf(p.maxhp,p.hp+30)
+			p.potions+=1
+			secret_active=""
+			hazards=hazards.filter(func(h):return h.get("owner",-1)!=e.uid)
+			secrets_won+=1
+			run_notes.append(dsecret.title+" derrotado · caçada principal continua")
+			notice.emit(run_notes[-1])
 			return
 		if e.role=="world":
 			world_slain[e.id]=world_slain.get(e.id,0)+1
@@ -683,6 +770,7 @@ func basic():
 	combo=(combo+1)%3
 	var power = 1.45 if combo==0 else 1.0
 	attack_anim=0.26
+	attack_style="light"
 	var aim=(e.pos-p.pos).normalized()
 	direction=aim
 	for target in enemies.duplicate():
@@ -704,10 +792,12 @@ func heavy():
 		notice.emit("Execução!")
 		heavy_clock=2.45
 		return
+	if counter>0:counters+=1
 	var power = 1.5 if counter>0 else 1.0
 	heavy_clock=maxf(0.6,2.45*pow(0.82,int(up.get("heavy",0))))
 	counter=0
 	attack_anim=0.48
+	attack_style="heavy"
 	for e in enemies.duplicate():
 		if p.pos.distance_squared_to(e.pos)<pow(p.range+50+extra+e.r,2):
 			weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0))+(0.2 if "greatsword" in legendary else 0))*power,57*power*(1.3 if "mace" in legendary else 1))
@@ -763,7 +853,7 @@ func powers():
 	if power_clock>0:
 		return
 	power_clock=1.55
-	for id in ["ward","ember","venom","bolt","chain","stake"]:
+	for id in ["ward","ember","venom","bolt"]:
 		var n=int(up.get(id,0))
 		if n==0:
 			continue
@@ -803,6 +893,11 @@ func update_enemy(e: Dictionary, dt: float):
 		return
 	var d = Data.catalog.monsters[e.id]
 	e.clock-=dt
+	if mode_kind=="escort" and e.role=="raider" and e.state=="walk" and e.pos.distance_to(p.pos)>85:
+		if e.pos.distance_to(cart)>e.r+30:
+			e.dir=(cart-e.pos).normalized()
+			e.pos=slide(e.pos,e.dir*e.speed*dt,e.r*0.5)
+		return
 	if mode_kind=="defense" and e.role=="raider" and e.state=="walk" and e.pos.distance_to(p.pos)>110:
 		if e.pos.length()>e.r+55:
 			e.pos=slide(e.pos,-e.pos.normalized()*e.speed*dt,e.r*0.5)
@@ -821,6 +916,9 @@ func update_enemy(e: Dictionary, dt: float):
 			if ranged:
 				missiles.append({"pos":e.pos,"vel":(e.target-e.pos).normalized()*260,"life":2.2,"enemy":true,"damage":e.damage,"kind":d.attack})
 			elif e.boss:
+				if e.role=="secret":
+					secret_pattern(e)
+					return
 				var radius=154.0+22*(e.phase-1)
 				if p.pos.distance_to(e.target)<radius:
 					hit(e.damage,e.pos)
@@ -835,7 +933,7 @@ func update_enemy(e: Dictionary, dt: float):
 	e.state="walk"
 	if distance<attack_reach and e.clock<=0 and line_of_sight(e.pos,p.pos):
 		e.state="wind"
-		e.wind=(0.95-0.12*(e.phase-1)) if e.boss else 0.5
+		e.wind=(1.15-0.12*(e.phase-1)) if e.role=="secret" else (0.95-0.12*(e.phase-1)) if e.boss else 0.5
 		e.target=p.pos if ranged or d.attack=="pounce" or e.boss else e.pos+target*(e.r+14)
 		return
 	if distance>e.r+22:
@@ -870,7 +968,7 @@ func update_dungeon():
 		if room.type=="entry" or room.done:
 			continue
 		if not room.started:
-			if room.type=="boss" and seals<3:
+			if room.type=="boss" and (seals<3 or secret_active!=""):
 				continue
 			room.started=true
 			if room.type=="boss":
@@ -911,13 +1009,34 @@ func interact():
 			closest=site
 	if closest.is_empty():
 		return
-	if closest.type in ["event","cursed"] and not active_event.is_empty():
+	if closest.type=="story":
+		story_site=closest
+		paused=true
+		story_offered.emit(closest.id)
+		return
+	if closest.type=="secret":
+		activate_secret(closest)
+		return
+	if closest.type in ["ruin","migration"]:
+		if not active_event.is_empty() or not frontier_event.is_empty() or secret_active!="":
+			notice.emit("Conclui o encontro atual primeiro")
+			return
+		start_frontier(closest)
+		return
+	if closest.type in ["event","cursed","world_boss","lunar"] and (not active_event.is_empty() or not frontier_event.is_empty() or secret_active!=""):
 		notice.emit("Conclui o desafio atual primeiro")
 		return
 	closest.used=true
 	opened+=1
 	explored+=1
 	match closest.type:
+		"cache":
+			frontier_count+=1
+			marks+=4
+			loot.herb+=2
+			loot.tooth+=2
+			award_gear("rare")
+			notice.emit("Esconderijo encontrado · equipamento raro")
 		"stairs":
 			floor_num+=1
 			p.hp=minf(p.maxhp,p.hp+p.maxhp*0.25)
@@ -1017,8 +1136,7 @@ func offer():
 	pending=true
 	var candidates=[]
 	for item in Data.catalog.upgrades:
-		if item.id in ["chain","stake","vow","stormcrown","thornfort","revenge"]:
-			continue # explicit, still-unported oath/endgame behavior
+		if item.get("endless",false) and mode_kind!="endless":continue
 		if item.get("max")!=null and up.get(item.id,0)>=int(item.max):
 			continue
 		if item.has("req"):
@@ -1090,6 +1208,16 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		return
 	time+=dt
 	sim_steps+=1
+	for num in hit_numbers:num.life-=dt;num.pos.y-=dt*38
+	hit_numbers=hit_numbers.filter(func(n):return n.life>0)
+	for trail in dash_trail:trail.life-=dt
+	dash_trail=dash_trail.filter(func(t):return t.life>0)
+	trail_clock=maxf(0,trail_clock-dt)
+	if dash_left>0 and trail_clock<=0 and not auto_sim:
+		trail_clock=0.045
+		dash_trail.append({"pos":p.pos,"life":0.25,"dir":direction})
+	for b in bolts:b.life-=dt
+	bolts=bolts.filter(func(b):return b.life>0)
 	crit_heal_cd=maxf(0,crit_heal_cd-dt)
 	sanctuary_cd=maxf(0,sanctuary_cd-dt)
 	for key in ["heavy_clock","cast_clock","skill_clock","dash_clock","dash_left","inv","counter","shield","auto_clock","power_clock","attack_anim"]:
@@ -1122,6 +1250,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		p.hp=minf(p.maxhp,p.hp+(45+(22 if "moon" in legendary else 0))*potion_mult)
 	if actions.get("interact",false):
 		interact()
+		if paused:return
 	if actions.get("rune",false):
 		rune()
 	if actions.get("skill",false):
@@ -1134,6 +1263,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		basic()
 	if run_done:return
 	powers()
+	oath_powers(dt)
 	if run_done:return
 	if up.has("sanctuary") and sanctuary_cd<=0 and not nearest(145).is_empty():
 		sanctuary_cd=2
@@ -1142,14 +1272,19 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	familiar_tick(dt)
 	if run_done:return
 	update_events(dt)
+	update_frontier()
 	update_navigation()
 	for hazard in hazards:
 		hazard.life-=dt
-		if hazard.life<=0 and p.pos.distance_to(hazard.pos)<hazard.r:hit(hazard.damage,hazard.pos)
+		if hazard.life<=0 and line_of_sight(p.pos,hazard.pos):
+			var d=p.pos.distance_to(hazard.pos)
+			if (absf(d-hazard.r)<22 if hazard.get("annulus",false) else d<hazard.r):hit(hazard.damage,hazard.pos)
 	hazards=hazards.filter(func(h):return h.life>0)
 	p.hp=minf(p.maxhp,p.hp+p.heal*dt)
 	if dungeon():
 		update_dungeon()
+	elif mode_kind=="escort":
+		escort_tick(dt)
 	elif mode_kind in ["siege","defense"]:
 		war_tick(dt)
 	elif final_mode:
@@ -1165,7 +1300,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	else:
 		clock_spawn-=dt
 		if clock_spawn<=0:
-			clock_spawn=maxf(0.15,(1.11-time*0.004)/spawn_rate)
+			clock_spawn=maxf(0.15,(1.11-time*0.004)/spawn_rate/(1.08 if frontier_pressure>=60 else 1.0))
 			if enemies.size()<CAP:
 				spawn_near(pick_monster())
 				if time>110 and enemies.size()<CAP:
@@ -1173,7 +1308,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		if not elite_spawned and time>=55:
 			elite_spawned=true
 			spawn_near(contract.elite)
-		if not boss_spawned and time>=(next_boss if mode_kind=="endless" else contract.time):
+		if not boss_spawned and secret_active.is_empty() and time>=(next_boss if mode_kind=="endless" else contract.time):
 			boss_spawned=true
 			var id=["boss","bell","mire","frostboss","ashboss"][waves%5] if mode_kind=="endless" else contract.boss
 			spawn_near(id)
@@ -1216,7 +1351,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		if run_done:
 			return
 	missiles=missiles.filter(func(s): return s.life>0)
-	enemies=enemies.filter(func(e): return not e.dead and (dungeon() or e.boss or e.pos.distance_squared_to(p.pos)<1800.0*1800.0))
+	enemies=enemies.filter(func(e): return not e.dead and (dungeon() or e.boss or e.role=="raider" or e.role=="frontier" or e.pos.distance_squared_to(p.pos)<1800.0*1800.0))
 	for g in gems:
 		var d=p.pos.distance_to(g.pos)
 		if d<p.magnet:
@@ -1289,6 +1424,9 @@ func war_tick(dt: float):
 			notice.emit("Invasão · onda %d/3"%war_wave)
 
 func objective() -> String:
+	if mode_kind=="escort":return ("Emboscada %d/2 · %d invasores"%[war_wave,war_units.filter(func(e):return not e.dead).size()] if war_stage==1 else "Aproxima-te da carroça" if p.pos.distance_to(cart)>145 else "Escolta · %d%%"%int((cart.x+410)/820*100))+" · carga %d%% · %ds"%[ceili(war_integrity/war_max_integrity*100),maxi(0,int(contract.time-time))]
+	if secret_active!="":return "Guardião oculto · "+Data.catalog.monsters[secret_active].name
+	if not frontier_event.is_empty():return "Investigação · %d guardiões · %ds"%[frontier_event.guards.filter(func(e):return not e.dead).size(),maxi(0,int(frontier_event.until-time))]
 	if mode_kind=="siege":return ("Cerco · derrota o comandante" if war_stage>=2 else "Cerco · %s %.1f/8 s"%["portão oeste" if war_stage==0 else "estandarte leste",war_charge])+" · %ds"%maxi(0,int(contract.time-time))
 	if mode_kind=="defense":return "Defesa · onda %d/3 · muralha %d/%d · %ds"%[war_wave,war_integrity,war_max_integrity,maxi(0,int(contract.time-time))]
 	if not active_event.is_empty():
@@ -1304,6 +1442,7 @@ func objective() -> String:
 func finish(win: bool):
 	if run_done:
 		return
+	if mode_kind=="escort":win=win and war_done and war_integrity>0
 	run_done=true
 	outcome_win=win
 	active=false
@@ -1350,6 +1489,54 @@ func finish(win: bool):
 			q.contest=mini(100,int(q.contest)+12)
 			q.corruption=mini(100,int(q.corruption)+5)
 	if mode_kind in ["contract","siege","defense"] and (time>=25 or kills>=12 or win):Save.war_advance(contract_id,win,mode_kind)
+	if mode_kind=="escort":
+		var w=pr.war
+		var route=pr.trade.routes[contract_id]
+		var q=w.regions[contract_id]
+		if win:
+			marks+=Data.catalog.tradeRoutes[contract_id].base+escort.risk*3+(8 if route.delivered==0 else 0)
+			pr.trade.deliveries+=1
+			route.delivered+=1
+			loot[Data.catalog.warTerritories[contract_id].mat]+=3+escort.post
+			loot.herb+=2
+			q.corruption=maxi(0,int(q.corruption)-12)
+			q.contest=maxi(0,int(q.contest)-18)
+			if pr.settlement.faction in Data.catalog.factions:pr.settlement.rep[pr.settlement.faction]=mini(100,int(pr.settlement.rep[pr.settlement.faction])+3)
+			Save.war_advance(contract_id,true,"escort")
+			w.threat=maxi(0,int(w.threat)-27)
+			if w.threat<60:w.supplyBroken=false
+			route.next=w.turn+1
+			run_notes.append("Caravana entregue · rota abastecida")
+		elif time>=25 or kills>=12 or war_integrity<=0:
+			pr.trade.failures+=1
+			Save.war_advance(contract_id,false,"escort")
+			w.threat=mini(100,int(w.threat)+6)
+			if w.threat>=90:w.supplyBroken=true
+			route.next=w.turn+1
+			run_notes.append("Caravana perdida · pressão aumentou")
+	if mode_kind=="depths" and win:
+		pr.depths.clears[contract_id]+=1
+		marks+=12
+		award_gear("epic")
+		pr.settlement.cycle.dungeon=true
+		run_notes.append("Provação vencida · prêmio épico")
+	if not oath.is_empty() and pr.oaths.active==oath.id and pr.oaths.done[oath.id]==oath.seq:
+		var metric=oath_metrics()
+		if oath.tasks.keys().all(func(k):return metric.get(k,0)>=oath.tasks[k]):
+			pr.oaths.done[oath.id]+=1
+			pr.oaths.active=null
+			marks+=oath.marks
+			loot[oath.material]+=oath.count
+			award_gear(oath.rarity)
+			run_notes.append(oath.name+" cumprido")
+	if mode_kind=="contract" and pr.frontier.regions.has(contract_id) and (time>=20 or kills>=10 or frontier_count>0 or win):
+		var f=pr.frontier.regions[contract_id]
+		f.hunts+=1
+		f.secrets+=frontier_count
+		f.migrations+=int(migration_won)
+		f.pressure=clampi(int(f.pressure)+mini(20,4+int(kills/15)+7*int(win))-20*int(migration_won),0,100)
+		for id in pr.frontier.regions:
+			if id!=contract_id:pr.frontier.regions[id].pressure=maxi(0,int(pr.frontier.regions[id].pressure)-4)
 	var reward=int((marks+int(kills/7)+int(time/45)+(int(contract.reward) if win else 0))*curse_bonus)
 	pr.kills+=kills
 	pr.runs+=1
@@ -1409,6 +1596,11 @@ func finish(win: bool):
 		pr.night.seals[seal].unlocked=true
 	if night_active and (time>=25 or kills>=12 or win):
 		pr.night.turn+=1
+		var infestation=int(pr.night.regions[contract_id])
+		pr.night.regions[contract_id]=clampi(infestation+(-22 if win else 10)-18*lunar_slain.size()+5*int(night_phase==3),0,100)
+		var moon_regions=Data.catalog.tradeRoutes.keys()
+		var next_region=moon_regions[(moon_regions.find(contract_id)+1)%moon_regions.size()]
+		pr.night.regions[next_region]=mini(100,int(pr.night.regions[next_region])+5)
 		var seal=pr.night.seal
 		if seal is String and seal in ["martyr","fang","veil"] and pr.night.seals[seal].unlocked:
 			var bindings=int(win)
@@ -1449,7 +1641,7 @@ func finish(win: bool):
 				rec.progress=mini(int(g.goal),int(rec.progress)+int(n.get(g.metric,0)))
 	Save.refresh()
 	Save.persist()
-	completed.emit({"win":win,"time":time,"kills":kills,"level":level,"marks":reward,"loot":loot.duplicate(),"gear":gear_loot.duplicate(),"reflexes":reflexes,"floor":floor_num,"contract":contract.name})
+	completed.emit({"win":win,"time":time,"kills":kills,"level":level,"marks":reward,"loot":loot.duplicate(),"gear":gear_loot.duplicate(),"reflexes":reflexes,"floor":floor_num,"contract":contract.name,"notes":run_notes.duplicate(),"kind":mode_kind})
 
 func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE,flip: bool=false):
 	if tex==null:
@@ -1500,7 +1692,13 @@ func _draw():
 			draw_colored_polygon(PackedVector2Array([pos+Vector2(-prop.r,4),pos+Vector2(0,-95),pos+Vector2(prop.r,4)]),Color("#344b3e"))
 		else:
 			draw_rect(Rect2(pos-Vector2(prop.r,52),Vector2(prop.r*1.5,58)),Color("#4b5050"))
-	if mode_kind=="siege":
+	if mode_kind=="escort":
+		draw_line(Vector2(-485,0),Vector2(485,0),Color("#baa07844"),42)
+		draw_arc(Vector2(410,0),38,0,TAU,36,Color("#a6d2a1"),3)
+		draw_line(Vector2(410,0),Vector2(410,-60),PALE,3)
+		draw_colored_polygon(PackedVector2Array([Vector2(412,-60),Vector2(447,-49),Vector2(412,-32)]),Color("#719c78"))
+		draw_wagon()
+	elif mode_kind=="siege":
 		for i in range(2):
 			draw_circle(war_points[i],88,Color(0.75,0.63,0.32,0.12))
 			draw_arc(war_points[i],88,0,TAU,42,Color("#9bd097") if i<war_stage else PALE,4)
@@ -1513,7 +1711,7 @@ func _draw():
 			continue
 		draw_circle(s.pos,20,Color("#2b2721"))
 		draw_arc(s.pos,22,0,TAU,22,PALE,2)
-		var glyph={"chest":"▣","herb":"+","shrine":"◇","stairs":"↓","cursed":"✷","event":"✦","world_boss":"♜","lunar":"◉","fragment":"◈"}.get(s.type,"◇")
+		var glyph={"chest":"▣","herb":"+","shrine":"◇","stairs":"↓","cursed":"✷","event":"✦","world_boss":"♜","lunar":"◉","fragment":"◈","story":"◇","secret":"✷","cache":"▣","ruin":"▥","migration":"⊛"}.get(s.type,"◇")
 		draw_string(font,s.pos+Vector2(-8,7),glyph,HORIZONTAL_ALIGNMENT_LEFT,-1,24,PALE)
 		if s.pos.distance_to(p.pos)<75:
 			draw_string(font,s.pos+Vector2(-25,-28),"G · usar",HORIZONTAL_ALIGNMENT_LEFT,-1,14,PALE)
@@ -1526,8 +1724,8 @@ func _draw():
 		draw_arc(ring.pos,ring.r*(1.0-0.1*ring.life/ring.max),0,TAU,48,c,3)
 	for hazard in hazards:
 		if view.has_point(hazard.pos):
-			draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.18))
-			draw_arc(hazard.pos,hazard.r,0,TAU,32,Color("#f5a1e7"),2)
+			if not hazard.get("annulus",false):draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.18))
+			draw_arc(hazard.pos,hazard.r,0,TAU,32,Color("#f5a1e7"),14 if hazard.get("annulus",false) else 2)
 	if not active_event.is_empty() and active_event.kind=="caravan":
 		draw_arc(active_event.pos,125,0,TAU,48,Color("#e6cf92"),3)
 	for e in enemies:
@@ -1537,13 +1735,21 @@ func _draw():
 			var radius=154+22*(e.phase-1) if e.boss else e.r+22
 			draw_circle(e.target,radius,Color(0.8,0.18,0.14,0.18))
 			draw_arc(e.target,radius,0,TAU,32,Color("#ee9972"),2)
+			if e.role=="secret" and e.id=="eclipse":
+				for i in range(4+2*int(e.phase==3)):
+					var ray=(e.target-e.pos).normalized().rotated(TAU*i/(4+2*int(e.phase==3)))
+					draw_line(e.pos,e.pos+ray*325,Color("#d9b2ef88"),3)
 		draw_set_transform(half-camera,0,Vector2.ONE)
 		draw_circle(e.pos+Vector2(3,5),e.r*0.85,Color("#0b110db0"))
 		var tint=Color(1.0,0.75,0.58) if e.flash>0 else Color.WHITE
 		if e.variant!="":
 			draw_arc(e.pos,e.r+6,0,TAU,26,Color(Data.catalog.variants[e.variant].color),2)
-		var bob=sin(time*8+e.pos.x*0.01)*2.2 if e.state=="walk" else 0.0
-		sprite_at(Data.enemy_texture(e.id,e.phase),e.pos+Vector2(0,bob),e.r*(2.65 if e.boss else 2.45),tint,e.dir.x<0)
+		var bob=sin(time*8+e.uid)*3.1 if e.state=="walk" else 0.0
+		var stretch=1.0+sin(time*9+e.uid)*0.035 if e.state=="walk" else 0.91 if e.state=="wind" else 1.07 if e.state=="recover" else 1.0
+		var lunge=e.dir*12 if e.state=="recover" and e.clock>1.1 else -e.dir*7 if e.state=="wind" else Vector2.ZERO
+		sprite_at(Data.enemy_texture(e.id,e.phase),e.pos+Vector2(0,bob)+lunge,e.r*(2.65 if e.boss else 2.45)*stretch,tint,e.dir.x<0)
+		if e.stagger>0:draw_arc(e.pos+Vector2(0,-e.r*2.4),9,0,TAU,15,PALE,2)
+		if e.transition>0:draw_arc(e.pos,e.r+14,0,TAU,32,Color("#d0c3ff"),4)
 		if e.hp<e.maxhp or e.boss:
 			draw_rect(Rect2(e.pos+Vector2(-e.r,-e.r*2.25),Vector2(e.r*2,4)),Color("#191a19"))
 			draw_rect(Rect2(e.pos+Vector2(-e.r,-e.r*2.25),Vector2(e.r*2*clampf(e.hp/e.maxhp,0,1),4)),Color("#b85d4f"))
@@ -1556,12 +1762,264 @@ func _draw():
 		var pet_glow=Color(Data.catalog.familiars[familiar].color)
 		pet_glow.a=0.55
 		draw_arc(familiar_pos,13,0,TAU,18,pet_glow,2)
+	for b in bolts:
+		draw_line(b.a,b.b,Color("#8cbbe9"),6,true)
+		draw_line(b.a,b.b,Color("#f4edff"),2,true)
+	for stake in stakes:
+		draw_circle(stake.pos,14,Color("#7cb0bf55"))
+		draw_line(stake.pos,stake.pos+Vector2(0,-28),Color("#d5ecf4"),5)
+		draw_circle(stake.pos+Vector2(0,-28),5,Color("#d5ecf4"))
+	for trail in dash_trail:
+		var face=2 if absf(trail.dir.x)>absf(trail.dir.y) else 1 if trail.dir.y<0 else 0
+		sprite_at(Data.hero_texture(hero_id,face),trail.pos,75.0,Color(0.5,0.75,0.85,trail.life*1.5),trail.dir.x<0 and face==2)
 	draw_circle(p.pos+Vector2(3,7),22,Color("#0c100cb8"))
 	var facing=2 if absf(direction.x)>absf(direction.y) else 1 if direction.y<0 else 0
-	var bob=sin(walk)*2.4 if move_axis.length()>0.1 else 0.0
-	sprite_at(Data.hero_texture(hero_id,facing),p.pos+Vector2(0,bob),75.0,Color(1,1,1,0.55) if inv>0 else Color.WHITE,direction.x<0 and facing==2)
+	var bob=sin(walk)*3.4 if move_axis.length()>0.1 else sin(time*2.4)*0.8
+	var pose=direction*minf(12,attack_anim*24) if attack_anim>0 else -direction*5 if guarding else Vector2.ZERO
+	var height=68.0 if guarding else 79.0 if dash_left>0 else 75.0+sin(walk*2)*1.8 if move_axis.length()>0.1 else 75.0
+	sprite_at(Data.hero_texture(hero_id,facing),p.pos+Vector2(0,bob)+pose,height,Color(1,1,1,0.55) if inv>0 else Color.WHITE,direction.x<0 and facing==2)
 	if guarding or shield>0:
 		draw_arc(p.pos,35,0,TAU,32,Color("#d7e2fa"),3)
 	if attack_anim>0:
-		draw_arc(p.pos,p.range*0.7,direction.angle()-1.1,direction.angle()+1.1,23,Color(1.0,0.85,0.55,attack_anim*2),5)
+		var phase=1.0-clampf(attack_anim/(0.48 if attack_style=="heavy" else 0.26),0,1)
+		var a=direction.angle()-1.5+phase*2.8
+		for i in range(3):
+			draw_arc(p.pos,p.range*(0.63+0.045*i),a-0.86,a+0.68,24,Color(1.0,0.82+0.07*i,0.50+0.13*i,clampf(attack_anim*2.5,0,1)),7-i*2,true)
+	for n in hit_numbers:
+		var c=n.color
+		c.a=minf(1,n.life*3)
+		draw_string(font,n.pos,str(n.value),HORIZONTAL_ALIGNMENT_CENTER,-1,16,c)
 	draw_set_transform(Vector2.ZERO)
+
+func escort_tick(dt:float):
+	cart_moving=false
+	if time>=contract.time:
+		finish(false)
+		return
+	for e in war_units:
+		if not e.dead and e.stagger<=0 and e.pos.distance_to(cart)<60+e.r:
+			war_integrity=maxf(0,war_integrity-2.8*dt)
+	if war_integrity<=0:
+		finish(false)
+		return
+	if war_stage==1:
+		if war_units.all(func(e):return e.dead):
+			war_stage=0
+			war_integrity=minf(war_max_integrity,war_integrity+10)
+			notice.emit("Emboscada repelida · segue a carroça")
+		return
+	if p.pos.distance_to(cart)>145:return
+	cart_moving=true
+	var target=[-155,155,410][war_wave]
+	cart.x=minf(target,cart.x+29*dt)
+	if cart.x<target:return
+	if war_wave==2:
+		war_done=true
+		finish(true)
+		return
+	war_wave+=1
+	war_stage=1
+	war_units=[]
+	for i in range(3+war_wave+int(escort.risk)):
+		var angle=TAU*i/(3+war_wave+int(escort.risk))
+		var id=["husk","wolf","knight" if escort.risk>=2 else "husk"][i%3]
+		var e=spawn(id,cart+Vector2.from_angle(angle)*175)
+		e.role="raider"
+		war_units.append(e)
+	notice.emit("EMBOSCADA · %d/2"%war_wave)
+
+func oath_metrics() -> Dictionary:
+	return {"sites":opened,"kills":kills,"elite":slain.get(contract.elite,0),"defense":reflexes,"breaks":breaks}
+
+func oath_status() -> String:
+	if oath.is_empty():return ""
+	var values=oath_metrics()
+	var parts=[]
+	var labels={"sites":"locais","kills":"abates","elite":"sentinela","defense":"defesas","breaks":"rupturas"}
+	for k in oath.tasks:parts.append("%d/%d %s"%[mini(int(values[k]),int(oath.tasks[k])),oath.tasks[k],labels[k]])
+	return "Juramento · "+" · ".join(parts)
+
+func oath_powers(dt:float):
+	chain_cd=maxf(0,chain_cd-dt)
+	stake_cd=maxf(0,stake_cd-dt)
+	vow_cd=maxf(0,vow_cd-dt)
+	var n=int(up.get("chain",0))
+	if n>0 and chain_cd<=0:
+		chain_cd=2.0
+		var used=[]
+		var origin=p.pos
+		var evolved=up.has("stormcrown")
+		for i in range(2+n+2*int(evolved)):
+			var next={}
+			var best=pow(250 if i==0 else 180,2)
+			for e in enemies:
+				if e.dead or e.transition>0 or e.uid in used:continue
+				var distance=e.pos.distance_squared_to(origin)
+				if distance<best and line_of_sight(origin,e.pos) and line_of_sight(p.pos,e.pos):
+					best=distance
+					next=e
+			if next.is_empty():break
+			used.append(next.uid)
+			bolts.append({"a":origin,"b":next.pos,"life":0.22})
+			origin=next.pos
+			strike(next,(27+n*9)*pow(0.82,i)*(1.35 if evolved else 1.0),"arcane",9)
+			if evolved and not next.boss:next.stagger=maxf(next.stagger,0.35)
+			if run_done:return
+	n=int(up.get("stake",0))
+	if n>0 and stake_cd<=0:
+		stake_cd=2.1 if up.has("thornfort") else 4.8
+		if stakes.size()>=(3 if up.has("thornfort") else 1):stakes.pop_front()
+		stakes.append({"pos":p.pos,"life":5.0,"tick":0.0})
+	for stake in stakes:
+		stake.life-=dt
+		stake.tick-=dt
+		if stake.tick<=0:
+			stake.tick=1.0
+			var radius=100+n*9+(30 if up.has("thornfort") else 0)
+			rings.append({"pos":stake.pos,"r":radius,"life":0.5,"max":0.5,"color":Color("#c2d8fa")})
+			for e in enemies.duplicate():
+				if not e.dead and e.pos.distance_to(stake.pos)<radius and line_of_sight(stake.pos,e.pos):
+					strike(e,(15+n*8)*(1.25 if up.has("thornfort") else 1.0),"salt",22 if up.has("thornfort") else 12)
+					if run_done:return
+	stakes=stakes.filter(func(stake):return stake.life>0)
+	n=int(up.get("vow",0))
+	if n>0 and vow_cd<=0 and (reflexes>last_reaction or (up.has("revenge") and counters>last_counter)):
+		vow_cd=0.8
+		pulse(120+n*10+(35 if up.has("revenge") else 0),(25+n*13)*(1.4 if up.has("revenge") else 1.0),"steel",30,PALE)
+		if up.has("revenge"):shield=maxf(shield,1.2)
+	last_reaction=reflexes
+	last_counter=counters
+
+func install_story():
+	for id in Data.catalog.stories:
+		if Data.catalog.stories[id].contract==contract_id and not Save.profile.legacy.choices.has(id):
+			sites.append({"pos":Vector2(-125,0),"type":"story","id":id,"used":false})
+	place_secret()
+
+func place_secret():
+	for id in Data.catalog.secretBosses:
+		var d=Data.catalog.secretBosses[id]
+		if d.contract!=contract_id or not Save.profile.legacy.choices.has(d.story) or sites.any(func(site):return site.type=="secret"):continue
+		var pos=Vector2(650,350)
+		if dungeon():
+			pos=rooms[5].pos+Vector2(100,100)
+		elif not clear_at(pos,45):
+			for i in range(16):
+				pos=Vector2.from_angle(i*TAU/16)*720
+				if clear_at(pos,45):break
+		if clear_at(pos,45):sites.append({"pos":pos,"type":"secret","id":id,"used":false})
+		if not dungeon():
+			# Reliable access to two ritual keys, independently of random chest layout.
+			add_special_site("chest",Vector2(280,280))
+			add_special_site("chest",Vector2(420,-260))
+
+func story_choose(id:String):
+	if story_site.is_empty():return
+	if Save.choose_story(story_site.id,id):
+		story_site.used=true
+		opened+=1
+		explored+=1
+		frontier_count+=1
+		run_notes.append(Data.catalog.stories[story_site.id].title+" · decisão registrada")
+		place_secret()
+	story_site={}
+	paused=false
+
+func activate_secret(site:Dictionary):
+	if boss_spawned or secret_active!="" or not active_event.is_empty() or not frontier_event.is_empty():
+		notice.emit("O santuário está selado enquanto outro desafio está ativo")
+		return
+	if (dungeon() and seals<2) or (not dungeon() and sites.filter(func(s):return s.type=="chest" and s.used).size()<2):
+		notice.emit("São necessários dois selos" if dungeon() else "A pedra pede dois baús abertos")
+		return
+	var id=site.id
+	var origin=site.pos
+	var found=false
+	for i in range(16):
+		var pos=origin+Vector2.from_angle(i*TAU/16)*125
+		if clear_at(pos,float(Data.catalog.monsters[id].r)) and line_of_sight(origin,pos):
+			var e=spawn(id,pos)
+			e.role="secret"
+			found=true
+			break
+	if not found:
+		notice.emit("Não há espaço para despertar o guardião")
+		return
+	site.used=true
+	opened+=1
+	explored+=1
+	frontier_count+=1
+	secret_active=id
+	Save.profile.legacy.discovered[id]=true
+	Save.persist()
+	notice.emit("GUARDIÃO OCULTO · "+Data.catalog.monsters[id].name)
+
+func start_frontier(site:Dictionary):
+	var migration=site.type=="migration"
+	var d=Data.catalog.frontierEvents.seMigration if migration else Data.catalog.frontierEvents.seRuin
+	var guards=[]
+	for i in range(int(d.count)):
+		var id=Data.catalog.migrants[contract_id][i%2] if migration else pick_monster()
+		var e=spawn_near(id,site.pos,0)
+		e.role="frontier"
+		guards.append(e)
+	site.used=true
+	opened+=1
+	explored+=1
+	frontier_count+=1
+	frontier_event={"guards":guards,"until":time+32,"data":d,"migration":migration}
+	notice.emit("Investigação · derrota os guardiões em 32 s")
+
+func update_frontier():
+	if frontier_event.is_empty():return
+	if time>frontier_event.until:
+		for e in frontier_event.guards:e.role="contract"
+		frontier_event={}
+		notice.emit("O encontro foi perdido")
+	elif frontier_event.guards.all(func(e):return e.dead):
+		var d=frontier_event.data
+		marks+=d.marks
+		loot[d.mat]+=3
+		if d.rarity!=null:award_gear(d.rarity)
+		migration_won=migration_won or frontier_event.migration
+		run_notes.append(d.label)
+		notice.emit(d.label)
+		frontier_event={}
+
+func secret_pattern(e:Dictionary):
+	var delta=(p.pos-e.pos).normalized()
+	match e.id:
+		"eclipse":
+			for i in range(4+2*int(e.phase==3)):
+				missiles.append({"pos":e.pos,"vel":delta.rotated(TAU*i/(4+2*int(e.phase==3)))*310,"life":1.7,"enemy":true,"damage":e.damage,"kind":"salt"})
+			if e.phase>=2:hazards.append({"pos":e.target,"r":82.0,"life":0.6,"damage":e.damage,"annulus":true,"owner":e.uid})
+		"mourner":
+			for i in range(2+int(e.phase==3)):
+				hazards.append({"pos":e.pos,"r":75.0+i*80.0,"life":0.45+i*0.35,"damage":e.damage,"annulus":true,"owner":e.uid})
+		"slagwyrm":
+			for i in range(2+e.phase):
+				hazards.append({"pos":e.target+Vector2.from_angle(i*2.1)*(0 if i==0 else 95),"r":55.0,"life":0.65+i*0.2,"damage":e.damage*0.8,"owner":e.uid})
+
+func draw_wagon():
+	draw_circle(cart+Vector2(0,10),38,Color("#101512b0"))
+	draw_rect(Rect2(cart+Vector2(-34,-27),Vector2(65,34)),Color("#795a37"))
+	draw_colored_polygon(PackedVector2Array([cart+Vector2(-38,-27),cart+Vector2(-26,-44),cart+Vector2(22,-44),cart+Vector2(34,-27)]),Color("#c6aa82"))
+	for x in range(-22,30,12):draw_line(cart+Vector2(x,-26),cart+Vector2(x,6),Color("#bba078"),2)
+	for x in [-23,23]:
+		var hub=cart+Vector2(x,10)
+		draw_circle(hub,12,Color("#b9a171"))
+		draw_circle(hub,9,Color("#302921"))
+		for i in range(4):
+			draw_line(hub,hub+Vector2.from_angle(i*TAU/4+cart.x/12)*10,Color("#a78a57"),2)
+	draw_line(cart+Vector2(30,-3),cart+Vector2(54,-4),Color("#b09a73"),4)
+	var stride=sin(cart.x*0.15)*6 if cart_moving else 0.0
+	for i in range(4):
+		var x=50+i*7
+		draw_line(cart+Vector2(x,-7),cart+Vector2(x+stride*(-1 if i%2 else 1),14),Color("#95806c"),4)
+	draw_rect(Rect2(cart+Vector2(46,-19),Vector2(30,15)),Color("#8a7761"))
+	draw_line(cart+Vector2(67,-11),cart+Vector2(80,-30),Color("#a18d73"),12)
+	draw_circle(cart+Vector2(83,-28),8,Color("#b39b79"))
+	draw_line(cart+Vector2(80,-35),cart+Vector2(76,-44),Color("#b39b79"),4)
+	draw_line(cart+Vector2(85,-35),cart+Vector2(88,-44),Color("#b39b79"),4)
+	draw_rect(Rect2(cart+Vector2(-36,-58),Vector2(72,8)),Color("#1e2720"))
+	draw_rect(Rect2(cart+Vector2(-35,-57),Vector2(70*war_integrity/war_max_integrity,6)),Color("#9bd194") if war_integrity/war_max_integrity>0.35 else Color("#d97c62"))

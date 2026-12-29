@@ -4,6 +4,7 @@ func _draw():
 	var frame=Rect2(Vector2.ZERO,size)
 	draw_rect(frame,Color("#101a17"))
 	var bounds=Rect2(-arena.SIZE/2,arena.SIZE)
+	if arena.mode_kind in ["escort","siege","defense"] or arena.final_mode:bounds=Rect2(Vector2(-620,-420),Vector2(1240,840))
 	if arena.dungeon():
 		var min_v=Vector2.ZERO
 		var max_v=Vector2.ZERO
@@ -24,6 +25,10 @@ func _draw():
 	for s in arena.sites:
 		if not s.used:
 			draw_circle(s.pos*scale+offset,4,Color("#87bfa0"))
+	if arena.mode_kind=="escort":
+		draw_line(Vector2(-410,0)*scale+offset,Vector2(410,0)*scale+offset,Color("#d6b77b"),4)
+		draw_circle(arena.cart*scale+offset,7,Color("#e4bf83"))
+		draw_circle(Vector2(410,0)*scale+offset,5,Color("#9cdbad"))
 	for e in arena.enemies:
 		if e.boss and not e.dead:
 			draw_circle(e.pos*scale+offset,6,Color("#de786a"))

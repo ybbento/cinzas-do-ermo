@@ -4383,6 +4383,387 @@
       "base": 24
     }
   },
+  "depthMods": {
+    "frenzy": {
+      "name": "Caçada frenética",
+      "desc": "Criaturas +22% velocidade.",
+      "speed": 1.22
+    },
+    "carapace": {
+      "name": "Carapaça abissal",
+      "desc": "Criaturas +28% vitalidade.",
+      "hp": 1.28
+    },
+    "drain": {
+      "name": "Sede de sangue",
+      "desc": "Elixires curam 30% menos.",
+      "potion": 0.7
+    },
+    "swarm": {
+      "name": "Ecos corrompidos",
+      "desc": "55% das criaturas comuns são variantes.",
+      "variants": 0.55
+    },
+    "wrath": {
+      "name": "Ira subterrânea",
+      "desc": "Criaturas +25% dano.",
+      "damage": 1.25
+    }
+  },
+  "oathOrders": {
+    "scout": {
+      "name": "Juramento da Trilha",
+      "title": "Batedores da Bruma",
+      "icon": "compass",
+      "offset": 0,
+      "material": "herb",
+      "marks": 9,
+      "rep": 2,
+      "tasks": [
+        [
+          "sites",
+          3
+        ],
+        [
+          "kills",
+          18
+        ]
+      ]
+    },
+    "hunt": {
+      "name": "Juramento da Lâmina",
+      "title": "Caçadores da Aurora",
+      "icon": "blade",
+      "offset": 1,
+      "material": "tooth",
+      "marks": 14,
+      "rep": 3,
+      "tasks": [
+        [
+          "kills",
+          35
+        ],
+        [
+          "elite",
+          1
+        ]
+      ]
+    },
+    "duel": {
+      "name": "Juramento da Guarda",
+      "title": "Escudos de Cinza",
+      "icon": "heavy",
+      "offset": 2,
+      "material": "salt",
+      "marks": 12,
+      "rep": 3,
+      "tasks": [
+        [
+          "defense",
+          2
+        ],
+        [
+          "breaks",
+          2
+        ],
+        [
+          "kills",
+          12
+        ]
+      ]
+    }
+  },
+  "stories": {
+    "pilgrim": {
+      "contract": "forest",
+      "title": "O peregrino e a neblina",
+      "speaker": "Peregrino sem nome",
+      "text": "Um viajante segura um mapa rasgado junto de uma chama quase extinta. «O cervo que ronda o eclipse guarda uma trilha esquecida. Posso partilhar o que sei, mas minhas provisões acabaram.»",
+      "choices": [
+        {
+          "id": "mercy",
+          "title": "Amparar o peregrino",
+          "text": "Ajuda a manter a chama acesa e recebe a bênção da vigília.",
+          "effect": "+8 vitalidade nas futuras caçadas",
+          "stats": {
+            "maxhp": 8
+          },
+          "outcome": "A chama volta a arder. O peregrino grava no mapa uma pedra ritual."
+        },
+        {
+          "id": "bargain",
+          "title": "Negociar a trilha",
+          "text": "Exige que o mapa seja a moeda pelo abrigo e pelo conhecimento.",
+          "effect": "+3 dano de espada nas futuras caçadas",
+          "stats": {
+            "damage": 3
+          },
+          "outcome": "O peregrino marca a pedra ritual, mas segue sua viagem sem olhar para trás."
+        }
+      ]
+    },
+    "bellstory": {
+      "contract": "ruins",
+      "title": "O último toque",
+      "speaker": "Espectro da sineira",
+      "text": "A sineira pede teu auxílio: o sino rachado pode abafar as vozes dos mortos ou proclamar seu nome sobre as ruínas. Um único toque sela a inscrição.",
+      "choices": [
+        {
+          "id": "silence",
+          "title": "Silenciar o sino",
+          "text": "Deixa que as vozes encontrem descanso.",
+          "effect": "+0,18 HP/s de regeneração nas futuras caçadas",
+          "stats": {
+            "heal": 0.18
+          },
+          "outcome": "O ruído das ruínas se dissipa. A inscrição te marca com um repouso duradouro."
+        },
+        {
+          "id": "ring",
+          "title": "Fazer soar a memória",
+          "text": "Permite que a antiga memória ecoe por todas as ruínas.",
+          "effect": "+8 poder rúnico nas futuras caçadas",
+          "stats": {
+            "runePower": 8
+          },
+          "outcome": "O último toque vibra em tuas runas."
+        }
+      ]
+    },
+    "burial": {
+      "contract": "crypt",
+      "title": "Nomes sob a pedra",
+      "speaker": "Guardião da sepultura",
+      "text": "Na entrada das catacumbas, uma inscrição pede que se restituam os nomes dos que foram esquecidos. Sob ela, uma essência brilha e aponta para uma guardiã proibida.",
+      "choices": [
+        {
+          "id": "remember",
+          "title": "Restituir os nomes",
+          "text": "Sela a essência na sepultura e honra os nomes esquecidos.",
+          "effect": "+3 pontos percentuais de defesa nas futuras caçadas",
+          "stats": {
+            "defense": 0.03
+          },
+          "outcome": "Uma marca de proteção se inscreve no teu caderno. A guardiã tem um altar nos níveis inferiores."
+        },
+        {
+          "id": "inscribe",
+          "title": "Gravar a essência na arma",
+          "text": "Transforma a memória esquecida numa inscrição de guerra.",
+          "effect": "+4 pontos percentuais de crítico nas futuras caçadas",
+          "stats": {
+            "crit": 0.04
+          },
+          "outcome": "A essência se fixa ao aço. Um selo revela o altar da guardiã."
+        }
+      ]
+    },
+    "forgepromise": {
+      "contract": "forge",
+      "title": "A corrente e a brasa",
+      "speaker": "Ferreiro sem rosto",
+      "text": "Uma figura acorrentada ao fogo mostra a passagem de uma antiga criatura de escória. «Poderás libertar minha chama ou levá-la contigo. A escolha será tua para sempre.»",
+      "choices": [
+        {
+          "id": "release",
+          "title": "Libertar a chama",
+          "text": "Rompe a corrente e deixa a chama regressar ao Ermo.",
+          "effect": "+10 velocidade nas futuras caçadas",
+          "stats": {
+            "speed": 10
+          },
+          "outcome": "A chama se liberta e traça o caminho até um ninho de escória."
+        },
+        {
+          "id": "bind",
+          "title": "Firmar um pacto com a brasa",
+          "text": "Carrega uma brasa viva gravada em tuas ferramentas.",
+          "effect": "+10% dano de fogo e veneno nas futuras caçadas",
+          "stats": {
+            "elementAmp": 0.1
+          },
+          "outcome": "A brasa se prende ao teu cinto. Uma runa revela o ninho de escória."
+        }
+      ]
+    }
+  },
+  "secretBosses": {
+    "eclipse": {
+      "contract": "forest",
+      "story": "pilgrim",
+      "title": "Cervo do Eclipse",
+      "site": "Pedra do Eclipse",
+      "hint": "Após conversar com o peregrino, abre 2 baús ou tesouros e procura a pedra ritual antes do chefe do Vale.",
+      "reward": "dusk",
+      "marks": 14,
+      "color": "#dcc6ec"
+    },
+    "mourner": {
+      "contract": "crypt",
+      "story": "burial",
+      "title": "A Pranteadora",
+      "site": "Sepulcro da Pranteadora",
+      "hint": "Lê os nomes na entrada das Catacumbas, rompe pelo menos 2 selos e procura a inscrição oculta na tesouraria antes do Arquivista.",
+      "reward": "mantle",
+      "marks": 18,
+      "color": "#c7ceee"
+    },
+    "slagwyrm": {
+      "contract": "forge",
+      "story": "forgepromise",
+      "title": "Serpe de Escória",
+      "site": "Ninho da Serpe",
+      "hint": "Resolve o pacto na entrada das Minas, rompe pelo menos 2 selos e encontra o santuário na tesouraria antes da Mandíbula.",
+      "reward": "runeaxe",
+      "marks": 22,
+      "color": "#f3bd85"
+    }
+  },
+  "migrants": {
+    "forest": [
+      "spider",
+      "snowhound"
+    ],
+    "ruins": [
+      "wolf",
+      "cinder"
+    ],
+    "mire": [
+      "knight",
+      "ashscorpion"
+    ],
+    "frost": [
+      "wolf",
+      "spider"
+    ],
+    "ash": [
+      "shade",
+      "snowhound"
+    ]
+  },
+  "frontierEvents": {
+    "seChamber": {
+      "count": 2,
+      "marks": 7,
+      "mat": "essence",
+      "rarity": "rare",
+      "label": "Câmara explorada"
+    },
+    "seRuin": {
+      "count": 3,
+      "marks": 5,
+      "mat": "salt",
+      "rarity": "rare",
+      "label": "Ruínas investigadas"
+    },
+    "seSurvivor": {
+      "count": 3,
+      "marks": 5,
+      "mat": "herb",
+      "rarity": null,
+      "label": "Sobrevivente resgatada"
+    },
+    "seRival": {
+      "count": 4,
+      "marks": 6,
+      "mat": "tooth",
+      "rarity": "rare",
+      "label": "Disputa de caça vencida"
+    },
+    "seMigration": {
+      "count": 4,
+      "marks": 9,
+      "mat": "resin",
+      "rarity": "epic",
+      "label": "Bando invasor contido"
+    }
+  },
+  "fieldRecipes": {
+    "bomb": {
+      "name": "Bomba de Brasa",
+      "icon": "✹",
+      "color": "#f4a36b",
+      "kind": "tool",
+      "desc": "Explode junto ao alvo próximo: 85 + 80% do dano da arma, em fogo, num raio de 84.",
+      "cost": {
+        "resin": 2,
+        "salt": 1
+      },
+      "charges": 2
+    },
+    "saltbomb": {
+      "name": "Granada de Sal",
+      "icon": "✧",
+      "color": "#b6d8ee",
+      "kind": "tool",
+      "desc": "Pulso de sal ritual: 72 + 65% do dano da arma, com pressão de postura.",
+      "cost": {
+        "salt": 2,
+        "essence": 1
+      },
+      "charges": 2
+    },
+    "snare": {
+      "name": "Laço de Presas",
+      "icon": "◇",
+      "color": "#d9c18b",
+      "kind": "tool",
+      "desc": "Armadilha permanece no chão por 18 s; atinge a primeira criatura próxima e desacelera o grupo.",
+      "cost": {
+        "tooth": 2,
+        "resin": 1
+      },
+      "charges": 2
+    },
+    "salve": {
+      "name": "Poção de Cicatrização",
+      "icon": "✚",
+      "color": "#a9d693",
+      "kind": "tool",
+      "desc": "Recupera 42 de vitalidade (respeita bônus e maldições de cura) e concede 3 s de escudo.",
+      "cost": {
+        "herb": 3,
+        "fungus": 1
+      },
+      "charges": 2
+    },
+    "focus": {
+      "name": "Poção de Fôlego",
+      "icon": "☽",
+      "color": "#abd7dc",
+      "kind": "tool",
+      "desc": "Restaura fôlego e reduz imediatamente recargas de golpe forte, esquiva e runa em 2 s.",
+      "cost": {
+        "herb": 2,
+        "essence": 1
+      },
+      "charges": 2
+    },
+    "mutagen": {
+      "name": "Mutagênico das Cinzas",
+      "icon": "✦",
+      "color": "#d5abec",
+      "kind": "mutation",
+      "desc": "+12% dano de fogo e veneno, +7 velocidade durante a próxima caçada.",
+      "cost": {
+        "essence": 2,
+        "fungus": 2
+      },
+      "charges": 1
+    },
+    "carapace": {
+      "name": "Mutagênico de Carapaça",
+      "icon": "◆",
+      "color": "#d6bf8b",
+      "kind": "mutation",
+      "desc": "+12 vitalidade máxima e +4% defesa durante a próxima caçada.",
+      "cost": {
+        "tooth": 2,
+        "salt": 2
+      },
+      "charges": 1
+    }
+  },
   "chains": [
     {
       "id": "lament",
