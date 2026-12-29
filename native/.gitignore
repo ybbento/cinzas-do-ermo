@@ -1,0 +1,6 @@
+.godot/
+*.tmp
+*.log
+
+# Build artifacts are published separately.
+*.import
