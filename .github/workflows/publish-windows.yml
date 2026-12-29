@@ -1,0 +1,82 @@
+name: Ermo - Publicar download Windows
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'distribution/windows/**'
+      - '.github/workflows/publish-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ermo-windows-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify source QA run
+        id: manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          meta=distribution/windows/release.json
+          version=$(jq -er .version "$meta")
+          run_id=$(jq -er .qa_run_id "$meta")
+          source=$(jq -er .source_commit "$meta")
+          asset=$(jq -er .asset "$meta")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+-native\.[0-9]+$ ]]
+          [[ "$run_id" =~ ^[0-9]+$ && "$source" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$asset" == "Cinzas_do_Ermo_${version}_Windows_x64.zip" ]]
+          gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,workflowName > "$RUNNER_TEMP/approved-run.json"
+          jq -e --arg source "$source" '.conclusion == "success" and .headSha == $source and .workflowName == "Ermo - Windows x64 QA"' "$RUNNER_TEMP/approved-run.json"
+          printf 'version=%s\nrun_id=%s\nsource=%s\nasset=%s\n' "$version" "$run_id" "$source" "$asset" >> "$GITHUB_OUTPUT"
+      - name: Download the approved Windows binary
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.manifest.outputs.run_id }}
+          name: cinzas-do-ermo-windows-tested
+          path: dist/exe
+      - name: Download the QA logs
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.manifest.outputs.run_id }}
+          name: native-windows-qa
+          path: dist/qa
+      - name: Build and verify the portable ZIP
+        shell: bash
+        run: python3 distribution/windows/package.py dist/exe dist/qa dist/package
+      - name: Publish the public versioned release
+        shell: bash
+        env:
+          VERSION: ${{ steps.manifest.outputs.version }}
+          SOURCE_COMMIT: ${{ steps.manifest.outputs.source }}
+          ASSET: ${{ steps.manifest.outputs.asset }}
+          QA_RUN_ID: ${{ steps.manifest.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Never overwrite an existing public asset. Verify it instead.
+            mkdir -p dist/existing
+            gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir dist/existing
+            python3 distribution/windows/package.py dist/exe dist/qa dist/existing --verify-existing
+          else
+            printf 'Prévia nativa para Windows x64. Extraia o ZIP e execute Cinzas_do_Ermo.exe. Funciona offline; não requer conta Google, GitHub ou ChatGPT. Binário não assinado; perfil local preservado. Testado automaticamente no Windows (headless).\n\nQA: https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$QA_RUN_ID" > dist/release-notes.txt
+            gh release create "$VERSION" "dist/package/$ASSET" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_COMMIT" --title "Cinzas do Ermo — $VERSION" --notes-file dist/release-notes.txt --prerelease
+          fi
+          gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets > "$RUNNER_TEMP/published-release.json"
+          jq -e --arg asset "$ASSET" '.isDraft == false and any(.assets[]; .name == $asset and .size > 0)' "$RUNNER_TEMP/published-release.json"
+          jq -r --arg asset "$ASSET" '.assets[] | select(.name == $asset) | .url' "$RUNNER_TEMP/published-release.json"
+          # Check public access without an authorization header, not just the API metadata.
+          curl --fail --silent --show-error --location --head --output /dev/null --write-out "Public download HTTP %{http_code}\n" "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/$ASSET"

@@ -1,0 +1,41 @@
+CINZAS DO ERMO — O Legado dos Vigias
+2.0-native.4 | pacote portátil para Windows x64
+29/12/2026
+
+COMO JOGAR
+1. Fecha a versão anterior do jogo.
+2. Extrai o ZIP inteiro em uma pasta.
+3. Executa Cinzas_do_Ermo.exe da nova pasta.
+Não precisa do navegador, do GPT, da instalação do Godot ou de criar conta.
+O binário não possui assinatura digital. Não desative proteções do sistema.
+
+CORREÇÕES
+- Menus não destroem seus botões durante a emissão de sinais de clique.
+- Controles, cabeçalho e retorno da vila usam largura adequada.
+- Botões de retorno ficam no cabeçalho, fora das áreas de rolagem.
+- Todas as abas do acampamento e o aprendizado de talentos são testados
+  com eventos de clique, teclado e controle em múltiplas resoluções.
+- Cartas adaptam-se à largura; opções, conta, escolhas e mapa têm rolagem.
+
+CONTROLES
+WASD/setas ou analógico esquerdo; F/X golpe forte; Q/B runa;
+R/Y habilidade; Espaço/A esquiva; C/LT guarda; E/RB elixir; G/LB interagir;
+M/View mapa; Esc/Start pausa; F11 tela cheia. Ataque básico automático.
+Esc/B volta nos menus e retoma da pausa; a escolha de nível é obrigatória.
+
+PROGRESSO
+O perfil local permanece no mesmo caminho e formato:
+%APPDATA%\Godot\app_userdata\Cinzas do Ermo\perfil-nativo.json
+Não apagues essa pasta. Faz uma cópia do perfil antes de trocar a versão
+se quiseres manter um backup. A opção Importar perfil substitui o perfil
+local com confirmação; não precisas importar novamente nesta atualização.
+A sincronização opcional do native.3 continua manual e exige configuração
+OAuth desktop; conta real ainda não validada.
+
+QA
+Consulte QA-WINDOWS.json e os logs incluídos.
+Os testes automatizados usam o motor headless e eventos de interface,
+não uma execução gráfica no monitor ou controle físico.
+A versão web original não foi modificada.
+Código: https://github.com/ybbento/cinzas-do-ermo/tree/main/native
+CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52510364201

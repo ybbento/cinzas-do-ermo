@@ -1,0 +1,39 @@
+{
+  "version": "2.0-native.4",
+  "platform": "Windows Server 2025 x64, GitHub Actions",
+  "date": "2026-12-29",
+  "commit": "eb5730f45909353889fc7bd418658d029be8ff1d",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52510364201",
+  "regression": {
+    "passed": 63,
+    "total": 63
+  },
+  "ui": {
+    "passed": 257,
+    "total": 257,
+    "resolutions": [
+      "960x540",
+      "1280x720",
+      "1920x1080",
+      "2560x1080"
+    ],
+    "method": "Godot Control geometry and injected GUI events, headless",
+    "tabs": 16
+  },
+  "gameplay": {
+    "checks": 94,
+    "failures": 0,
+    "runs": 18,
+    "seconds": 2223.9,
+    "wins": 17
+  },
+  "exported_exe_smoke": "PASS",
+  "exe_sha256": "ea71a607f0a1ac0f67f56dd98d99261361a63b8d3bb99c2fbdc2c09b1e235992",
+  "baseline": {
+    "settings_label_width_px": 1,
+    "settings_back_y_px": 3488,
+    "camp_stats_width_px": 1,
+    "click_error": "Object freed while emitting its own signal"
+  },
+  "limitations": "No physical graphical Windows desktop, GPU, real controller or Firebase account verification."
+}
