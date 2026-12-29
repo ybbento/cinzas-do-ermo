@@ -2,7 +2,9 @@
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
-## Edição desktop nativa — prévia 2.0-native.9
+## Edição desktop nativa — prévia 2.0-native.10
+
+Refinamento visual de Edrik: 36 quadros redesenhados diretamente em 96 × 96; capuz, rosto humano, aço envelhecido, couro marrom e manto em paleta terrosa. Splash art original 1024 × 1536 no menu de heróis. Kit e progresso preservados. QA: 164/164 regressão, 471/471 UI, 94/94 gameplay, 68/68 render OpenGL e smoke do EXE. [CI](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52618641835) · [Publicação](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52619012117).
 
 Rework do Edrik: 36 quadros exclusivos (18 redesenhados e 18 novos em 96 × 96), Três Formas, Bravura, Estocada da Guarda, Bastião de Sal, Juramento da Aurora e talentos reequilibrados. Combate automático para os seis vigias; movimento/esquiva manuais. IDs dos talentos e perfil preservados. QA: 163/163 regressão, 471/471 UI, 94/94 gameplay (17/18 vitórias em simulação), 68/68 render OpenGL, teste do EXE aprovado. [CI](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52575256788) · [Release verificada](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52575769572). A edição web mantém o gameplay legado e o teste físico no PC do jogador segue pendente.
 
@@ -16,7 +18,7 @@ A atualização native.5 integra os 73 ícones, oito panoramas e 20 sprites de c
 
 ## Download para Windows
 
-[Baixar a versão nativa 2.0-native.9 (Windows x64, ZIP)](https://github.com/ybbento/cinzas-do-ermo/releases/download/2.0-native.9/Cinzas_do_Ermo_2.0-native.9_Windows_x64.zip). O mesmo botão aparece no menu principal da edição web. Extrai o ZIP e executa `Cinzas_do_Ermo.exe`; não é necessário entrar em uma conta. A versão desktop ainda é uma prévia e usa seu próprio perfil local. A release pública usa o executável aprovado no QA de Windows, identificado em `distribution/windows/release.json`.
+[Baixar a versão nativa 2.0-native.10 (Windows x64, ZIP)](https://github.com/ybbento/cinzas-do-ermo/releases/download/2.0-native.10/Cinzas_do_Ermo_2.0-native.10_Windows_x64.zip). O mesmo botão aparece no menu principal da edição web. Extrai o ZIP e executa `Cinzas_do_Ermo.exe`; não é necessário entrar em uma conta. A versão desktop ainda é uma prévia e usa seu próprio perfil local. A release pública usa o executável aprovado no QA de Windows, identificado em `distribution/windows/release.json`.
 
 ## Como jogar
 Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/` localmente.
