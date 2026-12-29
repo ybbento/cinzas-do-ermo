@@ -286,7 +286,7 @@ func show_title():
 	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
 	text_line(v,"Cinzas do Ermo",66,CREAM,true)
 	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.6",15,MUTED)
+	text_line(v,"EDIÇÃO NATIVA · PRÉVIA "+str(ProjectSettings.get_setting("application/config/version")).to_upper(),15,MUTED)
 	gap(v,22)
 	var rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
