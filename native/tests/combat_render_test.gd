@@ -47,6 +47,34 @@ func verify_shadow_pixels(world:Node2D,name:String):
 	var before=await take(name+"-without-shadows",world,18)
 	world.contact_shadows_enabled=true
 	var after=await take(name+"-with-shadows",world,18)
+	# Independent verification of the body pixels: a flip must mirror UVs
+	# in the same rectangle, not translate the sprite an entire cell.
+	var body_ok=true
+	var scores=[]
+	for layout in layouts:
+		if layout.is_empty():continue
+		var source:Image=layout.tex.get_image()
+		var rect:Rect2=layout.rect
+		var top=origin+rect.position
+		var tried=0
+		var matched=0
+		for y in range(ceili(top.y),floori(top.y+rect.size.y)):
+			for x in range(ceili(top.x),floori(top.x+rect.size.x)):
+				if x<0 or y<0 or x>=before.get_width() or y>=before.get_height():continue
+				var uv=(Vector2(x+0.5,y+0.5)-top)/rect.size
+				var sx=clampi(floori(uv.x*source.get_width()),0,source.get_width()-1)
+				if layout.flip:sx=source.get_width()-1-sx
+				var sy=clampi(floori(uv.y*source.get_height()),0,source.get_height()-1)
+				var pixel=source.get_pixel(sx,sy)
+				if pixel.a<0.99:continue
+				var expected:Color=pixel*layout.tint
+				var actual=before.get_pixel(x,y)
+				tried+=1
+				if absf(expected.r-actual.r)+absf(expected.g-actual.g)+absf(expected.b-actual.b)<0.30:matched+=1
+		var score=float(matched)/maxi(1,tried)
+		scores.append(score)
+		if tried<20 or score<0.55:body_ok=false
+	check(body_ok,name+" actual actor pixels align with the same rect (including UV flip): "+str(scores))
 	before.convert(Image.FORMAT_RGBA8)
 	after.convert(Image.FORMAT_RGBA8)
 	var old=before.get_data()

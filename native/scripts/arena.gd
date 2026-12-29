@@ -1695,7 +1695,6 @@ func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE
 	var width = height*float(tex.get_width())/maxf(1,tex.get_height())
 	var rect=Rect2(pos+Vector2(-width/2,-height+12),Vector2(width,height))
 	if flip:
-		rect.position.x+=width
 		rect.size.x=-width
 	draw_texture_rect(tex,rect,false,tint)
 
@@ -1723,7 +1722,7 @@ func draw_actor_layout(layout:Dictionary):
 	if layout.is_empty():return
 	var rect:Rect2=layout.rect
 	if layout.flip:
-		rect.position.x+=rect.size.x
+		# Godot flips texture UVs for negative width; the rectangle's origin stays fixed.
 		rect.size.x=-rect.size.x
 	draw_texture_rect(layout.tex,rect,false,layout.tint)
 
