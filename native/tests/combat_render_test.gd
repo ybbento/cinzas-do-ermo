@@ -14,7 +14,7 @@ func check(ok:bool,desc:String):
 		failures+=1
 		printerr("FAIL RENDER ",desc)
 
-func take(name:String,world:Node2D,min_colors:int=38) -> Image:
+func take(name:String,world:CanvasItem,min_colors:int=38) -> Image:
 	world.queue_redraw()
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -185,5 +185,21 @@ func run():
 		await take("pixel-attacks-"+str(group+1),gallery)
 		gallery.queue_free()
 		await get_tree().process_frame
+	# Native.12: actual full-resolution menu framebuffer, not a static mockup.
+	var app=load("res://main.tscn").instantiate()
+	add_child(app)
+	await get_tree().process_frame
+	await take("menu-title",app,70)
+	Save.profile.mastery.edrik.earned=4
+	Save.profile.mastery.edrik.points=4
+	for id in ["contracts","heroes","talents","bestiary","village"]:
+		app.show_camp(id)
+		await get_tree().process_frame
+		await take("menu-"+id,app,65)
+		var owner=get_viewport().gui_get_focus_owner()
+		check(is_instance_valid(owner) and owner.is_visible_in_tree() and owner is Button and not owner.disabled,"menu "+id+" focus visible")
+	app.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("RENDER RESULT ",checks-failures,"/",checks," checks passed")
 	get_tree().quit(0 if failures==0 else 1)

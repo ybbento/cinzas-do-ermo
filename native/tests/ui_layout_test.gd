@@ -143,6 +143,9 @@ func test_size(res:Vector2i):
 	check(await click(find_button(view.ui,"JOGAR")) and view.mode=="camp",prefix+"open camp")
 	# Test all sidebar tabs with actual clicks and scrolling (not show_camp calls).
 	for tab in view.ORDER:
+		var group=view.group_for(tab)
+		if view.menu_group!=group:
+			check(await click(view.group_tabs[group]),prefix+"open section "+view.GROUPS[group][0])
 		var ok=await click(find_button(view.ui,view.NAV[tab]))
 		check(ok and view.mode=="camp" and view.current==tab and view.content.get_child_count()>0,prefix+"navigation "+tab)
 		var stats=find_label(view.ui,Data.catalog.heroes[Save.profile.character].name+"  ·  ")
@@ -156,6 +159,7 @@ func test_size(res:Vector2i):
 		check(not illustrated.is_empty(),prefix+"illustrated content "+tab)
 		check(illustrated.all(art_valid),prefix+"valid card atlas "+tab)
 	# Learning a talent recreates the current camp page inside its click callback.
+	await click(view.group_tabs[1])
 	await click(find_button(view.ui,"Talentos"))
 	var mastery=Save.profile.mastery[Save.profile.character]
 	mastery.points=3
@@ -172,6 +176,99 @@ func test_size(res:Vector2i):
 	await click(find_button(view.ui,"JOGAR"))
 	await press_pad(JOY_BUTTON_B)
 	check(view.mode=="title",prefix+"camp B")
+
+# No direct calls to page handlers: send real viewport events.
+func focused()->String:
+	var owner=viewport.gui_get_focus_owner()
+	return view.focus_id(owner) if owner is Button else ""
+
+func press_axis(axis:JoyAxis,value:float):
+	var ev=InputEventJoypadMotion.new()
+	ev.axis=axis
+	ev.axis_value=value
+	viewport.push_input(ev,true)
+	await settle()
+	ev=ev.duplicate()
+	ev.axis_value=0
+	viewport.push_input(ev,true)
+	await settle()
+
+func focus_is_live()->bool:
+	var owner=viewport.gui_get_focus_owner()
+	return is_instance_valid(owner) and owner is Button and not owner.disabled and owner.is_visible_in_tree() and in_view(owner)
+
+func test_gamepad_and_keyboard():
+	viewport.size=Vector2i(1280,720)
+	view.show_title()
+	await settle()
+	check(focused()=="JOGAR","initial keyboard focus on play")
+	await press_pad(JOY_BUTTON_DPAD_DOWN)
+	check(focused()=="CONTROLES E OPÇÕES","D-pad down from play")
+	await press_pad(JOY_BUTTON_A)
+	check(view.mode=="settings","A confirms settings")
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="title","B returns title")
+	await press_key(KEY_ENTER)
+	check(view.mode=="camp" and view.current=="contracts","Enter enters contracts")
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(focus_is_live() and focused().begins_with("map:"),"D-pad right reaches map list")
+	var first=focused()
+	await press_axis(JOY_AXIS_LEFT_Y,0.92)
+	check(focus_is_live() and focused()!=first and focused().begins_with("map:"),"left stick moves to next map")
+	var desired=focused().trim_prefix("map:")
+	await press_pad(JOY_BUTTON_A)
+	check(Save.profile.selected==desired and focused()=="map:"+desired,"A selects map and restores focus")
+	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(view.current=="heroes" and view.menu_group==1 and focus_is_live(),"RB opens Vigia section")
+	await press_key(KEY_S)
+	check(focused()=="nav:talents","WASD navigation uses same focus graph")
+	await press_key(KEY_ENTER)
+	check(view.current=="talents" and focus_is_live(),"Enter opens talents")
+	var mastery=Save.profile.mastery[Save.profile.character]
+	mastery.earned=4
+	mastery.points=4
+	view.show_camp("talents")
+	await settle()
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(focus_is_live() and focused().begins_with("talent:"),"D-pad enters talent tree")
+	var first_node=focused().trim_prefix("talent:")
+	await press_pad(JOY_BUTTON_A)
+	check(first_node in mastery.nodes and focus_is_live() and focused().begins_with("talent:"),"controller learns and repositions to eligible node")
+	var reset=find_button(view.content,"Redistribuir pontos")
+	reset.grab_focus()
+	await settle()
+	await press_pad(JOY_BUTTON_A)
+	check(view.confirmation_open and focused()=="Cancelar","controller opens in-game confirmation with safe default")
+	await press_pad(JOY_BUTTON_B)
+	check(not view.confirmation_open and focused()=="Redistribuir pontos" and first_node in mastery.nodes,"B cancels and restores prior focus")
+	await press_pad(JOY_BUTTON_A)
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(focused()=="Confirmar","D-pad reaches confirm")
+	await press_pad(JOY_BUTTON_A)
+	check(not view.confirmation_open and Save.profile.mastery[Save.profile.character].nodes.is_empty(),"A confirms talent reset")
+	await press_key(KEY_E)
+	check(view.current=="village" and view.menu_group==2,"E opens camp section")
+	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(view.current=="bestiary" and view.menu_group==3,"RB opens Codice")
+	await press_key(KEY_D)
+	check(focus_is_live(),"keyboard reaches bestiary")
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="title","B leaves grouped camp")
+	await press_key(KEY_ENTER)
+	await press_key(KEY_Q)
+	check(view.menu_group==3 and view.current=="bestiary","Q wraps from first to final section")
+	# All groups and pages are traversable with shoulder and directional controls.
+	for gi in range(view.GROUPS.size()):
+		var expected=view.GROUPS[view.menu_group][1]
+		for ix in range(expected.size()):
+			if view.current!=expected[ix]:
+				await press_pad(JOY_BUTTON_A)
+			check(view.current==expected[ix] and focus_is_live(),"section/controller opens "+str(expected[ix]))
+			if ix<expected.size()-1:
+				await press_pad(JOY_BUTTON_DPAD_DOWN)
+		await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="title","B after all pages returns title")
 
 func run():
 	Save.test_mode=true
@@ -195,12 +292,15 @@ func run():
 		check(distinct.size()==sheet[3].size(),"distinct valid cells "+group)
 	check(Data.ui_art.forest.region.size==Data.ui_art.crypt.region.size and Data.ui_art.forest.region.size.x==768 and Data.ui_art.forest.region.size.y==256 and Data.ui_art.crypt.region.position==Vector2(768,512),"biomes use actual 2x4 sheet")
 	check(Data.ART_ALIASES.keys().all(func(key):return Data.art_texture(key)!=null),"all aliases resolve")
+	await test_gamepad_and_keyboard()
 	for res in [Vector2i(960,540),Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2560,1080)]:
 		await test_size(res)
 	# Resize an existing page; no rebuilding necessary for card layout.
 	viewport.size=Vector2i(960,540)
 	await settle()
 	await click(find_button(view.ui,"JOGAR"))
+	await click(view.group_tabs[1])
+	await click(find_button(view.ui,"Equipamento"))
 	var grid=view.card_grids[0]
 	check(grid.columns==2,"compact cards in two columns")
 	viewport.size=Vector2i(1920,1080)

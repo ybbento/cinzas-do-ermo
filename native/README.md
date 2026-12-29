@@ -1,4 +1,4 @@
-# Cinzas do Ermo — combate reativo (2.0-native.11)
+# Cinzas do Ermo — Caderno dos Vigias (2.0-native.12)
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -27,8 +27,20 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Interação | G | LB |
 | Mapa | M | View |
 | Pausa | Esc ou P | Start |
+| Navegar nos menus | WASD ou setas | Direcional ou analógico esquerdo |
+| Confirmar no menu | Enter / Espaço | A |
+| Trocar seção no acampamento | Q / E | LB / RB |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Caderno dos Vigias — native.12
+- Menu principal com arte original e seleção nítida; quatro seções do acampamento (Caçada, Vigia, Acampamento e Códice), todas as 16 páginas preservadas. Troca rápida Q/E e LB/RB.
+- Seleção de mapas em lista e painel de bioma, guardião, nível, recompensa; contratos e descidas preservados. Capítulos de campanha concentrados em Crônicas.
+- Seleção de vigias com retrato, prévia de personagens bloqueados, habilidade e confirmação separada. Árvore de talentos em dois ramos com custo de 1/2 pontos, pré-requisitos, especialização e redistribuição.
+- Bestiário paginado e filtrado por criatura, guardião ou abatido; mantém segredos ocultos, fraquezas, padrões e dicas.
+- Anel de foco visível, restauração após ações, rolagem guiada pelo foco, navegação direcional explícita, repetição do analógico com zona morta e dicas adaptadas ao dispositivo. As escolhas durante a partida e pausa usam o mesmo foco. Importação de arquivo e login do Google abrem superfícies do sistema que têm controles próprios.
+- Referências de organização (não de reprodução visual): Halls of Torment (hub, Registro de Salões e LB/RB), Hades (clareza de progressão, custo e requisitos de melhorias). Arte original do projeto.
+- Mudança exclusiva da versão desktop; perfil, combate e assets de native.11 preservados.
 
 ### Combate reativo — native.11
 - Edrik: Talho e Ceifa marcam inimigos por 4 s, Estocada consome marca com +28% dano e +18 postura; Estocada da Guarda prioriza inimigos preparando ataques, consome marcas e ganha pressão adicional. Bastião de Sal revida uma vez por ativação e recupera Bravura; esquiva perfeita também dá Bravura. Juramento com 6 cargas lança eco após 0,65 s.

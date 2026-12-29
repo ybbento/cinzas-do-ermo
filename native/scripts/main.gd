@@ -32,6 +32,188 @@ var title_font: SystemFont
 var status = ""
 var card_grids: Array[GridContainer] = []
 var reduced_fx=false
+# Menu navigation state is session-only; existing profile schema is unchanged.
+const GROUPS=[["Caçada",["contracts","endgame","night","war","oaths"]],["Vigia",["heroes","talents","gear","weapons"]],["Acampamento",["village","alchemy","trade"]],["Códice",["bestiary","stories","challenges","legacy"]]]
+var group_tabs:Array[Button]=[]
+var nav_buttons:Dictionary={}
+var menu_focus:Dictionary={}
+var menu_group=0
+var bestiary_filter="all"
+var bestiary_page_index=0
+var bestiary_selected=""
+var hero_preview=""
+var nav_axis=Vector2.ZERO
+var nav_repeat=0.0
+var nav_latch=Vector2.ZERO
+var input_pad=false
+var footer_hint:Label
+var confirmation_open=false
+var confirmation_focus:Control
+
+func group_for(tab:String)->int:
+	for i in range(GROUPS.size()):
+		if tab in GROUPS[i][1]:return i
+	return 0
+
+func focusable_controls(node:Node)->Array[Control]:
+	var found:Array[Control]=[]
+	if node is Control and (not node.is_visible_in_tree() or node.is_queued_for_deletion()):return found
+	if node is BaseButton and not node.disabled and node.focus_mode!=Control.FOCUS_NONE:
+		found.append(node)
+	for child in node.get_children():found.append_array(focusable_controls(child))
+	return found
+
+func focus_id(b:Control)->String:
+	return str(b.get_meta("focus_id",b.text if b is Button else b.name))
+
+func remember_focus():
+	if mode=="camp" and is_instance_valid(ui):
+		var owner=get_viewport().gui_get_focus_owner()
+		if owner is Button and ui.is_ancestor_of(owner):
+			menu_focus[current]=focus_id(owner)
+
+func restore_camp_focus(tab:String,prefer_content:bool=false):
+	if mode!="camp" or current!=tab:return
+	var options=focusable_controls(ui)
+	var key=str(menu_focus.get(tab,""))
+	for b in options:
+		if prefer_content and not key.is_empty() and focus_id(b)==key:
+			b.grab_focus()
+			return
+	if prefer_content:
+		var candidates=focusable_controls(content)
+		if key.begins_with("talent:"):
+			for branch in Data.catalog.talents[Save.profile.character]:
+				for i in range(branch.size()-1):
+					if key=="talent:"+branch[i].id:
+						for b in candidates:
+							if focus_id(b)=="talent:"+branch[i+1].id:
+								b.grab_focus()
+								return
+			for b in candidates:
+				if focus_id(b).begins_with("talent:"):
+					b.grab_focus()
+					return
+		if not candidates.is_empty():
+			candidates[0].grab_focus()
+			return
+	if nav_buttons.has(tab):nav_buttons[tab].grab_focus()
+
+func switch_group(delta:int):
+	if mode!="camp":return
+	var next=posmod(menu_group+delta,GROUPS.size())
+	show_camp(GROUPS[next][1][0])
+
+func menu_hint()->String:
+	return "Direcional / analógico · Navegar     A · Confirmar     B · Voltar     LB/RB · Seções" if input_pad else "WASD / setas · Navegar     Enter · Confirmar     Esc · Voltar     Q/E · Seções"
+
+func navigate_menu(dir:Vector2):
+	var root:Control=overlay if is_instance_valid(overlay) and overlay.is_visible_in_tree() else ui
+	if not is_instance_valid(root):return
+	var items=focusable_controls(root)
+	if items.is_empty():return
+	var from=get_viewport().gui_get_focus_owner()
+	if not is_instance_valid(from) or not from in items:
+		items[0].grab_focus()
+		return
+	# Explicit section/list transitions keep D-pad navigation predictable even when scrolled.
+	if mode=="camp" and root==ui:
+		var nav=focus_id(from)
+		if nav.begins_with("nav:"):
+			var entries:Array=GROUPS[menu_group][1]
+			var idx=entries.find(nav.trim_prefix("nav:"))
+			if dir==Vector2.DOWN and idx<entries.size()-1:
+				nav_buttons[entries[idx+1]].grab_focus()
+				return
+			if dir==Vector2.UP:
+				if idx>0:nav_buttons[entries[idx-1]].grab_focus()
+				else:group_tabs[menu_group].grab_focus()
+				return
+			if dir==Vector2.RIGHT:
+				var candidates=focusable_controls(content)
+				if not candidates.is_empty():
+					if current=="talents":
+						for b in candidates:
+							if focus_id(b).begins_with("talent:"):
+								b.grab_focus()
+								return
+					candidates[0].grab_focus()
+					return
+		if nav.begins_with("group:"):
+			var idx=int(nav.trim_prefix("group:"))
+			if dir==Vector2.LEFT or dir==Vector2.RIGHT:
+				group_tabs[posmod(idx+int(dir.x),GROUPS.size())].grab_focus()
+				return
+			if dir==Vector2.DOWN:
+				nav_buttons[current].grab_focus()
+				return
+	var origin=from.get_global_rect().get_center()
+	var in_body=mode=="camp" and is_instance_valid(content) and content.is_ancestor_of(from)
+	var best:Control
+	var score=INF
+	for candidate in items:
+		if candidate==from:continue
+		var offset=candidate.get_global_rect().get_center()-origin
+		var along=offset.dot(dir)
+		if along<4:continue
+		var across=absf(offset.cross(dir))
+		# Prefer the same row or column without trapping focus inside a list.
+		var cost=along+across*2.5+(120.0 if across>along*1.5 else 0.0)
+		if in_body and dir==Vector2.DOWN and not content.is_ancestor_of(candidate):cost+=260
+		if cost<score:
+			score=cost
+			best=candidate
+	if is_instance_valid(best):best.grab_focus()
+
+func _input(event:InputEvent):
+	if mode=="playing":return
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+		input_pad=true
+		if is_instance_valid(footer_hint):footer_hint.text=menu_hint() if mode=="camp" else menu_hint().split("     LB/RB")[0]
+		if event.axis==JOY_AXIS_LEFT_X:nav_axis.x=event.axis_value
+		else:nav_axis.y=event.axis_value
+		var next=Vector2.ZERO
+		if nav_axis.length()>0.58:
+			next=Vector2(signf(nav_axis.x),0) if absf(nav_axis.x)>absf(nav_axis.y) else Vector2(0,signf(nav_axis.y))
+		if next!=nav_latch:
+			nav_latch=next
+			nav_repeat=0.32
+			if next!=Vector2.ZERO:navigate_menu(next)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.pressed:input_pad=true
+	elif event is InputEventKey and event.pressed:input_pad=false
+	if is_instance_valid(footer_hint):footer_hint.text=menu_hint() if mode=="camp" else menu_hint().split("     LB/RB")[0].split("     Q/E")[0]
+	if event is InputEventKey and event.pressed:
+		var key=event.physical_keycode if event.physical_keycode!=0 else event.keycode
+		if key==KEY_TAB:
+			var active_root=overlay if is_instance_valid(overlay) else ui
+			if is_instance_valid(active_root):
+				var all=focusable_controls(active_root)
+				if not all.is_empty():
+					var index=all.find(get_viewport().gui_get_focus_owner())
+					all[posmod(index+(-1 if event.shift_pressed else 1),all.size())].grab_focus()
+					get_viewport().set_input_as_handled()
+					return
+		if mode=="camp" and not confirmation_open and key in [KEY_Q,KEY_E] and not event.is_echo():
+			get_viewport().set_input_as_handled()
+			switch_group(-1 if key==KEY_Q else 1)
+			return
+		var dirs={KEY_W:Vector2.UP,KEY_UP:Vector2.UP,KEY_S:Vector2.DOWN,KEY_DOWN:Vector2.DOWN,KEY_A:Vector2.LEFT,KEY_LEFT:Vector2.LEFT,KEY_D:Vector2.RIGHT,KEY_RIGHT:Vector2.RIGHT}
+		if dirs.has(key):
+			get_viewport().set_input_as_handled()
+			navigate_menu(dirs[key])
+			return
+	elif event is InputEventJoypadButton and event.pressed:
+		if mode=="camp" and not confirmation_open and event.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			get_viewport().set_input_as_handled()
+			switch_group(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+			return
+		var dirs={JOY_BUTTON_DPAD_UP:Vector2.UP,JOY_BUTTON_DPAD_DOWN:Vector2.DOWN,JOY_BUTTON_DPAD_LEFT:Vector2.LEFT,JOY_BUTTON_DPAD_RIGHT:Vector2.RIGHT}
+		if dirs.has(event.button_index):
+			get_viewport().set_input_as_handled()
+			navigate_menu(dirs[event.button_index])
+			return
 
 func _ready():
 	var options=ConfigFile.new()
@@ -84,7 +266,13 @@ func create_theme():
 		elif state=="disabled":
 			fill=Color("#15201e")
 			border=Color("#34423a")
-		t.set_stylebox(state,"Button",box(fill,border,5))
+		var style=box(fill,border,4)
+		if state=="focus":
+			style.set_border_width_all(3)
+			style.border_color=Color("#f6d896")
+			style.bg_color=Color("#465044")
+			style.draw_center=false
+		t.set_stylebox(state,"Button",style)
 		t.set_color("font_color" if state=="normal" else "font_"+state+"_color","Button",CREAM if state!="disabled" else Color("#68786d"))
 	t.set_stylebox("panel","PanelContainer",box(PANEL,Color("#52604b"),2))
 	t.set_stylebox("background","ProgressBar",box(Color("#202c27"),Color("#45564a"),3))
@@ -118,6 +306,11 @@ func retire(control:Control):
 		control.queue_free()
 
 func clear_ui():
+	confirmation_open=false
+	confirmation_focus=null
+	nav_latch=Vector2.ZERO
+	nav_axis=Vector2.ZERO
+	footer_hint=null
 	retire(ui)
 	card_grids.clear()
 	ui=Control.new()
@@ -165,10 +358,20 @@ func text_line(parent: Node,value:String,size:int=18,color:Color=CREAM,serif:boo
 	parent.add_child(l)
 	return l
 
+func reveal_focused(b:Button):
+	# Container layout and scroll extents settle after a page is rebuilt.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(b) or b.is_queued_for_deletion() or not b.has_focus():return
+	var container=b.get_parent()
+	while container!=null:
+		if container is ScrollContainer:container.ensure_control_visible(b)
+		container=container.get_parent()
+
 func button(parent:Node,caption:String,action:Callable,enabled:bool=true) -> Button:
 	var b=Button.new()
 	b.text=caption
-	b.custom_minimum_size=Vector2(100,48)
+	b.custom_minimum_size=Vector2(100,44)
 	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	b.disabled=not enabled
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -176,6 +379,7 @@ func button(parent:Node,caption:String,action:Callable,enabled:bool=true) -> But
 		if is_instance_valid(b) and b.is_visible_in_tree() and not b.is_queued_for_deletion() and not b.disabled:
 			action.call(),CONNECT_DEFERRED)
 	parent.add_child(b)
+	b.focus_entered.connect(func():reveal_focused(b))
 	return b
 
 func decorate_button(b:Button,key:String,icon_size:int=30) -> Button:
@@ -276,33 +480,46 @@ func show_title():
 		arena.queue_free()
 		arena=null
 	clear_ui()
-	background("res://assets/ermo-camp.png",0.36)
-	var m=margin(ui,58,52)
+	background("res://assets/ermo-camp.png",0.32)
+	var m=margin(ui,46,28)
 	var root=VBoxContainer.new()
 	m.add_child(root)
-	var v=scroll_body(root)
-	v.alignment=BoxContainer.ALIGNMENT_CENTER
-	v.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
-	text_line(v,"Cinzas do Ermo",66,CREAM,true)
-	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA "+str(ProjectSettings.get_setting("application/config/version")).to_upper(),15,MUTED)
-	gap(v,22)
-	var rows=VBoxContainer.new()
-	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	rows.custom_minimum_size=Vector2(370,0)
-	v.add_child(rows)
-	var play=decorate_button(button(rows,"JOGAR",func(): show_camp("contracts")),"gear:blade",36)
-	decorate_button(button(rows,"CONTROLES E OPÇÕES",show_settings),"gear:shield",36)
-	decorate_button(button(rows,"IMPORTAR PERFIL WEB (.JSON)",import_dialog),"settlement:map",36)
-	decorate_button(button(rows,"CONTA GOOGLE E NUVEM",show_cloud),"reagent:prism",36)
-	decorate_button(button(rows,"SAIR",func(): get_tree().quit()),"gear:moon",36)
-	gap(v,16)
-	text_line(v,"%d vitórias   ·   %d abates   ·   %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],17,CREAM)
-	if not status.is_empty():
-		text_line(v,status,16,GOLD)
-	if not Save.save_error.is_empty():
-		text_line(v,Save.save_error,16,Color("#e79a75"))
+	var brand=text_line(root,"COMPANHIA DOS VIGIAS",15,GOLD)
+	brand.autowrap_mode=TextServer.AUTOWRAP_OFF
+	var h=HBoxContainer.new()
+	h.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	root.add_child(h)
+	var title_scroll=ScrollContainer.new()
+	title_scroll.custom_minimum_size.x=410
+	title_scroll.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	title_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	title_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	title_scroll.follow_focus=true
+	h.add_child(title_scroll)
+	var left=panel(title_scroll,Color("#101b17ef"))
+	left.get_parent().size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation",7)
+	text_line(left,"Cinzas do Ermo",48,CREAM,true)
+	text_line(left,"O Legado dos Vigias",23,GOLD,true)
+	gap(left,10)
+	var play=decorate_button(button(left,"JOGAR",func():show_camp("contracts")),"gear:blade",32)
+	play.custom_minimum_size.y=58
+	play.add_theme_stylebox_override("normal",box(Color("#3b4a34"),GOLD,4))
+	decorate_button(button(left,"CONTROLES E OPÇÕES",show_settings),"gear:shield",27)
+	decorate_button(button(left,"CONTA GOOGLE E NUVEM",show_cloud),"reagent:prism",27)
+	decorate_button(button(left,"IMPORTAR PERFIL WEB (.JSON)",import_dialog),"settlement:map",27)
+	decorate_button(button(left,"SAIR",func():confirm_choice("Sair do jogo?","O progresso salvo será mantido.",func():get_tree().quit())),"gear:moon",27)
+	text_line(left,"%d vitórias · %d abates · %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],15,MUTED)
+	if not status.is_empty():text_line(left,status,15,GOLD)
+	if not Save.save_error.is_empty():text_line(left,Save.save_error,15,Color("#e79a75"))
+	var filler=Control.new()
+	filler.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	h.add_child(filler)
+	var lower=HBoxContainer.new()
+	root.add_child(lower)
+	footer_hint=text_line(lower,menu_hint().split("     LB/RB")[0].split("     Q/E")[0],15,CREAM)
+	var version=text_line(lower,str(ProjectSettings.get_setting("application/config/version")),14,MUTED)
+	version.size_flags_horizontal=Control.SIZE_SHRINK_END
 	play.grab_focus()
 
 func show_settings():
@@ -314,7 +531,7 @@ func show_settings():
 	m.add_child(root)
 	var back=page_header(root,"Controles da Vigília","Voltar",show_title)
 	var v=scroll_body(root)
-	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Ataques e habilidades","Automáticos · ao alcançar inimigos"],["Esquiva","Espaço · A"],["Guarda e elixir","Automáticos · ao receber dano / vida baixa"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"],["Voltar nos menus","Esc · B"]]:
+	for pair in [["Mover","WASD / setas · analógico esquerdo"],["Ataques e habilidades","Automáticos · ao alcançar inimigos"],["Esquiva","Espaço · A"],["Guarda e elixir","Automáticos · ao receber dano / vida baixa"],["Interagir","G · LB"],["Mapa / pausa","M / Esc · View / Start"],["Tela cheia","F11"],["Navegar nos menus","WASD / setas · direcional / analógico"],["Confirmar e voltar","Enter / Esc · A / B"],["Trocar seção","Q/E · LB/RB"]]:
 		var row=HBoxContainer.new()
 		v.add_child(row)
 		var caption=text_line(row,pair[0],19,GOLD)
@@ -367,50 +584,62 @@ func import_dialog():
 	chooser.popup_centered_ratio(0.72)
 
 func show_camp(tab:String="contracts"):
+	var same=mode=="camp" and current==tab
+	remember_focus()
 	mode="camp"
 	current=tab
+	menu_group=group_for(tab)
 	Save.refresh()
 	if is_instance_valid(arena):
 		arena.queue_free()
 		arena=null
 	clear_ui()
-	background("res://assets/pedra-do-freixo.png",0.8)
-	var m=margin(ui,24,18)
+	background("res://assets/pedra-do-freixo.png",0.87)
+	var m=margin(ui,20,12)
 	var root=VBoxContainer.new()
+	root.add_theme_constant_override("separation",7)
 	m.add_child(root)
 	var top=HBoxContainer.new()
 	root.add_child(top)
-	var title=text_line(top,"Pedra do Freixo",34,GOLD,true)
+	var title=text_line(top,"Pedra do Freixo",29,GOLD,true)
 	title.autowrap_mode=TextServer.AUTOWRAP_OFF
-	var stats=text_line(top,"%s  ·  %d marcas"%[Data.catalog.heroes[Save.profile.character].name,Save.profile.marks],20)
+	var stats=text_line(top,"%s  ·  %d marcas"%[Data.catalog.heroes[Save.profile.character].name,Save.profile.marks],17,CREAM)
 	stats.autowrap_mode=TextServer.AUTOWRAP_OFF
 	stats.size_flags_horizontal=Control.SIZE_SHRINK_END
 	stats.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	var back=button(top,"Menu principal",show_title)
+	back.custom_minimum_size=Vector2(148,40)
 	back.size_flags_horizontal=Control.SIZE_SHRINK_END
-	back.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	back.custom_minimum_size.x=170
+	var tabs=HBoxContainer.new()
+	root.add_child(tabs)
+	group_tabs.clear()
+	for i in range(GROUPS.size()):
+		var index=i
+		var b=button(tabs,GROUPS[i][0],func():show_camp(GROUPS[index][1][0]))
+		b.set_meta("focus_id","group:"+str(i))
+		if i==menu_group:b.add_theme_stylebox_override("normal",box(Color("#384634"),GOLD,4))
+		group_tabs.append(b)
 	var h=HBoxContainer.new()
-	root.add_child(h)
 	h.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	var nav_scroll=ScrollContainer.new()
-	nav_scroll.custom_minimum_size=Vector2(225,0)
-	nav_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	nav_scroll.follow_focus=true
-	h.add_child(nav_scroll)
-	var nav=VBoxContainer.new()
-	nav.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	nav_scroll.add_child(nav)
-	for id in ORDER:
-		var b=decorate_button(button(nav,NAV[id],func(): show_camp(id)),"tab:"+id,29)
+	root.add_child(h)
+	var nav=panel(h,Color("#13211bea"))
+	nav.get_parent().size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	nav.get_parent().custom_minimum_size.x=226
+	nav.add_theme_constant_override("separation",5)
+	text_line(nav,GROUPS[menu_group][0],19,GOLD,true)
+	nav_buttons.clear()
+	for id in GROUPS[menu_group][1]:
+		var dest=id
+		var b=decorate_button(button(nav,NAV[id],func():show_camp(dest)),"tab:"+id,26)
+		b.set_meta("focus_id","nav:"+id)
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		if id==tab:
-			b.add_theme_stylebox_override("normal",box(Color("#384436"),GOLD,4))
-			b.grab_focus()
+		if id==tab:b.add_theme_stylebox_override("normal",box(Color("#384436"),GOLD,4))
+		nav_buttons[id]=b
 	var body=VBoxContainer.new()
+	body.add_theme_constant_override("separation",5)
 	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	h.add_child(body)
-	text_line(body,NAV[tab],30,CREAM,true)
+	text_line(body,NAV[tab],27,CREAM,true)
 	var scroll=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -420,30 +649,34 @@ func show_camp(tab:String="contracts"):
 	content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(content)
 	match tab:
-		"contracts": contracts_page()
-		"heroes": heroes_page()
-		"talents": talents_page()
-		"endgame": endgame_page()
-		"night": night_page()
-		"war": war_page()
-		"trade": trade_page()
-		"oaths": oaths_page()
-		"stories": stories_page()
-		"gear": gear_page()
-		"weapons": weapons_page()
-		"alchemy": alchemy_page()
-		"bestiary": bestiary_page()
-		"legacy": legacy_page()
-		"challenges": challenges_page()
-		"village": village_page()
+		"contracts":contracts_page()
+		"heroes":heroes_page()
+		"talents":talents_page()
+		"endgame":endgame_page()
+		"night":night_page()
+		"war":war_page()
+		"trade":trade_page()
+		"oaths":oaths_page()
+		"stories":stories_page()
+		"gear":gear_page()
+		"weapons":weapons_page()
+		"alchemy":alchemy_page()
+		"bestiary":bestiary_page()
+		"legacy":legacy_page()
+		"challenges":challenges_page()
+		"village":village_page()
 	var footer=HBoxContainer.new()
 	root.add_child(footer)
 	var region=Data.catalog.contracts[Save.profile.selected]
-	text_line(footer,region.name+(" · descida de 3 andares" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · infinita" if run_kind=="endless" else " · cerco" if run_kind=="siege" else " · defesa" if run_kind=="defense" else " · escolta" if run_kind=="escort" else " · provação" if run_kind=="depths" else ""),18,MUTED).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var start=decorate_button(button(footer,"INICIAR CAÇADA",func(): begin_run(false)),"gear:blade",32)
-	start.custom_minimum_size=Vector2(255,52)
+	var destination=region.name+(" · 3 pisos" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · "+{"endless":"Infinita","siege":"Cerco","defense":"Defesa","escort":"Escolta","depths":"Provação"}.get(run_kind,"Contrato"))
+	text_line(footer,destination,16,MUTED)
+	var start=decorate_button(button(footer,"INICIAR CAÇADA",func():begin_run(false)),"gear:blade",28)
+	start.set_meta("focus_id","start")
+	start.custom_minimum_size=Vector2(218,44)
 	start.size_flags_horizontal=Control.SIZE_SHRINK_END
-	start.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	footer_hint=text_line(root,menu_hint(),14,MUTED)
+	# Default to the selected section, restoring the previous control when rebuilding.
+	restore_camp_focus(tab,same)
 
 func cards(parent:Node,columns:int=3) -> GridContainer:
 	var g=GridContainer.new()
@@ -460,73 +693,107 @@ func _notification(what:int):
 			if is_instance_valid(g) and not g.is_queued_for_deletion():
 				g.columns=clampi(int((size.x-310)/250),1,int(g.get_meta("max_columns",3)))
 
+func select_contract(id:String,descend:bool=false):
+	Save.profile.selected=id
+	deep=descend
+	run_kind="contract"
+	Save.persist()
+	show_camp("contracts")
+
 func contracts_page():
-	text_line(content,"Escolhe o destino. Cinco regiões externas, duas masmorras; a descida é opcional.",17,MUTED)
-	var g=cards(content,3)
+	var row=HBoxContainer.new()
+	content.add_child(row)
+	var list=panel(row)
+	list.get_parent().custom_minimum_size.x=230
+	list.get_parent().size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	text_line(list,"REGIÕES DO ERMO",15,GOLD)
 	for id in Data.BIOME_ORDER.slice(0,7):
+		var key=id
 		var d=Data.catalog.contracts[id]
-		var v=panel(g,Color("#253327") if Save.profile.selected==id else PANEL)
-		texture(v,Data.ui_art[id],Vector2(0,110),true).set_meta("art_key","biome:"+id)
-		text_line(v,d.name,22,GOLD,true)
-		text_line(v,d.difficulty,14,MUTED)
-		text_line(v,d.desc,16)
-		text_line(v,"Guardião: "+Data.catalog.monsters[d.boss].name,15,MUTED)
-		button(v,"Selecionado" if Save.profile.selected==id else "Escolher",func():
-			Save.profile.selected=id
-			deep=false
-			run_kind="contract"
-			Save.persist()
-			show_camp("contracts"),Save.profile.selected!=id or run_kind!="contract")
-		if d.get("dungeon",false):
-			button(v,"Descida ativa" if Save.profile.selected==id and deep else "Preparar descida · 3 pisos",func():
-				Save.profile.selected=id
-				deep=true
-				run_kind="contract"
-				Save.persist()
-				show_camp("contracts"),not (Save.profile.selected==id and deep))
-	gap(content,12)
-	text_line(content,"Crônicas inacabadas",25,GOLD,true)
-	for chain in Data.catalog.chains:
-		var q=Save.profile.campaign[chain.id]
-		var v=panel(content)
-		art_heading(v,"settlement:map",chain.name+" · %d/%d capítulos"%[q.step,chain.quests.size()],22,Color(chain.color),42)
-		if q.step>=chain.quests.size():text_line(v,"Crônica concluída",17)
-		else:
-			var quest=chain.quests[int(q.step)]
-			text_line(v,quest.name+" — "+quest.story,17)
-			text_line(v,quest.objective+" · %d/%d · +%d marcas"%[q.progress,quest.goal,quest.marks],15,GOLD)
-			button(v,"Preparar capítulo",func():Save.profile.selected=quest.contract;run_kind="contract";deep=false;Save.persist();show_camp("contracts"))
-	if deep:
-		button(content,"Voltar ao contrato normal",func(): deep=false;show_camp("contracts"))
+		var b=button(list,d.name,func():select_contract(key))
+		b.set_meta("focus_id","map:"+id)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size",15)
+		b.custom_minimum_size.y=43
+		b.icon=Data.ui_art[id]
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",42)
+		if id==Save.profile.selected:b.add_theme_stylebox_override("normal",box(Color("#3b4936"),GOLD,4))
+	var id=Save.profile.selected
+	var d=Data.catalog.contracts[id]
+	var detail=panel(row,Color("#1b2922"))
+	texture(detail,Data.ui_art[id],Vector2(0,128),true).set_meta("art_key","biome:"+id)
+	text_line(detail,d.name,27,GOLD,true)
+	text_line(detail,d.difficulty+" · "+("Masmorra" if d.get("dungeon",false) else "Expedição exterior"),16,CREAM)
+	text_line(detail,d.desc,16,MUTED)
+	var boss=HBoxContainer.new()
+	detail.add_child(boss)
+	texture(boss,Data.enemy_texture(d.boss),Vector2(62,62))
+	var words=VBoxContainer.new()
+	boss.add_child(words)
+	words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	text_line(words,"GUARDIÃO",13,GOLD)
+	text_line(words,Data.catalog.monsters[d.boss].name,18)
+	text_line(detail,"Recompensa base: %d marcas · %d min de resistência"%[d.reward,ceili(float(d.time)/60)],15,MUTED)
+	if d.get("dungeon",false):
+		var normal=button(detail,"Contrato normal"+(" · ativo" if not deep and run_kind=="contract" else ""),func():select_contract(id,false))
+		normal.set_meta("focus_id","map:normal")
+		var desc=button(detail,"Descida de 3 pisos"+(" · ativa" if deep else ""),func():select_contract(id,true))
+		desc.set_meta("focus_id","map:deep")
+	elif run_kind!="contract":
+		button(detail,"Voltar ao contrato normal",func():select_contract(id))
+	var campaign=button(content,"Ver crônicas e capítulos",func():show_camp("stories"))
+	campaign.set_meta("focus_id","map:stories")
 
 func heroes_page():
-	var g=cards(content,3)
+	var row=HBoxContainer.new()
+	content.add_child(row)
+	var list=panel(row)
+	list.get_parent().custom_minimum_size.x=192
+	list.get_parent().size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	text_line(list,"VIGIAS",15,GOLD)
 	for id in Data.HERO_ORDER:
+		var key=id
 		var d=Data.catalog.heroes[id]
-		var v=panel(g,Color("#26362b") if id==Save.profile.character else PANEL)
-		if Data.hero_portraits.has(id):
-			var portrait=texture(v,Data.hero_portraits[id],Vector2(0,240))
-			portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-		else:
-			texture(v,Data.hero_texture(id),Vector2(0,155))
-		text_line(v,d.name,26,GOLD,true)
-		text_line(v,d.title+" · "+d.role,16,MUTED)
-		text_line(v,d.passive,15)
-		art_heading(v,"skill:"+id,"Automático · "+d.skill,17,GOLD,36,false)
-		text_line(v,d.skillDesc,15)
-		if id=="edrik":
-			text_line(v,"Estocada da Guarda · rompe postura no arco frontal; reage automaticamente a aparos e esquivas perfeitas.",14,CREAM)
-			text_line(v,"Bastião de Sal · escudo revida o primeiro impacto e gera Bravura.",14,CREAM)
-			var forms=HBoxContainer.new()
-			v.add_child(forms)
-			for pose in ["cut1","cut2","cleave"]:
-				texture(forms,Data.hero_pose("edrik",0,pose),Vector2(56,56))
-		if not Save.unlocked(id):
-			text_line(v,d.unlock,15,Color("#d69270"))
-		button(v,"Selecionado" if id==Save.profile.character else "Escolher" if Save.unlocked(id) else "Bloqueado",func():
-			Save.profile.character=id
-			Save.persist()
-			show_camp("heroes"),Save.unlocked(id) and id!=Save.profile.character)
+		var b=button(list,d.name+("" if Save.unlocked(id) else " · bloqueado"),func():
+			hero_preview=key
+			show_camp("heroes"))
+		b.set_meta("focus_id","hero:"+id)
+		b.icon=Data.hero_texture(id)
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",44)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size",16)
+		b.custom_minimum_size.y=48
+		if id==hero_preview or (hero_preview.is_empty() and id==Save.profile.character):b.add_theme_stylebox_override("normal",box(Color("#384634"),GOLD,4))
+	var id=hero_preview if Data.catalog.heroes.has(hero_preview) else Save.profile.character
+	var d=Data.catalog.heroes[id]
+	var detail=panel(row,Color("#18271e"))
+	var portrait_row=HBoxContainer.new()
+	detail.add_child(portrait_row)
+	var portrait=texture(portrait_row,Data.hero_portraits.get(id,Data.hero_texture(id)),Vector2(176,252))
+	portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	var bio=VBoxContainer.new()
+	portrait_row.add_child(bio)
+	bio.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	text_line(bio,d.name,29,GOLD,true)
+	text_line(bio,d.title+" · "+d.role,16,MUTED)
+	text_line(bio,d.desc,15)
+	art_heading(bio,"skill:"+id,d.skill,18,GOLD,34,false)
+	text_line(detail,d.passive,16)
+	text_line(detail,d.skillDesc,16,MUTED)
+	if id=="edrik":
+		var forms=HBoxContainer.new()
+		detail.add_child(forms)
+		for pose in ["cut1","cut2","cleave"]:texture(forms,Data.hero_pose("edrik",0,pose),Vector2(48,48))
+		text_line(forms,"Talho · Estocada · Ceifa",15,GOLD)
+	if not Save.unlocked(id):text_line(detail,d.unlock,15,Color("#d69270"))
+	var equip=button(detail,"Selecionado" if id==Save.profile.character else "Escolher vigia" if Save.unlocked(id) else "Bloqueado",func():
+		Save.profile.character=id
+		Save.persist()
+		show_camp("heroes"),Save.unlocked(id) and id!=Save.profile.character)
+	equip.set_meta("focus_id","hero:equip")
+	button(detail,"Árvore de talentos",func():show_camp("talents"),id==Save.profile.character)
 
 func gear_page():
 	text_line(content,"Equipamentos persistentes · %d/120"%Save.profile.gear.size(),17,MUTED)
@@ -609,21 +876,77 @@ func alchemy_page():
 			Save.persist()
 			show_camp("alchemy"),equipped or Save.profile.stock[id]>0)
 
-func bestiary_page():
-	text_line(content,"39 fichas preservadas da v2.0. Criaturas de conteúdo ainda não portado aparecem como registros.",17,MUTED)
-	var g=cards(content,3)
+func bestiary_ids()->Array:
+	var ids=[]
 	for id in Data.catalog.monsters:
-		if Data.catalog.monsters[id].get("secret",false) and not Save.profile.legacy.discovered.get(id,false):continue
 		var d=Data.catalog.monsters[id]
-		var v=panel(g)
-		texture(v,Data.enemy_texture(id),Vector2(0,105))
-		text_line(v,d.name,21,GOLD,true)
-		text_line(v,d.family+" · %d abates"%Save.profile.bestiary.get(id,0),14,MUTED)
-		text_line(v,d.desc,15)
-		for k in d.weak:
-			art_heading(v,"damage:"+k,"%s ×%.2f"%[{"steel":"Aço","arcane":"Runa","salt":"Sal","fire":"Fogo","venom":"Veneno"}.get(k,k),d.weak[k]],14,CREAM,25,false)
-		text_line(v,d.get("combatTip",""),14,GOLD)
-		text_line(v,d.tip,15,MUTED)
+		if d.get("secret",false) and not Save.profile.legacy.discovered.get(id,false):continue
+		if bestiary_filter=="boss" and d.attack!="boss":continue
+		if bestiary_filter=="regular" and d.attack=="boss":continue
+		if bestiary_filter=="known" and Save.profile.bestiary.get(id,0)<=0:continue
+		ids.append(id)
+	return ids
+
+func bestiary_page():
+	var filters=HBoxContainer.new()
+	content.add_child(filters)
+	for pair in [["all","Todos"],["regular","Criaturas"],["boss","Guardiões"],["known","Abatidos"]]:
+		var key=pair[0]
+		var f=button(filters,pair[1],func():
+			bestiary_filter=key
+			bestiary_page_index=0
+			bestiary_selected=""
+			show_camp("bestiary"))
+		f.set_meta("focus_id","beast-filter:"+key)
+		if bestiary_filter==key:f.add_theme_stylebox_override("normal",box(Color("#384634"),GOLD,4))
+	var ids=bestiary_ids()
+	if ids.is_empty():
+		text_line(content,"Nenhum registro nesta categoria.",18,MUTED)
+		return
+	var pages=ceili(ids.size()/6.0)
+	bestiary_page_index=clampi(bestiary_page_index,0,pages-1)
+	var visible=ids.slice(bestiary_page_index*6,(bestiary_page_index+1)*6)
+	if not bestiary_selected in visible:bestiary_selected=visible[0]
+	var row=HBoxContainer.new()
+	content.add_child(row)
+	var list=panel(row)
+	list.get_parent().custom_minimum_size.x=231
+	list.get_parent().size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	text_line(list,"%d registros · %d/%d"%[ids.size(),bestiary_page_index+1,pages],15,MUTED)
+	for id in visible:
+		var key=id
+		var b=button(list,Data.catalog.monsters[id].name,func():
+			bestiary_selected=key
+			show_camp("bestiary"))
+		b.set_meta("focus_id","beast:"+id)
+		b.icon=Data.enemy_texture(id)
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",36)
+		b.add_theme_font_size_override("font_size",15)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		if id==bestiary_selected:b.add_theme_stylebox_override("normal",box(Color("#384634"),GOLD,4))
+	var pager=HBoxContainer.new()
+	list.add_child(pager)
+	button(pager,"Anterior",func():bestiary_page_index-=1;show_camp("bestiary"),bestiary_page_index>0).set_meta("focus_id","beast:prev")
+	button(pager,"Próxima",func():bestiary_page_index+=1;show_camp("bestiary"),bestiary_page_index<pages-1).set_meta("focus_id","beast:next")
+	var id=bestiary_selected
+	var d=Data.catalog.monsters[id]
+	var detail=panel(row)
+	var intro=HBoxContainer.new()
+	detail.add_child(intro)
+	texture(intro,Data.enemy_texture(id),Vector2(112,112))
+	var desc=VBoxContainer.new()
+	intro.add_child(desc)
+	desc.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	text_line(desc,d.name,24,GOLD,true)
+	text_line(desc,d.family+" · %d abates"%Save.profile.bestiary.get(id,0),15,MUTED)
+	text_line(detail,d.desc,16)
+	text_line(detail,"Padrão de ataque",17,GOLD)
+	text_line(detail,d.get("combatTip",d.attack),16)
+	text_line(detail,"Fraquezas e resistências",17,GOLD)
+	for k in d.weak:
+		art_heading(detail,"damage:"+k,"%s ×%.2f"%[{"steel":"Aço","arcane":"Runa","salt":"Sal","fire":"Fogo","venom":"Veneno"}.get(k,k),d.weak[k]],15,CREAM,25,false)
+	text_line(detail,d.tip,16,MUTED)
 
 func legacy_page():
 	text_line(content,"Conquistas · %d/12"%Save.profile.legado.titles.size(),19,GOLD)
@@ -712,34 +1035,63 @@ func village_page():
 	button(content,"Iniciar nova crônica",func():confirm_choice("Ascender prestígio?","Teus equipamentos, edifícios e talentos ficam; a crônica reinicia.",func():Save.prestige();show_camp("village")),s.ending!=null and s.cycle.endgame and s.rank<10)
 	text_line(content,"Visita Guerra do Ermo para conquistar postos e defender a vila. Mercado ajusta preços e estoque conforme a fronteira.",15,MUTED)
 
+func close_confirmation():
+	if not confirmation_open:return
+	confirmation_open=false
+	retire(overlay)
+	overlay=null
+	if is_instance_valid(confirmation_focus) and not confirmation_focus.is_queued_for_deletion():
+		confirmation_focus.grab_focus()
+	confirmation_focus=null
+
 func confirm_choice(title_value:String,desc:String,action:Callable):
-	var dialog=ConfirmationDialog.new()
-	dialog.title=title_value
-	dialog.dialog_text=desc
-	add_child(dialog)
-	dialog.confirmed.connect(func():dialog.queue_free();action.call())
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered()
+	confirmation_focus=get_viewport().gui_get_focus_owner()
+	confirmation_open=true
+	var v=modal(title_value,desc)
+	var actions=HBoxContainer.new()
+	v.add_child(actions)
+	var cancel=button(actions,"Cancelar",close_confirmation)
+	var yes=button(actions,"Confirmar",func():
+		close_confirmation()
+		action.call())
+	yes.add_theme_stylebox_override("normal",box(Color("#384634"),GOLD,4))
+	cancel.grab_focus()
 
 func talents_page():
 	var id=Save.profile.character
 	var m=Save.profile.mastery[id]
-	text_line(content,"%s · %d pontos disponíveis / %d conquistados"%[Data.catalog.heroes[id].name,m.points,m.earned],24,GOLD,true)
-	text_line(content,"Ganha 1 ponto ao sobreviver 60 segundos ou eliminar 35 criaturas, e mais 2 ao vencer. Talentos aprendidos em sequência.",17,MUTED)
+	var top=HBoxContainer.new()
+	content.add_child(top)
+	art_heading(top,"skill:"+id,"%s · %d pontos livres"%[Data.catalog.heroes[id].name,m.points],22,GOLD,40)
+	var reset=button(top,"Redistribuir pontos",func():confirm_choice("Redistribuir talentos?","Todos os pontos conquistados retornam.",func():Save.respec(id);show_camp("talents")),not m.nodes.is_empty())
+	reset.custom_minimum_size.x=170
+	reset.size_flags_horizontal=Control.SIZE_SHRINK_END
+	text_line(content,"%d conquistados · +1 ao sobreviver 60 s ou 35 abates; +2 por vitória."%m.earned,15,MUTED)
 	var g=cards(content,2)
 	for j in range(2):
 		var v=panel(g)
 		text_line(v,Data.catalog.talentBranches[id][j],23,GOLD,true)
+		var tier=0
 		for talent in Data.catalog.talents[id][j]:
-			art_heading(v,Data.stat_art(talent.stats,"skill:"+id),talent.name,19,CREAM,36,false)
-			text_line(v,talent.desc,15,MUTED)
-			button(v,"Aprendido" if talent.id in m.nodes else "Aprender",func():Save.learn_talent(id,talent.id);show_camp("talents"),Save.talent_ready(id,talent.id))
-	button(content,"Redistribuir pontos",func():confirm_choice("Redistribuir talentos?","Todos os pontos conquistados retornam.",func():Save.respec(id);show_camp("talents")),not m.nodes.is_empty())
-	text_line(content,"Especializações · desbloqueio com 3 pontos conquistados",24,GOLD,true)
+			tier+=1
+			var learned=talent.id in m.nodes
+			var ready=Save.talent_ready(id,talent.id)
+			var cost=2 if tier==3 else 1
+			var prereq=tier==1 or Data.catalog.talents[id][j][tier-2].id in m.nodes
+			var node=panel(v,Color("#304234") if learned else Color("#223427") if ready else Color("#18231e"))
+			art_heading(node,Data.stat_art(talent.stats,"skill:"+id),"%d · %s"%[tier,talent.name],18,GOLD if learned or ready else MUTED,38,false)
+			text_line(node,talent.desc,15,CREAM)
+			var b=button(node,"Aprendido" if learned else "Aprender · %d ponto(s)"%cost if ready else "Bloqueado · "+("pré-requisito" if not prereq else "%d ponto(s)"%cost),func():Save.learn_talent(id,talent.id);show_camp("talents"),ready)
+			b.set_meta("focus_id","talent:"+talent.id)
+			b.custom_minimum_size.y=38
+			if tier<3:
+				var link=text_line(v,"│",17,GOLD if learned else MUTED)
+				link.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	text_line(content,"Especializações · desbloqueio com 3 pontos conquistados",23,GOLD,true)
 	var specs=cards(content,2)
 	for spec in Data.catalog.specializations[id]:
 		var v=panel(specs)
-		art_heading(v,Data.stat_art(spec.stats,"skill:"+id),spec.name,21,GOLD,46)
+		art_heading(v,Data.stat_art(spec.stats,"skill:"+id),spec.name,21,GOLD,42)
 		text_line(v,spec.desc,16)
 		button(v,"Ativa" if Save.profile.specialization.get(id)==spec.id else "Selecionar",func():Save.spec(id,spec.id);show_camp("talents"),m.earned>=3 and Save.profile.specialization.get(id)!=spec.id)
 	button(content,"Remover especialização",func():Save.spec(id,null);show_camp("talents"),Save.profile.specialization.get(id)!=null)
@@ -969,8 +1321,16 @@ func build_hud():
 	hud.time=text_line(obj,"",16,MUTED)
 	var right=VBoxContainer.new()
 	top.add_child(right)
-	decorate_button(button(right,"Mapa · M",show_map),"settlement:map",24)
-	decorate_button(button(right,"Pausa · Esc",show_pause),"reagent:hourglass",24)
+	var map_button=decorate_button(button(right,"Mapa · M",show_map),"settlement:map",22)
+	map_button.custom_minimum_size.x=138
+	map_button.autowrap_mode=TextServer.AUTOWRAP_OFF
+	map_button.add_theme_font_size_override("font_size",16)
+	map_button.focus_mode=Control.FOCUS_NONE
+	var pause_button=decorate_button(button(right,"Pausa · Esc",show_pause),"reagent:hourglass",22)
+	pause_button.custom_minimum_size.x=138
+	pause_button.autowrap_mode=TextServer.AUTOWRAP_OFF
+	pause_button.add_theme_font_size_override("font_size",16)
+	pause_button.focus_mode=Control.FOCUS_NONE
 	var boss=PanelContainer.new()
 	boss.add_theme_stylebox_override("panel",box(Color("#191919c9"),Color("#b9786c"),4))
 	outer.add_child(boss)
@@ -1059,6 +1419,8 @@ func notice(s:String):
 		status_time=3.0
 
 func modal(title:String,description:String) -> VBoxContainer:
+	nav_latch=Vector2.ZERO
+	nav_axis=Vector2.ZERO
 	retire(overlay)
 	overlay=Control.new()
 	ui.add_child(overlay)
@@ -1157,6 +1519,11 @@ func toggle_fullscreen():
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func _process(dt):
+	if mode!="playing" and nav_latch!=Vector2.ZERO:
+		nav_repeat-=dt
+		if nav_repeat<=0:
+			navigate_menu(nav_latch)
+			nav_repeat=0.14
 	if mode=="playing":
 		update_hud()
 		if DisplayServer.get_name()!="headless" and is_instance_valid(arena) and arena.move_axis.length()>0.2:
@@ -1189,6 +1556,9 @@ func _unhandled_input(event:InputEvent):
 		return
 	if not (pause or cancel):return
 	get_viewport().set_input_as_handled()
+	if confirmation_open:
+		close_confirmation()
+		return
 	match mode:
 		"pause","map":resume_run()
 		"settings","camp":show_title()
@@ -1275,6 +1645,18 @@ func oaths_page():
 	if active!=null:button(content,"Cancelar juramento",func():Save.profile.oaths.active=null;Save.persist();show_camp("oaths"))
 
 func stories_page():
+	text_line(content,"Crônicas inacabadas",25,GOLD,true)
+	for chain in Data.catalog.chains:
+		var q=Save.profile.campaign[chain.id]
+		var v=panel(content)
+		art_heading(v,"settlement:map",chain.name+" · %d/%d capítulos"%[q.step,chain.quests.size()],22,Color(chain.color),42)
+		if q.step>=chain.quests.size():text_line(v,"Crônica concluída",17)
+		else:
+			var quest=chain.quests[int(q.step)]
+			text_line(v,quest.name+" — "+quest.story,17)
+			text_line(v,quest.objective+" · %d/%d · +%d marcas"%[q.progress,quest.goal,quest.marks],15,GOLD)
+			button(v,"Preparar capítulo",func():select_contract(quest.contract))
+	gap(content,9)
 	text_line(content,"Escolhas permanentes e guardiões ocultos",25,GOLD,true)
 	for id in Data.catalog.stories:
 		var d=Data.catalog.stories[id]
