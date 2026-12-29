@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.7: A Guerra do Ermo
+# Cinzas do Ermo — v1.8: Caravanas do Ermo
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,13 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Novidades v1.8 — Caravanas do Ermo
+- **Intendência** em Vilarejo: cinco rotas ligadas aos territórios (Caminho do Freixo, Estrada dos Sinos, Passagem das Juncas, Trilha da Geada e Estrada Rubra). A primeira é aberta; as outras dependem do domínio. A escolta inicia a guerra, caso ainda não esteja ativa. Escolhe preparação antes de sair.
+- **Escolta:** carroça com carga de 110 de integridade, +22 por nível de posto, desenho original e animal de tração animado; avança enquanto o vigia está a até 145 unidades. Duas emboscadas com inimigos cujo alvo é a carroça, que perde integridade por atacantes próximos. Derrota todos os invasores em cada parada e chega ao destino em até 180 s. Risco de 0–3 depende de corrupção e pressão territorial. Pausa/mapa funcionam normalmente.
+- Entrega concede marcas (14–24 base +3 por risco +8 pela primeira da rota), materiais, reputação e reduz corrupção e pressão locais. Avança um turno, desconta 27 de ameaça ao Freixo e restaura os suprimentos se a ameaça ficar abaixo de 60. Falha relevante aumenta ameaça e contabiliza perda. A rota fica indisponível por mais um turno após entrega/perda; retirada imediata não avança a campanha nem gera prêmio de escolta.
+- **Mercado do Freixo:** compra e venda de seis ingredientes por unidade. Estoque e procura limitados por turno; compra varia com escassez, corrupção e domínio/reconstrução do posto produtor. Venda sempre abaixo do preço de compra, com procura limitada a quatro por ingrediente. A cada três entregas aumenta estoque inicial em um, até +2. Sem progresso offline ou recarga pelo refresh da página.
+- Dados normalizados no perfil v7, incluindo rotas e transações; migração de saves anteriores; sem alterações Firebase. As escoltas mantêm equipamento, habilidades, elixires, HUD e minimapa; não avançam vitórias de caçadas, juramentos ou cercos. Operações voltam diretamente à Intendência pelo botão de resultado.
 
 ## Novidades v1.7 — A Guerra do Ermo
 - **Campanha territorial opcional:** em Vilarejo → Guerra, ativa a campanha ou inicia o primeiro cerco. Cinco territórios correspondem aos biomas externos, cada um com controlador, facção rival, pressão territorial, corrupção e posto. Turnos avançam ao encerrar um contrato comum com 25 s, 12 abates ou vitória, ou uma operação relevante; não avançam offline, em treino, sobrevivência infinita ou provação.

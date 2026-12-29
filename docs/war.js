@@ -55,14 +55,14 @@ function warCanSiege(id,w=profile.war){
  return !q.claimed||q.corruption>=60||q.contest>=30;
 }
 function warPlan(kind,id){
- const w=profile.war;if(kind==="defense"&&w.threat>=WAR_RAID)return {kind,region:"forest",threat:w.threat};
+ const w=profile.war;if(kind==="escort")return tradePlan(id);if(kind==="defense"&&w.threat>=WAR_RAID)return {kind,region:"forest",threat:w.threat};
  if(kind!=="siege"||!warCanSiege(id))return null;
  const q=w.regions[id],d=WAR_TERRITORIES[id];
  return {kind,region:id,owner:profile.settlement.faction||"watch",corruption:q.corruption,boss:q.corruption>=60?d.boss:"gatecaptain",first:!q.conquests};
 }
 function warLaunch(kind,id){
  if(mode!=="menu")return false;const spec=warPlan(kind,id);
- if(!spec)return false;profile.war.enabled=true;menuTab="war";start(false,spec);return true;
+ if(!spec)return false;profile.war.enabled=true;menuTab=kind==="escort"?"trade":"war";start(false,spec);return true;
 }
 function warEnable(){if(mode!=="menu"||profile.war.enabled)return false;profile.war.enabled=true;saveProfile();renderMenu();return true}
 function warPostCost(id){
@@ -87,7 +87,7 @@ function warOpt(spec){
  const o=trainingConfig();return {...o,kind:"war",warKind:spec.kind,bonus:1+profile.settlement.rank*.03,relic:profile.endgame.relic};
 }
 function warContract(base,spec){
- return {...base,name:spec.kind==="defense"?"Defesa de Pedra do Freixo":"Cerco · "+WAR_TERRITORIES[spec.region].post,boss:spec.boss||base.boss,time:spec.kind==="defense"?150:220,reward:0};
+ return {...base,name:spec.kind==="escort"?"Escolta · "+TRADE_ROUTES[spec.region].name:spec.kind==="defense"?"Defesa de Pedra do Freixo":"Cerco · "+WAR_TERRITORIES[spec.region].post,boss:spec.boss||base.boss,time:spec.kind==="escort"?180:spec.kind==="defense"?150:220,reward:0};
 }
 function warMessage(w){
  if(!w.last)return "As fronteiras aguardam tua primeira campanha.";
@@ -104,7 +104,7 @@ function warBar(label,n,color){
 }
 function warHTML(){
  const w=profile.war,owned=WAR_IDS.filter(id=>w.regions[id].claimed).length;
- let h='<section class="war-command">'+artScene("chronicle","war-banner")+'<div class="war-command-body"><small>CAMPANHA TERRITORIAL · TURNO '+w.turn+'</small><h3>A Guerra do Ermo</h3><div class="war-summary"><span><b>'+owned+'/5</b> territórios</span><span><b>'+w.sieges+'</b> cercos vencidos</span><span><b>'+w.defenses+'</b> defesas</span></div><p>Aliança: '+warOwner(profile.settlement.faction||"watch")+'</p><p>'+warMessage(w)+'</p>'+(!w.enabled?'<p>Ativa a campanha ou inicia um cerco para começar os conflitos.</p><button class="tiny" data-war-enable="1">Ativar campanha</button>':"")+'</div></section>'+
+ let h='<section class="war-command">'+artScene("chronicle","war-banner")+'<div class="war-command-body"><small>CAMPANHA TERRITORIAL · TURNO '+w.turn+'</small><h3>A Guerra do Ermo</h3><div class="war-summary"><span><b>'+owned+'/5</b> territórios</span><span><b>'+w.sieges+'</b> cercos vencidos</span><span><b>'+w.defenses+'</b> defesas</span></div><p>Aliança: '+warOwner(profile.settlement.faction||"watch")+'</p><p>'+warMessage(w)+'</p>'+(!w.enabled?'<p>Ativa a campanha ou inicia um cerco para começar os conflitos.</p><button class="tiny" data-war-enable="1">Ativar campanha</button>':"")+'<button class="tiny alt" data-village-tab="trade">Rotas e comércio</button></div></section>'+
  '<section class="war-raid '+(w.threat>=WAR_RAID?"war-danger":"")+'"><h3>Pedra do Freixo</h3>'+warBar("Ameaça de invasão",w.threat,w.threat>=WAR_RAID?"#db8b76":"#d0b374")+'<p>'+(w.threat>=WAR_RAID?"Invasores a caminho. Protege a muralha em três ondas.":"A ameaça cresce ao encerrar expedições relevantes; invasão disponível a partir de 60.")+'</p>'+(w.supplyBroken?'<p class="war-warning">Suprimentos danificados: −1 elixir nas caçadas comuns até defender a vila.</p>':'')+'<button class="tiny" data-war-sortie="defense" '+(w.threat<WAR_RAID?"disabled":"")+'>Defender o vilarejo</button></section>'+
  '<p class="section-note">Conquista posições: permanece 8 s em cada um dos dois círculos, depois derrota o comandante. Operações de guerra têm dificuldade própria (sem maldições). Prepara o vigia antes de partir. Mudanças de domínio acontecem por caçada, não em tempo real.</p><div class="war-territories">';
  for(const id of WAR_IDS){
@@ -124,7 +124,7 @@ function warAdvance(r,win){
  const w=profile.war;
  if(!w.enabled||w.turn>=1000000)return;
  w.turn++;
- const mission=r.warMission,exclude=mission?.kind==="siege"?mission.region:null;
+ const mission=r.warMission,exclude=["siege","escort"].includes(mission?.kind)?mission.region:null;
  let id=WAR_IDS[(w.turn-1)%WAR_IDS.length];if(id===exclude)id=WAR_IDS[(w.turn)%WAR_IDS.length];
  const q=w.regions[id],candidate=q.rival;
  q.contest=clamp(q.contest+20-(q.claimed?q.post*6:0),0,100);q.corruption=clamp(q.corruption+8,0,100);
@@ -145,7 +145,7 @@ function settleWar(r,win){
   if(!w.enabled||r.endgame.kind!=="contract"||!meaningful)return {marks:0,html:""};
   warAdvance(r,win);return {marks:0,html:'<p class="war-result">⚑ '+warMessage(w)+' · Ameaça ao Freixo: '+w.threat+'/100</p>'};
  }
- if(m.settled)return {marks:0,html:""};m.settled=true;
+ if(m.settled)return {marks:0,html:""};m.settled=true;if(m.kind==="escort")return settleTrade(r,win,meaningful);
  let marks=0,note="";
  if(win&&m.success){
   if(m.kind==="siege"){
@@ -179,6 +179,7 @@ function makeWarArena(r,spec){
  const sites=spec.kind==="siege"?[{type:"warGate",x:-235,y:0},{type:"warFlag",x:235,y:0}]:[{type:"warBeacon",x:0,y:0}];
  for(const [i,s] of sites.entries())m.sites.push({...s,id:8000+i,seen:true,done:false,war:true});
  r.warMission={...spec,stage:0,charge:0,spawnAt:.5,spawnSerial:0,success:false,failed:false,settled:false,deadline:r.contract.time,wave:0,waveUnits:[],nextWave:1,integrity:100,maxIntegrity:100,bossUnit:null};
+ if(spec.kind==="escort")setupTradeEscort(r,spec);
  if(spec.kind==="defense"){
   const maximum=100+15*profile.settlement.buildings.walls;r.warMission.integrity=r.warMission.maxIntegrity=maximum;
  }
@@ -205,6 +206,7 @@ function warBossDefeated(e){
 }
 function warEnemyDirective(r,e,dt,speed){
  const w=r.warMission,p=r.player;
+ if(w?.kind==="escort")return tradeEnemyDirective(r,e,dt,speed);
  if(w?.kind!=="defense"||!e.warRaider||e.state!=="walk"||dist(e,p)<90)return false;
  const q=r.expedition.sites[0],d=dist(e,q);if(d<45+e.r){
   if(e.attackCd<=0){e.attackCd=1.15;e.swing=.36;const angle=Math.atan2(q.y-e.y,q.x-e.x);
@@ -217,6 +219,7 @@ function warEnemyDirective(r,e,dt,speed){
 function warTick(r,dt){
  const w=r.warMission;if(!w||w.success||w.failed)return;
  if(r.t>=w.deadline){w.failed=true;return}
+ if(w.kind==="escort"){tradeEscortTick(r,dt);return}
  if(w.kind==="siege"){
   const site=r.expedition.sites[w.stage];const live=r.enemies.filter(e=>!e.dead).length;
   if(r.t>=w.spawnAt&&live<17){
@@ -253,12 +256,14 @@ function warTick(r,dt){
 }
 function warObjective(r){
  const w=r.warMission;if(!w)return "";
+ if(w.kind==="escort")return tradeObjective(r);
  if(w.kind==="defense")return "Onda "+w.wave+"/3 · Muralha "+Math.ceil(w.integrity/w.maxIntegrity*100)+"%";
  if(w.stage<2)return (w.stage===0?"Portão oeste":"Estandarte leste")+" · "+Math.floor(w.charge)+"/8 s";
  return "Derrota "+MONSTERS[w.boss].name;
 }
 function warStatus(r){
  const w=r.warMission;if(!w)return "";
+ if(w.kind==="escort")return tradeStatus(r);
  return (w.kind==="defense"?"Defende a muralha":"Cerco · "+Math.min(2,w.stage)+"/2 posições")+" · Restam "+timeFmt(Math.max(0,w.deadline-r.t));
 }
 function warPattern(e,stage,seq){
@@ -311,7 +316,7 @@ function drawWarMonster(c,e,t,angle,portrait=false){
  c.restore();
 }
 function drawWarArena(c,r){
- const w=r.warMission;if(!w)return;
+ const w=r.warMission;if(!w)return;if(w.kind==="escort"){drawTradeArena(c,r);return}
  const l=r.expedition.limit;c.save();
  // Palisade and gatehouses make the war arena visually distinct.
  for(let x=-l.x+12;x<l.x;x+=28)for(const y of [-l.y+12,l.y-12]){

@@ -5,7 +5,7 @@ class Node{
 }
 const nodes=new Map(),storage=new Map();storage.set("cinzas-do-ermo-profile-v1",JSON.stringify({version:2,marks:17,best:120,kills:52,wins:1,runs:3,up:{vital:2,steel:1,herbs:0},bag:{resin:3,salt:3,tooth:2,herb:4,essence:1,fungus:2},stock:{fire:0,salt:0,venom:0,potion:0,tonic:0},bestiary:{husk:12},contracts:{forest:{wins:1,best:120,runs:3}},selected:"forest",loadout:{oil:null}}));
 const cx=vm.createContext({console,Math,Map,Set,JSON,Number,Array,Date,Infinity,innerWidth:1200,innerHeight:800,devicePixelRatio:1,performance:{now:()=>0},navigator:{maxTouchPoints:0},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k)},createElement:()=>new Node(),addEventListener(){},querySelectorAll:()=>[]},addEventListener(){},requestAnimationFrame(){},setTimeout:()=>0,clearTimeout(){},window:{}});
-vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/mobile.js","docs/oaths.js","docs/war.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
+vm.runInContext(["docs/art.js","docs/content.js","docs/systems.js","docs/adventure.js","docs/campaign.js","docs/legacy.js","docs/endgame.js","docs/input.js","docs/choices.js","docs/heroes.js","docs/sprites.js","docs/creatures.js","docs/immersion.js","docs/scenery.js","docs/soundscape.js","docs/world.js","docs/tactics.js","docs/depths.js","docs/settlement.js","docs/arena.js","docs/combat.js","docs/forge-combat.js","docs/scars.js","docs/secrets.js","docs/mobile.js","docs/oaths.js","docs/war.js","docs/trade.js","docs/game.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n"),cx);
 const r=s=>vm.runInContext(s,cx),eq=(s,v)=>assert.equal(r(s),v),near=(s,v)=>assert(Math.abs(r(s)-v)<.001);
 eq("profile.version",7);eq("profile.marks",17);eq("profile.bestiary.husk",12);eq("profile.up.vital",2);eq("profile.gear.length",3);eq("equippedGear().length",3);eq("normalizeProfile({version:1,marks:42,up:{}}).marks",42);
 eq('craft("fire")',true);eq("profile.bag.resin",1);eq("profile.stock.fire",1);eq('craft("fire")',false);r('equip("fire");start()');eq("run.prep.oil","fire");eq("profile.stock.fire",0);eq("run.player.maxhp",122);eq("run.player.damage",29);
@@ -109,14 +109,14 @@ r('finish(false,true);setMode("menu");changeMode("contract");start();run.level=3
 console.log("PASS v0.7: migração v6, 4 dificuldades, 4 maldições, 6 relíquias, 3 ancestrais, 4 ondas infinitas, persistência, 3 evoluções e melhorias infinitas.");
 
 // v0.7.1 — UI integration: section navigation, search normalization, action dock, and preserved gameplay states.
-eq('Object.keys(journalSections).length',21);
+eq('Object.keys(journalSections).length',22);
 eq('normalizeSearch("  Óleo de SAL Pálido ")',"oleo de sal palido");
 r('setMode("menu");navigateJournal("bestiary")');assert.equal(nodes.get("journalTitle").textContent,"Bestiário");assert.equal(nodes.get("journalSection").value,"bestiary");
 r('navigateJournal("gear")');assert.equal(nodes.get("journalTitle").textContent,"Equipamentos");
 r('navigateJournal("invalid")');eq("menuTab","gear");
 r('profile=defaultProfile();selected="forest";start()');assert.equal(nodes.get("game").dataset.mode,"playing");nodes.get("dockSkill").onclick();assert(r("run.player.skillCd>0"));nodes.get("dockRune").onclick();assert(r("run.player.runeCd>0"));nodes.get("dockHeavy").onclick();assert(r("run.player.heavyCd>0"));nodes.get("dockDash").onclick();assert(r("run.player.dashCd>0"));r('run.player.hp=10');nodes.get("dockPotion").onclick();assert(r("run.player.hp>10"));
 r('setMode("paused")');assert.equal(nodes.get("game").dataset.mode,"paused");assert.equal(nodes.get("hud").inert,true);assert(nodes.get("pauseDetail").textContent.includes("Vale das Brumas"));r('setMode("playing")');assert.equal(nodes.get("hud").inert,false);
-console.log("PASS v0.7.1: 21 seções, normalização de busca, navegação, cinco botões de habilidade, pausa e modo visual.");
+console.log("PASS v0.7.1: 22 seções, normalização de busca, navegação, cinco botões de habilidade, pausa e modo visual.");
 
 // v0.7.2 — simulated browser-standard gamepad, UI routing, and multitouch pointer state.
 eq('gamepadVector(.1,.05).x',0);
@@ -320,7 +320,7 @@ for(const ending of ["iron","ash","veil"]){
  if(ending==="veil"){eq('bp10.runePower',78);near('bp10.skillMax',19)}
 }
 console.log("PASS v1.0: migração v7, 15 construções e custos, 3 facções, 3 eventos com sucesso/falha, 3 chefes de mundo com fases e recompensas, campanha com 3 finais e prestígio preservando progresso.");
-eq('VERSION',"1.7");
+eq('VERSION',"1.8");
 for(const [group,keys] of [["gear",r("Object.keys(GEAR)")],["power",r("UPG.map(u=>u.id)")],["reagent",r("Object.keys(MATERIALS)")],["recipe",r("Object.keys(RECIPES)")],["relic",r("Object.keys(MYTHICS)")],["skill",r("Object.keys(CHARACTERS)")],["biome",r("Object.keys(CONTRACTS)")],["settlement",r("[...Object.keys(BUILDINGS),...Object.keys(FACTIONS),...Object.keys(FAMILIARS),...Object.keys(WORLD_EVENTS)]")],["tab",r("Object.keys(journalSections)")]])for(const key of keys)assert(r('!!artCell('+JSON.stringify(group)+','+JSON.stringify(key)+')'),group+":"+key);
 eq('Object.values(ART_ATLASES).reduce((a,s)=>a+s.ids.length,0)',81);
 eq('artCell("gear","blade").idx',0);eq('artCell("gear","mark").idx',15);eq('artCell("power","voidseal").idx',22);eq('artCell("recipe","salt").id',"saltOil");eq('artCell("relic","brand").group',"settlement");eq('artCell("biome","forge").row',3);eq('artIcon("unknown","id","?")',"?");
@@ -752,3 +752,65 @@ assert(r('run.warMission.stage===2&&run.warMission.bossUnit?.type==="gatecaptain
 assert(r('Number.isFinite(run.player.hp)&&run.enemies.length<=25'));
 eq('run.settlement.activeEvent',null);eq('run.rare',null);eq('run.frontier.enabled',false);
 console.log("PASS v1.7: ciclo real de atualização com movimento, IA, melhorias, objetivos e renderização da arena.");
+
+// v1.8 — constrained economy, backwards compatible profile, no offline refresh.
+r('profile=defaultProfile();setMode("menu");navigateJournal("trade")');
+assert(nodes.get("journalBody").innerHTML.includes("Caminho do Freixo"));
+assert(nodes.get("journalBody").innerHTML.includes("Mercado do Freixo"));
+eq('groupForTab("trade")',"settlement");
+eq('normalizeProfile({version:7}).trade.deliveries',0);
+r('var tradeBad18=normalizeTrade({deliveries:-1,failures:Infinity,marketTurn:0,bought:{herb:99},sold:{herb:-4},routes:{forest:{delivered:3.9,next:100}}},defaultWar())');
+eq('tradeBad18.deliveries',0);eq('tradeBad18.failures',0);eq('tradeBad18.bought.herb',12);eq('tradeBad18.sold.herb',0);eq('tradeBad18.routes.forest.delivered',3);eq('tradeBad18.routes.forest.next',2);
+eq('tradeExchange("herb","buy")',false);eq('tradeExchange("__proto__","sell")',false);
+r('profile.marks=100;profile.bag.herb=12;var herbCost18=tradeStock("herb").buy;var herbSell18=tradeStock("herb").sell');
+assert(r('herbCost18>herbSell18'));
+eq('tradeExchange("herb","buy")',true);eq('profile.bag.herb',13);eq('profile.marks',r('100-herbCost18'));
+eq('tradeExchange("herb","buy")',true);eq('tradeExchange("herb","buy")',true);eq('tradeStock("herb").left',0);eq('tradeExchange("herb","buy")',false);
+r('for(let i=0;i<4;i++)if(!tradeExchange("herb","sell"))throw Error("sell "+i)');
+eq('tradeExchange("herb","sell")',false);eq('tradeStock("herb").demand',0);
+eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).trade.bought.herb',3);
+r('profile=normalizeProfile(JSON.parse(localStorage.getItem(profileKey)))');eq('tradeStock("herb").left',0);
+r('profile.war.turn++');eq('tradeStock("herb").left',3);eq('tradeStock("herb").demand',4);
+r('profile.war.enabled=true;profile.war.regions.forest.corruption=65;profile.war.supplyBroken=true');eq('tradeStock("herb").buy',8);
+r('profile.war.regions.forest={...profile.war.regions.forest,claimed:true,owner:"watch",post:2}');
+eq('tradeStock("herb").buy',5);eq('tradeStock("herb").left',6);
+r('profile.war.regions.forest.claimed=false');eq('tradeStock("herb").buy',8);
+assert(r('Object.keys(TRADE_GOODS).every(k=>tradeStock(k).buy>tradeStock(k).sell)'));
+console.log("PASS v1.8: mercado com compra/venda real, limites persistentes, estoque por turno, escassez, desconto de posto e migração.");
+
+// Routes are gated by ownership except the relief route. Integration with
+// real war/game result, ambush damage, completion and cooldown.
+r('profile=defaultProfile();setMode("menu");navigateJournal("trade")');
+eq('tradePlan("mire")',null);assert(r('!!tradePlan("forest")'));
+eq('warLaunch("escort","mire")',false);
+r('profile.war.regions.mire.claimed=true;profile.war.regions.mire.owner="watch";profile.war.regions.mire.post=2');
+eq('tradePlan("mire").post',2);r('profile.war.regions.mire.claimed=false');eq('tradePlan("mire")',null);
+eq('warLaunch("escort","forest")',true);
+eq('run.endgame.kind',"war");eq('run.warMission.kind',"escort");eq('run.contract.time',180);eq('run.expedition.sites.length',2);
+eq('profile.war.enabled',true);eq('run.warMission.cart.x',-410);eq('run.warMission.maxIntegrity',110);
+r('run.player.x=0;run.player.y=0;warTick(run,1)');eq('run.warMission.cart.x',-410);
+r('run.player.x=-410;warTick(run,1)');eq('run.warMission.cart.x',-381);
+r('run.player.x=-155;run.warMission.cart.x=-156;warTick(run,.1)');
+eq('run.warMission.waiting',true);eq('run.warMission.wave',1);assert(r('run.warMission.waveUnits.length>=4'));
+r('var raider18=run.warMission.waveUnits[0];raider18.x=50;raider18.y=0;run.player.x=-400;run.player.y=130;tradeEnemyDirective(run,raider18,.05,70)');assert(r('raider18.x<50'));
+r('raider18.x=-155;raider18.y=0;var integrity18=run.warMission.integrity;warTick(run,1)');
+assert(r('run.warMission.integrity<integrity18'));eq('run.warMission.cart.x',-155);
+r('run.player.x=-155;for(const e of run.warMission.waveUnits)damage(e,1e6,"fire");warTick(run,.01)');
+eq('run.warMission.waiting',false);
+r('run.warMission.cart.x=154;run.player.x=155;warTick(run,.1)');
+eq('run.warMission.wave',2);eq('run.warMission.waiting',true);
+r('for(const e of run.warMission.waveUnits)damage(e,1e6,"fire");warTick(run,.01);run.warMission.cart.x=409;run.player.x=410;warTick(run,.1)');
+eq('run.warMission.success',true);eq('run.winPending',true);
+r('var herb18=profile.bag.herb;update(.01)');eq('mode',"result");eq('profile.trade.deliveries',1);eq('profile.trade.routes.forest.delivered',1);eq('profile.war.turn',1);eq('profile.war.regions.forest.corruption',20);assert(r('profile.bag.herb>=herb18+5'));eq('profile.wins',0);eq('profile.war.sieges',0);assert(nodes.get("resultTitle").textContent.includes("Caravana entregue"));
+r('var marks18=profile.marks;finish(true)');eq('profile.marks',r('marks18'));eq('profile.trade.deliveries',1);
+r('$("retryBtn").onclick()');eq('menuTab',"trade");eq('tradePlan("forest")',null);eq('profile.trade.routes.forest.next',2);
+eq('normalizeProfile(JSON.parse(localStorage.getItem(profileKey))).trade.routes.forest.next',2);
+r('selected="forest";start();run.t=26;finish(false,true);setMode("menu")');assert(r('!!tradePlan("forest")'));
+r('warLaunch("escort","forest");finish(false,true)');eq('profile.trade.failures',0);eq('profile.war.turn',2);
+r('setMode("menu");warLaunch("escort","forest");run.warMission.integrity=0;update(.01)');eq('mode',"result");eq('profile.trade.failures',1);eq('profile.trade.deliveries',1);eq('profile.war.turn',3);eq('tradePlan("forest")',null);
+console.log("PASS v1.8: escolta real, avanço por proximidade, duas ondas, IA e dano à carroça, recompensa única, derrota, espera, domínio e resultado separado.");
+
+// Exercise actual frame, movement, waves, damage, level choices and renderer.
+r('profile=defaultProfile();setMode("menu");setInputPreference("keyboard");warLaunch("escort","forest");run.player.hp=run.player.maxhp=5000;for(let i=0;i<3400&&mode!=="result";i++){if(mode==="choice")$("choiceCards").childNodes[0].onclick();if(mode!=="playing")break;keys.clear();const m=run.warMission,p=run.player;const target=m.waiting?m.waveUnits.find(e=>!e.dead)||m.cart:m.cart;if(Math.abs(p.x-target.x)>28)keys.add(p.x>target.x?"a":"d");if(Math.abs(p.y-target.y)>28)keys.add(p.y>target.y?"w":"s");if(i%65===0)castRune();if(i%40===0)heavy();update(.05);if(i%100===0)draw()}keys.clear()');
+eq('mode',"result");eq('profile.trade.deliveries',1);assert(r('run.kills>=8'));
+console.log("PASS v1.8: simulação contínua completa de uma escolta com ataques, movimentação, níveis e renderização.");
