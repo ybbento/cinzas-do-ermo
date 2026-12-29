@@ -2,9 +2,9 @@
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
-## Edição desktop nativa — prévia 2.0-native.1
+## Edição desktop nativa — prévia 2.0-native.2
 
-A edição Windows/Linux está sendo migrada para Godot 4.8 e GDScript, sem navegador. Consulte [native/README.md](native/README.md) para compilar, jogar, importar um perfil e conhecer os limites desta primeira prévia. A versão web abaixo permanece intacta.
+A edição Windows/Linux em Godot 4.8 e GDScript ganhou testes automatizados em Windows, simulações de partidas, talentos, facções, vila, endgame, campanha lunar e guerra territorial, sem navegador. Consulte [native/README.md](native/README.md) para compilar, jogar, importar um perfil e conhecer os limites desta primeira prévia. A versão web abaixo permanece intacta.
 
 ## Como jogar
 Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/` localmente.

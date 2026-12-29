@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.1
+# Cinzas do Ermo — 2.0-native.2
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -35,26 +35,49 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
   contratos/biomas. Os inimigos da seleção nativa usam os atlas originais quando
   há quadros correspondentes; registros de sistemas mais avançados ainda não são
   todos encontros jogáveis. Naira é desbloqueável ao vencer Catacumbas do
-  Lamento; Varek depende de importar o registro do chefe lunar da web.
+  Lamento; Varek ao derrotar um chefe lunar durante eclipse.
 * Combate e movimento reimplementados: combos automáticos, postura/ruptura,
   guarda direcional, aparo e esquiva perfeita, contra-ataques, execução,
   habilidades e fraquezas elementais; escolhas de nível e cinco evoluções.
 * Sete contratos, cinco arenas abertas com obstáculos e pontos de interesse,
   duas masmorras com andares procedurais e selos, descidas com três andares,
-  chefes de três fases e arena final do Usurpador (requer desbloqueio do perfil).
+  chefes de três fases e arena final do Usurpador (desbloqueada pela crônica).
 * Equipamento, raridades, alquimia, árvores de armas, maestria, três melhorias
   do acampamento, conquistas, títulos, desafios e progresso local; atlas,
   música e ambiências reaproveitados.
 * Interface de jogo nativa, HUD, mapa, pausa, escolhas, menus, suporte a controle
   e tela cheia.
 
-Esta é uma **prévia jogável**, não equivalência funcional com toda a edição web 2.0.
-A migração de guerra territorial, facções, campanha narrativa e finais, eventos
-mundiais, reconstrução avançada, comércio, rituais lunares, familiares, afixos,
-encantamentos, endgame completo, talentos/especializações e animações detalhadas
-ainda precisa ser concluída. A sincronização Firebase, contas Google e mobile
-não estão presentes. O balanceamento e o desempenho também precisam de validação
-em máquinas reais; não há afirmação de aumento de FPS comparado à web.
+### Atualização 2.0-native.2 — validação e ampliação da migração
+
+- IA de masmorra com navegação BFS, verificação de largura dos corredores e
+  avanço real por todos os três pisos. Simulação com entradas de movimento,
+  combatendo e escolhendo melhorias, sem teleporte, invulnerabilidade ou HP
+  injetado nas partidas completas. Índice espacial de obstáculos e projéteis
+  por ID, escolha pseudoaleatória com seed e física de passo fixo.
+- 36 talentos individuais, 12 especializações, 15 efeitos lendários, quatro
+  conjuntos, aprimoramentos de arma +0 a +5, afixos, encantamentos e três
+  familiares. Equipamentos alteram atributos e habilidades na arena.
+- Cinco edifícios com três níveis, três facções e reputação, crônica com três
+  desfechos e prestígio; eventos e chefes mundiais opcionais, duas cadeias de
+  quatro capítulos. O Usurpador passa a ser desbloqueável sem importar a web.
+- Campanha lunar simplificada em quatro fases, criaturas noturnas, dois chefes,
+  três rituais e três selos evolutivos. Varek pode ser desbloqueado localmente.
+- Quatro dificuldades, quatro maldições, seis relíquias, três ancestrais e
+  sobrevivência infinita. Variantes com regeneração, explosão, armadura e fúria,
+  baús amaldiçoados, novas evoluções e efeitos de combate.
+- Guerra territorial com cinco postos, pressão, reconstrução, cercos com
+  duas posições de conquista e defesa da vila em três ondas. Mercado com
+  preço/estoque/demanda por turno. Novos menus roláveis, sons de passos/rugidos
+  reaproveitados, melhor proteção de perfil e recuperação de backup.
+
+Esta é uma **prévia jogável**, não equivalência funcional completa com a web.
+As escoltas das caravanas, a campanha de fronteira detalhada, provações com
+modificadores próprios, juramentos, segredos e eventos narrativos específicos,
+padrões especiais de cada chefe e efeitos visuais mais complexos ainda
+precisam de portagem. A campanha lunar não replica toda a infestação regional
+da web. Contas Google/Firebase desktop e mobile permanecem fora desta etapa.
+A nova versão mantém o arquivo local da anterior; recomenda-se guardar backup.
 
 ### Progresso
 
@@ -77,6 +100,7 @@ godot --headless --path native --editor --import --quit
 godot --path native
 # Testar isoladamente, sem gravar perfil do usuário:
 godot --headless --path native res://tests/native_test.tscn -- --native-test
+godot --headless --path native res://tests/gameplay_test.tscn -- --native-test
 # Exportar Windows 64 bits e Linux 64 bits:
 mkdir -p dist
 godot --headless --path native --export-release "Windows Desktop" ../dist/Cinzas_do_Ermo.exe
@@ -85,11 +109,20 @@ godot --headless --path native --export-release "Linux" ../dist/Cinzas_do_Ermo.x
 node native/tools/snapshot-web.cjs
 ```
 
-Validação desta edição: 56/56 verificações automatizadas no Godot headless,
-600 passos simulados de estresse de horda (140 inimigos iniciais), exportação
-x64 Windows/Linux e inicialização do binário Linux em headless. Não foi possível
-executar o binário Windows aqui nem validar gráficos, áudio e controle físico em
-ambiente Windows. O binário é exportado sem assinatura.
+Validação: suíte de regressão, simulação de 13 partidas (setes contratos,
+descida, sobrevivência, final, cerco, defesa e ancestral) e testes diretos de
+mecânicas, perfil corrompido e recuperação. O workflow 
+[Ermo - Windows x64 QA](../.github/workflows/native-windows.yml) executa
+as suítes em Windows, exporta e inicia o binário por teste automatizado headless.
+O teste de fumaça embarcado usa um perfil transitório, percorre os menus,
+simula entrada e movimento, encerra a arena e sai:
+
+```powershell
+.\Cinzas_do_Ermo.exe --headless --log-file native-smoke.log -- --native-smoke
+```
+
+Teste gráfico presencial, áudio, gamepad físico e FPS comparativo ficam
+pendentes. O binário não tem assinatura digital.
 
 Godot Engine: licença MIT; a distribuição inclui avisos da engine e de componentes
 de terceiros em GODOT-LICENSES.txt. O conteúdo autoral do Ermo permanece parte do

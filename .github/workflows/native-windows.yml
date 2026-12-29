@@ -47,6 +47,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $log = Get-Content "$env:RUNNER_TEMP/gameplay.log" -Raw
           if ($log -match "SCRIPT ERROR:|FAIL " -or $log -notmatch "GAMEPLAY RESULT: PASS") { throw "Gameplay simulation failure" }
+      - name: Install official Windows release template
+        shell: pwsh
+        run: |
+          $version = "4.8-stable"
+          $archive = "$env:RUNNER_TEMP/templates.tpz"
+          curl.exe --fail --location --retry 3 --output $archive "https://github.com/godotengine/godot-builds/releases/download/$version/Godot_v${version}_export_templates.tpz"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dest = "$env:APPDATA/Godot/export_templates/4.8.stable"
+          New-Item -Path $dest -ItemType Directory -Force | Out-Null
+          python -c "import zipfile,shutil,sys,pathlib; z=zipfile.ZipFile(sys.argv[1]); name=next(x for x in z.namelist() if x.endswith('/windows_release_x86_64.exe')); out=pathlib.Path(sys.argv[2])/'windows_release_x86_64.exe'; f=z.open(name); h=out.open('wb'); shutil.copyfileobj(f,h); h.close(); f.close(); print(out,out.stat().st_size)" $archive $dest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item $archive
+      - name: Build Windows release executable
+        shell: pwsh
+        run: |
+          New-Item -Path dist -ItemType Directory -Force | Out-Null
+          & $env:GODOT --headless --path native --export-release "Windows Desktop" ../dist/Cinzas_do_Ermo.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path dist/Cinzas_do_Ermo.exe)) { throw "Missing exported EXE" }
+          Get-FileHash dist/Cinzas_do_Ermo.exe -Algorithm SHA256
+      - name: Execute packaged Windows game (headless smoke)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path dist/Cinzas_do_Ermo.exe).Path
+          $log = "$env:RUNNER_TEMP/native-smoke.log"
+          $process = Start-Process -FilePath $exe -ArgumentList @("--headless", "--log-file", "`"$log`"", "--", "--native-smoke") -PassThru
+          if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "Windows smoke timeout" }
+          if (Test-Path $log) { Get-Content $log }
+          if ($process.ExitCode -ne 0) { throw "Windows EXE returned $($process.ExitCode)" }
+          if (-not (Test-Path $log)) { throw "Missing executable log" }
+          $text = Get-Content $log -Raw
+          if ($text -match "SCRIPT ERROR:|NATIVE SMOKE FAIL" -or $text -notmatch "NATIVE SMOKE PASS") { throw "Packaged game smoke failure" }
       - name: Save test logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,4 +87,13 @@ jobs:
           path: |
             ${{ runner.temp }}/native-tests.log
             ${{ runner.temp }}/gameplay.log
+            ${{ runner.temp }}/native-smoke.log
           if-no-files-found: warn
+      - name: Publish tested Windows executable as workflow artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinzas-do-ermo-windows-tested
+          path: dist/Cinzas_do_Ermo.exe
+          compression-level: 6
+          retention-days: 30

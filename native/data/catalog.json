@@ -2861,6 +2861,1640 @@
       ]
     }
   ],
+  "talents": {
+    "edrik": [
+      [
+        {
+          "id": "edge",
+          "name": "Fio da guarda",
+          "desc": "+5 dano de espada",
+          "stats": {
+            "damage": 5
+          }
+        },
+        {
+          "id": "sweep",
+          "name": "Corte de cerco",
+          "desc": "+22 alcance",
+          "stats": {
+            "range": 22
+          }
+        },
+        {
+          "id": "oath",
+          "name": "Juramento renovado",
+          "desc": "+35% dano da habilidade R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ],
+      [
+        {
+          "id": "heart",
+          "name": "Coração de ferro",
+          "desc": "+18 vitalidade",
+          "stats": {
+            "maxhp": 18
+          }
+        },
+        {
+          "id": "guard",
+          "name": "Guarda firme",
+          "desc": "+7% defesa",
+          "stats": {
+            "defense": 0.07
+          }
+        },
+        {
+          "id": "victor",
+          "name": "Fôlego do vencedor",
+          "desc": "Recupera 2 HP por abate",
+          "stats": {
+            "killHeal": 2
+          }
+        }
+      ]
+    ],
+    "maura": [
+      [
+        {
+          "id": "bloom",
+          "name": "Seiva curativa",
+          "desc": "+0,8 HP/s",
+          "stats": {
+            "heal": 0.8
+          }
+        },
+        {
+          "id": "acid",
+          "name": "Corrosão profunda",
+          "desc": "+20% dano de fogo e veneno",
+          "stats": {
+            "elementAmp": 0.2
+          }
+        },
+        {
+          "id": "volatile",
+          "name": "Mistura instável",
+          "desc": "+35% dano da habilidade R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ],
+      [
+        {
+          "id": "pouch",
+          "name": "Bolsa botânica",
+          "desc": "+32 alcance de coleta",
+          "stats": {
+            "magnet": 32
+          }
+        },
+        {
+          "id": "distill",
+          "name": "Destilação",
+          "desc": "+1 elixir inicial",
+          "stats": {
+            "potions": 1
+          }
+        },
+        {
+          "id": "ritual",
+          "name": "Essência refinada",
+          "desc": "+18 dano rúnico",
+          "stats": {
+            "runePower": 18
+          }
+        }
+      ]
+    ],
+    "lys": [
+      [
+        {
+          "id": "step",
+          "name": "Passo do lince",
+          "desc": "+16 velocidade",
+          "stats": {
+            "speed": 16
+          }
+        },
+        {
+          "id": "aim",
+          "name": "Olho de gelo",
+          "desc": "+9% crítico",
+          "stats": {
+            "crit": 0.09
+          }
+        },
+        {
+          "id": "hunt",
+          "name": "Caçada implacável",
+          "desc": "+35% dano da habilidade R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ],
+      [
+        {
+          "id": "quiver",
+          "name": "Aljava reforçada",
+          "desc": "+12 dano de espada",
+          "stats": {
+            "damage": 12
+          }
+        },
+        {
+          "id": "pierce",
+          "name": "Virote de osso",
+          "desc": "+1 penetração dos virotes",
+          "stats": {
+            "boltPierce": 1
+          }
+        },
+        {
+          "id": "wind",
+          "name": "Vento cortante",
+          "desc": "−20% recarga da habilidade R",
+          "stats": {
+            "abilityCut": 0.2
+          }
+        }
+      ]
+    ],
+    "orun": [
+      [
+        {
+          "id": "bulwark",
+          "name": "Couraça antiga",
+          "desc": "+24 vitalidade",
+          "stats": {
+            "maxhp": 24
+          }
+        },
+        {
+          "id": "iron",
+          "name": "Ferro inabalável",
+          "desc": "+9% defesa",
+          "stats": {
+            "defense": 0.09
+          }
+        },
+        {
+          "id": "bastion",
+          "name": "Bastião eterno",
+          "desc": "+2 segundos de escudo da habilidade R",
+          "stats": {
+            "shieldExtra": 2
+          }
+        }
+      ],
+      [
+        {
+          "id": "salt",
+          "name": "Inscrição de sal",
+          "desc": "+15 dano rúnico",
+          "stats": {
+            "runePower": 15
+          }
+        },
+        {
+          "id": "grip",
+          "name": "Punho pesado",
+          "desc": "+0,4 multiplicador de golpe forte",
+          "stats": {
+            "heavyPower": 0.4
+          }
+        },
+        {
+          "id": "warden",
+          "name": "Guardião ancestral",
+          "desc": "+35% dano da habilidade R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ]
+    ],
+    "naira": [
+      [
+        {
+          "id": "litany",
+          "name": "Litania",
+          "desc": "+12 poder rúnico",
+          "stats": {
+            "runePower": 12
+          }
+        },
+        {
+          "id": "veilguard",
+          "name": "Véu de sal",
+          "desc": "+6% defesa",
+          "stats": {
+            "defense": 0.06
+          }
+        },
+        {
+          "id": "silence",
+          "name": "Silêncio eterno",
+          "desc": "+35% dano de R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ],
+      [
+        {
+          "id": "lantern",
+          "name": "Lanterna cinérea",
+          "desc": "+24 coleta",
+          "stats": {
+            "magnet": 24
+          }
+        },
+        {
+          "id": "mercy",
+          "name": "Misericórdia",
+          "desc": "+14 vitalidade",
+          "stats": {
+            "maxhp": 14
+          }
+        },
+        {
+          "id": "rite",
+          "name": "Rito veloz",
+          "desc": "−18% recarga de R",
+          "stats": {
+            "abilityCut": 0.18
+          }
+        }
+      ]
+    ],
+    "varek": [
+      [
+        {
+          "id": "anvil",
+          "name": "Bigorna",
+          "desc": "+5 dano",
+          "stats": {
+            "damage": 5
+          }
+        },
+        {
+          "id": "tempered",
+          "name": "Ferro temperado",
+          "desc": "+0,25 multiplicador golpe forte",
+          "stats": {
+            "heavyPower": 0.25
+          }
+        },
+        {
+          "id": "kiln",
+          "name": "Coração de brasa",
+          "desc": "+35% dano de R",
+          "stats": {
+            "skillAmp": 0.35
+          }
+        }
+      ],
+      [
+        {
+          "id": "cinderheart",
+          "name": "Coração de cinza",
+          "desc": "+16 vitalidade",
+          "stats": {
+            "maxhp": 16
+          }
+        },
+        {
+          "id": "slag",
+          "name": "Carapaça de escória",
+          "desc": "+5% defesa",
+          "stats": {
+            "defense": 0.05
+          }
+        },
+        {
+          "id": "smolder",
+          "name": "Brasa viva",
+          "desc": "+18% amplificação elemental",
+          "stats": {
+            "elementAmp": 0.18
+          }
+        }
+      ]
+    ]
+  },
+  "talentBranches": {
+    "edrik": [
+      "Lâmina",
+      "Resiliência"
+    ],
+    "maura": [
+      "Transmutação",
+      "Botica"
+    ],
+    "lys": [
+      "Precisão",
+      "Perseguição"
+    ],
+    "orun": [
+      "Fortaleza",
+      "Runas"
+    ],
+    "naira": [
+      "Liturgia",
+      "Misericórdia"
+    ],
+    "varek": [
+      "Bigorna",
+      "Fornalha"
+    ]
+  },
+  "specializations": {
+    "edrik": [
+      {
+        "id": "duelist",
+        "name": "Duelista da Aurora",
+        "role": "Ofensiva",
+        "desc": "+6 dano de espada; Juramento de Aço ganha +35% de dano.",
+        "stats": {
+          "damage": 6,
+          "skillAmp": 0.35
+        }
+      },
+      {
+        "id": "vanguard",
+        "name": "Vanguarda do Ermo",
+        "role": "Resistência",
+        "desc": "+20 vitalidade; Juramento de Aço concede 2,5 s de escudo.",
+        "stats": {
+          "maxhp": 20
+        }
+      }
+    ],
+    "maura": [
+      {
+        "id": "pyre",
+        "name": "Mestra das Brasas",
+        "role": "Dano elemental",
+        "desc": "+18% dano de fogo e veneno; Caldeira Volátil tem +35 alcance.",
+        "stats": {
+          "elementAmp": 0.18
+        }
+      },
+      {
+        "id": "herbalist",
+        "name": "Botânica do Luar",
+        "role": "Sustentação",
+        "desc": "+0,45 HP/s de regeneração; Caldeira Volátil restaura 16 HP.",
+        "stats": {
+          "heal": 0.45
+        }
+      }
+    ],
+    "lys": [
+      {
+        "id": "sharpshot",
+        "name": "Olho de Gelo",
+        "role": "Precisão",
+        "desc": "+8 pontos percentuais de crítico; Linha de Caça dispara 7 virotes.",
+        "stats": {
+          "crit": 0.08
+        }
+      },
+      {
+        "id": "wayfarer",
+        "name": "Passo de Lebre",
+        "role": "Mobilidade",
+        "desc": "+16 velocidade; esquiva recarrega 0,5 s mais rápido e R reinicia sua recarga.",
+        "stats": {
+          "speed": 16
+        }
+      }
+    ],
+    "orun": [
+      {
+        "id": "sentinel",
+        "name": "Sentinela de Ferro",
+        "role": "Defesa",
+        "desc": "+7 pontos percentuais de defesa; Bastião Rúnico dura 2 s adicionais.",
+        "stats": {
+          "defense": 0.07,
+          "shieldExtra": 2
+        }
+      },
+      {
+        "id": "runekeeper",
+        "name": "Guardião dos Selos",
+        "role": "Runas",
+        "desc": "+16 poder rúnico; Bastião Rúnico restaura a recarga da runa Q.",
+        "stats": {
+          "runePower": 16
+        }
+      }
+    ],
+    "naira": [
+      {
+        "id": "exorcist",
+        "name": "Exorcista-Mor",
+        "role": "Poder rúnico",
+        "desc": "+18 poder rúnico; +15% R.",
+        "stats": {
+          "runePower": 18,
+          "skillAmp": 0.15
+        }
+      },
+      {
+        "id": "silverveil",
+        "name": "Véu de Prata",
+        "role": "Proteção",
+        "desc": "+16 vitalidade e +0,3 HP/s.",
+        "stats": {
+          "maxhp": 16,
+          "heal": 0.3
+        }
+      }
+    ],
+    "varek": [
+      {
+        "id": "emberlord",
+        "name": "Mestre da Fornalha",
+        "role": "Fogo",
+        "desc": "+18% amplificação elemental.",
+        "stats": {
+          "elementAmp": 0.18
+        }
+      },
+      {
+        "id": "hammerward",
+        "name": "Guardião da Bigorna",
+        "role": "Ruptura",
+        "desc": "+8 dano e +4% defesa.",
+        "stats": {
+          "damage": 8,
+          "defense": 0.04
+        }
+      }
+    ]
+  },
+  "sets": {
+    "iron": {
+      "name": "Juramento do Ferro",
+      "color": "#e1be85",
+      "icon": "⚔",
+      "pieces": [
+        "blade",
+        "plate",
+        "bellcharm"
+      ],
+      "two": {
+        "damage": 6,
+        "maxhp": 12
+      },
+      "twoDesc": "+6 dano de espada · +12 vitalidade",
+      "three": {
+        "defense": 0.05
+      },
+      "threeDesc": "+5% defesa; R concede escudo de 2,2 s"
+    },
+    "wind": {
+      "name": "Trilhas da Lua",
+      "color": "#b9d6db",
+      "icon": "☾",
+      "pieces": [
+        "sabre",
+        "leather",
+        "moon"
+      ],
+      "two": {
+        "speed": 18,
+        "magnet": 22
+      },
+      "twoDesc": "+18 velocidade · +22 coleta",
+      "three": {
+        "intervalCut": 0.08
+      },
+      "threeDesc": "−8% intervalo da espada; esquiva cura 7 HP e reinicia ataque automático"
+    },
+    "saltcircle": {
+      "name": "Círculo de Sal",
+      "color": "#c6b2ef",
+      "icon": "◉",
+      "pieces": [
+        "runeaxe",
+        "mantle",
+        "ashcharm"
+      ],
+      "two": {
+        "runePower": 18,
+        "abilityCut": 0.08
+      },
+      "twoDesc": "+18 poder rúnico · −8% recarga de R",
+      "three": {
+        "shieldExtra": 0.6
+      },
+      "threeDesc": "+0,6 s ao escudo de Orun; Q recarrega em 7 s"
+    },
+    "twilight": {
+      "name": "Véu do Crepúsculo",
+      "color": "#dc9ab1",
+      "icon": "◈",
+      "pieces": [
+        "fang",
+        "cloak",
+        "dusk"
+      ],
+      "two": {
+        "crit": 0.08,
+        "damage": 4
+      },
+      "twoDesc": "+8 pontos percentuais de crítico · +4 dano",
+      "three": {
+        "skillAmp": 0.15
+      },
+      "threeDesc": "+15% dano de R; críticos de 2× e cura de 2 HP (0,5 s)"
+    }
+  },
+  "legendary": {
+    "blade": {
+      "name": "Eco da lâmina",
+      "desc": "A cada 4 ataques automáticos que acertam, libera uma onda de aço."
+    },
+    "sabre": {
+      "name": "Passo espectral",
+      "desc": "Esquiva com recarga de 2 s e reinicia o ataque automático."
+    },
+    "runeaxe": {
+      "name": "Ressonância",
+      "desc": "Runa Q tem +28 alcance e +30% dano."
+    },
+    "fang": {
+      "name": "Sede de sangue",
+      "desc": "Críticos curam 2 HP (recarga de 0,5 s)."
+    },
+    "leather": {
+      "name": "Fôlego do errante",
+      "desc": "Cada esquiva recupera 9 HP."
+    },
+    "plate": {
+      "name": "Último juramento",
+      "desc": "Uma vez por caçada, evita dano fatal e recupera 25% da vida."
+    },
+    "mantle": {
+      "name": "Véu arcano",
+      "desc": "Habilidade R concede escudo por pelo menos 1,8 s."
+    },
+    "cloak": {
+      "name": "Bolsa sem fundo",
+      "desc": "A cada 3 ganhos de ingredientes, recebe 1 material extra."
+    },
+    "ashcharm": {
+      "name": "Rescaldo",
+      "desc": "Runa Q cura 8 HP."
+    },
+    "moon": {
+      "name": "Luar restaurador",
+      "desc": "Elixires curam 22 HP adicionais."
+    },
+    "dusk": {
+      "name": "Crepúsculo letal",
+      "desc": "Multiplicador de crítico passa de 1,75× para 2,05×."
+    },
+    "bellcharm": {
+      "name": "Sino da vitória",
+      "desc": "Cada abate reduz a recarga de R em 0,5 s."
+    },
+    "spear": {
+      "name": "Ponta de inverno",
+      "desc": "Contra-ataque recebe +20 de alcance."
+    },
+    "greatsword": {
+      "name": "Colheita do Freixo",
+      "desc": "Ruptura causa mais 20% do dano da arma."
+    },
+    "mace": {
+      "name": "Dobra de ferro",
+      "desc": "Golpes fortes e contra-ataques causam +30% de pressão."
+    }
+  },
+  "buildings": {
+    "forge": {
+      "name": "Forja da Vigília",
+      "icon": "⚒",
+      "mat": "resin",
+      "base": 12,
+      "desc": "+3 de dano de espada por nível.",
+      "stats": {
+        "damage": 3
+      },
+      "color": "#e4b377"
+    },
+    "walls": {
+      "name": "Paliçada",
+      "icon": "▣",
+      "mat": "tooth",
+      "base": 10,
+      "desc": "+2,5% de defesa por nível.",
+      "stats": {
+        "defense": 0.025
+      },
+      "color": "#aebda1"
+    },
+    "chapel": {
+      "name": "Capela das Brasas",
+      "icon": "✧",
+      "mat": "salt",
+      "base": 10,
+      "desc": "+6 de poder rúnico por nível.",
+      "stats": {
+        "runePower": 6
+      },
+      "color": "#d0b9ef"
+    },
+    "infirmary": {
+      "name": "Botica do Freixo",
+      "icon": "❧",
+      "mat": "herb",
+      "base": 11,
+      "desc": "+8 de vitalidade por nível; +1 elixir nos níveis 1 e 3.",
+      "stats": {
+        "maxhp": 8
+      },
+      "color": "#a6cf91"
+    },
+    "tower": {
+      "name": "Torre dos Batedores",
+      "icon": "♜",
+      "mat": "essence",
+      "base": 9,
+      "desc": "+12 de coleta por nível.",
+      "stats": {
+        "magnet": 12
+      },
+      "color": "#a9cfe0"
+    }
+  },
+  "factions": {
+    "iron": {
+      "name": "Companhia do Ferro",
+      "symbol": "⚒",
+      "color": "#d9b98b",
+      "desc": "Ferreiros e guardiões. Aço e juramentos protegem os sobreviventes.",
+      "regions": [
+        "ruins",
+        "ash",
+        "forge"
+      ],
+      "perk": "Dano +3 e defesa +1,5% por patente.",
+      "stats": {
+        "damage": 3,
+        "defense": 0.015
+      }
+    },
+    "ash": {
+      "name": "Círculo do Freixo",
+      "symbol": "❧",
+      "color": "#aed5a0",
+      "desc": "Curandeiros, herboristas e batedores das florestas. Preservam a vida entre as cinzas.",
+      "regions": [
+        "forest",
+        "mire"
+      ],
+      "perk": "Vitalidade +8 e regeneração +0,20/s por patente.",
+      "stats": {
+        "maxhp": 8,
+        "heal": 0.2
+      }
+    },
+    "veil": {
+      "name": "Ordem da Vigília",
+      "symbol": "✧",
+      "color": "#c3afe9",
+      "desc": "Eruditos e exorcistas. Mantêm fechadas as passagens do outro lado.",
+      "regions": [
+        "frost",
+        "crypt"
+      ],
+      "perk": "Poder rúnico +9 e recarga da habilidade −3% por patente.",
+      "stats": {
+        "runePower": 9,
+        "abilityCut": 0.03
+      }
+    }
+  },
+  "endings": {
+    "iron": {
+      "name": "Aurora de Ferro",
+      "label": "Levantar uma muralha",
+      "color": "#e3bd83",
+      "summary": "Os vigias juram defender cada estrada. A Companhia ergue uma muralha de ferro, e a vila resiste à noite com ferramentas convertidas em armas.",
+      "perk": "+6 dano e +3% defesa.",
+      "stats": {
+        "damage": 6,
+        "defense": 0.03
+      }
+    },
+    "ash": {
+      "name": "Sementes nas Cinzas",
+      "label": "Restaurar a terra",
+      "color": "#b5d9a1",
+      "summary": "O Círculo devolve os bosques ao povo. De onde a corrupção recua, surgem hortas e caminhos seguros; a vila floresce entre as ruínas.",
+      "perk": "+14 vitalidade e +0,35 regeneração/s.",
+      "stats": {
+        "maxhp": 14,
+        "heal": 0.35
+      }
+    },
+    "veil": {
+      "name": "A Última Vigília",
+      "label": "Selar o limiar",
+      "color": "#c9b7f5",
+      "summary": "A Ordem fecha a passagem entre mundos. Os vigias assumem o dever de manter os selos, e os sinos anunciam uma nova alvorada.",
+      "perk": "+18 poder rúnico e −5% recarga da habilidade.",
+      "stats": {
+        "runePower": 18,
+        "abilityCut": 0.05
+      }
+    }
+  },
+  "worldEvents": {
+    "invasion": {
+      "name": "Invasão do Breu",
+      "icon": "⚔",
+      "color": "#ef9e8e",
+      "desc": "Elimina seis invasores corrompidos em 35 segundos.",
+      "reward": 10,
+      "time": 35
+    },
+    "caravan": {
+      "name": "Caravana sitiada",
+      "icon": "▣",
+      "color": "#e6cf92",
+      "desc": "Protege a caravana: fica dentro do círculo por 15 segundos acumulados, antes de 35 segundos.",
+      "reward": 10,
+      "time": 35
+    },
+    "salvage": {
+      "name": "Fragmentos da Ruptura",
+      "icon": "◈",
+      "color": "#cbb1f4",
+      "desc": "Recolhe três fragmentos com Interagir em 35 segundos, sob ataque.",
+      "reward": 10,
+      "time": 35
+    }
+  },
+  "worldBosses": {
+    "rootlord": {
+      "name": "Cervo do Freixo Morto",
+      "family": "Chefe de mundo · Amaldiçoado",
+      "hp": 1010,
+      "speed": 54,
+      "r": 48,
+      "damage": 32,
+      "xp": 115,
+      "color": "#a8cb81",
+      "dark": "#344c32",
+      "weak": {
+        "fire": 1.65,
+        "steel": 0.75,
+        "arcane": 1.15
+      },
+      "drop": "resin",
+      "attack": "boss",
+      "desc": "Um cervo colossal de madeira morta, enraizado no coração das brumas.",
+      "tip": "Fogo contra a casca; atravessa os espaços entre ondas de raízes.",
+      "regions": [
+        "forest",
+        "mire"
+      ],
+      "phases": [
+        "Raiz antiga",
+        "Coroa partida",
+        "Floresta faminta"
+      ],
+      "reward": "runeaxe",
+      "reinforce": [
+        "brute",
+        "wolf"
+      ]
+    },
+    "ironcolossus": {
+      "name": "Colosso da Fornalha",
+      "family": "Chefe de mundo · Constructo",
+      "hp": 1210,
+      "speed": 45,
+      "r": 49,
+      "damage": 36,
+      "xp": 130,
+      "color": "#e1a56e",
+      "dark": "#553e31",
+      "weak": {
+        "arcane": 1.55,
+        "venom": 1.35,
+        "steel": 0.7,
+        "fire": 0.78
+      },
+      "drop": "tooth",
+      "attack": "boss",
+      "desc": "Armaduras de uma legião antiga se fundiram em uma única fornalha ambulante.",
+      "tip": "Runas e veneno perfuram o metal; desloca-te entre os corredores de fogo.",
+      "regions": [
+        "ruins",
+        "ash"
+      ],
+      "phases": [
+        "Metal adormecido",
+        "Forja abrasada",
+        "Ferro incandescente"
+      ],
+      "reward": "plate",
+      "reinforce": [
+        "knight",
+        "brute"
+      ]
+    },
+    "paleherald": {
+      "name": "Arauto do Véu Branco",
+      "family": "Chefe de mundo · Espectro",
+      "hp": 1110,
+      "speed": 58,
+      "r": 43,
+      "damage": 33,
+      "xp": 120,
+      "color": "#b6c9ef",
+      "dark": "#40496b",
+      "weak": {
+        "salt": 1.75,
+        "arcane": 1.25,
+        "steel": 0.6,
+        "venom": 0.4
+      },
+      "drop": "essence",
+      "attack": "boss",
+      "desc": "Um peregrino espectral atravessa o gelo levando o silêncio das montanhas.",
+      "tip": "Usa sal ritual, evita os círculos de geada e esquiva entre os feixes.",
+      "regions": [
+        "frost"
+      ],
+      "phases": [
+        "Véu pálido",
+        "Geada quebrada",
+        "Último vento"
+      ],
+      "reward": "bellcharm",
+      "reinforce": [
+        "frostling",
+        "shade"
+      ]
+    }
+  },
+  "nightRites": {
+    "blood": {
+      "name": "Rito do Sangue",
+      "icon": "♢",
+      "cost": {
+        "herb": 2,
+        "tooth": 1
+      },
+      "desc": "+24% dano de arma; −18% vida máxima."
+    },
+    "void": {
+      "name": "Rito do Vazio",
+      "icon": "✦",
+      "cost": {
+        "essence": 1,
+        "salt": 1
+      },
+      "desc": "+28 poder rúnico; +20% dano recebido."
+    },
+    "ash": {
+      "name": "Rito da Cinza Negra",
+      "icon": "♨",
+      "cost": {
+        "resin": 2,
+        "fungus": 1
+      },
+      "desc": "+18% amplificação elemental de fogo/veneno; −1 elixir (mín. 1)."
+    }
+  },
+  "nightBosses": {
+    "redharbinger": {
+      "name": "Arauto da Lua Rubra",
+      "family": "Chefe lunar · Fera",
+      "hp": 910,
+      "speed": 65,
+      "r": 39,
+      "damage": 26,
+      "xp": 108,
+      "color": "#ed9a9e",
+      "dark": "#552e46",
+      "weak": {
+        "venom": 1.55,
+        "salt": 1.4,
+        "steel": 0.76
+      },
+      "drop": "tooth",
+      "attack": "boss",
+      "element": "arcane",
+      "desc": "Um predador mascarado por um crescente sangrento. Renasce em três fases durante o eclipse.",
+      "tip": "Veneno ou sal. Entre as marcas do crescente há corredores seguros.",
+      "phases": [
+        "Crescente rubro",
+        "Sangue da lua",
+        "Eclipse faminto"
+      ],
+      "reinforce": [
+        "moonfang",
+        "rotling"
+      ],
+      "seal": "fang"
+    },
+    "hollowabbot": {
+      "name": "Abade da Noite Vazia",
+      "family": "Chefe lunar · Espectro",
+      "hp": 960,
+      "speed": 51,
+      "r": 40,
+      "damage": 28,
+      "xp": 115,
+      "color": "#c6b5fa",
+      "dark": "#45375f",
+      "weak": {
+        "salt": 1.85,
+        "arcane": 1.25,
+        "steel": 0.57,
+        "venom": 0.45
+      },
+      "drop": "essence",
+      "attack": "boss",
+      "element": "arcane",
+      "desc": "Guardião do altar sem estrelas, com um halo de estilhaços do vazio.",
+      "tip": "Sal ritual. Escapa dos anéis e das poças antes das rupturas.",
+      "phases": [
+        "Voto do vazio",
+        "Halo partido",
+        "Noite eterna"
+      ],
+      "reinforce": [
+        "nightveil",
+        "rotling"
+      ],
+      "seal": "veil"
+    }
+  },
+  "moonPhases": [
+    {
+      "name": "Lua nova",
+      "icon": "●",
+      "desc": "Noite escura; criaturas noturnas raras.",
+      "chance": 0.14,
+      "pace": 1.02
+    },
+    {
+      "name": "Lua crescente",
+      "icon": "☽",
+      "desc": "Feras e espectros mais ativos à noite.",
+      "chance": 0.2,
+      "pace": 1.06
+    },
+    {
+      "name": "Lua cheia",
+      "icon": "○",
+      "desc": "Caçada noturna; feras e espectros fortalecidos.",
+      "chance": 0.3,
+      "pace": 1.12
+    },
+    {
+      "name": "Eclipse rubro",
+      "icon": "◉",
+      "desc": "Escuridão durante toda a caçada; altar e chefe lunar.",
+      "chance": 0.36,
+      "pace": 1.17
+    }
+  ],
+  "variants": {
+    "fury": {
+      "name": "Furioso",
+      "symbol": "▲",
+      "color": "#f4a066",
+      "desc": "+30% velocidade, +35% dano. Evita o alcance."
+    },
+    "iron": {
+      "name": "Blindado",
+      "symbol": "◆",
+      "color": "#bdd2ed",
+      "desc": "+65% vitalidade. Mantém o dano elemental."
+    },
+    "regen": {
+      "name": "Regenerante",
+      "symbol": "✚",
+      "color": "#a9e7a1",
+      "desc": "Recupera 7% da vida máxima por segundo após 2,5 s sem sofrer dano."
+    },
+    "volatile": {
+      "name": "Volátil",
+      "symbol": "✷",
+      "color": "#f5a1e7",
+      "desc": "Explode em uma área marcada 1,1 s após morrer. Esquiva para fora."
+    }
+  },
+  "affixes": {
+    "brutal": {
+      "name": "Brutal",
+      "slot": "weapon",
+      "stats": {
+        "damage": 5
+      }
+    },
+    "swift": {
+      "name": "Veloz",
+      "slot": "weapon",
+      "stats": {
+        "intervalCut": 0.07
+      }
+    },
+    "runic": {
+      "name": "Rúnico",
+      "slot": "weapon",
+      "stats": {
+        "runePower": 12
+      }
+    },
+    "sturdy": {
+      "name": "Robusto",
+      "slot": "armor",
+      "stats": {
+        "maxhp": 16
+      }
+    },
+    "guarded": {
+      "name": "Guardião",
+      "slot": "armor",
+      "stats": {
+        "defense": 0.045
+      }
+    },
+    "light": {
+      "name": "Leve",
+      "slot": "armor",
+      "stats": {
+        "speed": 9
+      }
+    },
+    "keen": {
+      "name": "Perspicaz",
+      "slot": "charm",
+      "stats": {
+        "crit": 0.045
+      }
+    },
+    "renewal": {
+      "name": "Revigorante",
+      "slot": "charm",
+      "stats": {
+        "heal": 0.35
+      }
+    },
+    "magnetic": {
+      "name": "Magnético",
+      "slot": "charm",
+      "stats": {
+        "magnet": 20
+      }
+    }
+  },
+  "enchants": {
+    "ember": {
+      "name": "Selo da Brasa",
+      "slot": "weapon",
+      "mat": "resin",
+      "stats": {
+        "damage": 3,
+        "runePower": 5
+      }
+    },
+    "shelter": {
+      "name": "Selo da Pedra",
+      "slot": "armor",
+      "mat": "salt",
+      "stats": {
+        "maxhp": 9,
+        "defense": 0.025
+      }
+    },
+    "twilight": {
+      "name": "Selo do Crepúsculo",
+      "slot": "charm",
+      "mat": "essence",
+      "stats": {
+        "crit": 0.025,
+        "abilityCut": 0.035
+      }
+    }
+  },
+  "familiars": {
+    "crow": {
+      "name": "Corvo de Cinzas",
+      "symbol": "✦",
+      "color": "#c9adf4",
+      "wins": 0,
+      "desc": "Ataca à distância com dano arcano a cada 2,4 s.",
+      "cd": 2.4,
+      "range": 330
+    },
+    "hound": {
+      "name": "Cão do Breu",
+      "symbol": "◆",
+      "color": "#edb087",
+      "wins": 1,
+      "desc": "Investida de aço a cada 2 s em inimigos próximos.",
+      "cd": 2,
+      "range": 155
+    },
+    "wisp": {
+      "name": "Fagulha Rúnica",
+      "symbol": "◈",
+      "color": "#9fe1d5",
+      "wins": 3,
+      "desc": "Protege por 1,5 s e restaura 4 HP a cada 8 s se houver perigo.",
+      "cd": 8,
+      "range": 210
+    }
+  },
+  "difficulties": [
+    {
+      "name": "Vigia",
+      "hp": 1,
+      "damage": 1,
+      "speed": 1,
+      "reward": 1,
+      "xp": 1,
+      "rate": 1,
+      "color": "#bad1a4",
+      "desc": "A caçada original. Explora e desenvolve o vigia."
+    },
+    {
+      "name": "Veterano",
+      "hp": 1.3,
+      "damage": 1.2,
+      "speed": 1.08,
+      "reward": 1.35,
+      "xp": 1.12,
+      "rate": 1.16,
+      "color": "#c8d9e3",
+      "desc": "+30% vida, +20% dano e +8% velocidade dos inimigos."
+    },
+    {
+      "name": "Pesadelo",
+      "hp": 1.75,
+      "damage": 1.48,
+      "speed": 1.16,
+      "reward": 1.8,
+      "xp": 1.25,
+      "rate": 1.3,
+      "color": "#d7b2ee",
+      "desc": "+75% vida, +48% dano e +16% velocidade dos inimigos."
+    },
+    {
+      "name": "Abismo",
+      "hp": 2.35,
+      "damage": 1.85,
+      "speed": 1.24,
+      "reward": 2.5,
+      "xp": 1.45,
+      "rate": 1.48,
+      "color": "#f3a98b",
+      "desc": "+135% vida, +85% dano e +24% velocidade dos inimigos."
+    }
+  ],
+  "curses": {
+    "fury": {
+      "name": "Fúria da noite",
+      "icon": "◈",
+      "desc": "Inimigos infligem 25% mais dano.",
+      "reward": 0.25,
+      "damage": 1.25
+    },
+    "haste": {
+      "name": "Vento faminto",
+      "icon": "☾",
+      "desc": "Inimigos correm 18% mais rápido.",
+      "reward": 0.2,
+      "speed": 1.18
+    },
+    "thirst": {
+      "name": "Sede de sangue",
+      "icon": "✚",
+      "desc": "Elixires curam somente 55% do valor normal.",
+      "reward": 0.3,
+      "potion": 0.55
+    },
+    "frailty": {
+      "name": "Voto dos ossos",
+      "icon": "◇",
+      "desc": "Começa com 25% menos vitalidade máxima.",
+      "reward": 0.3,
+      "hp": 0.75
+    }
+  },
+  "mythics": {
+    "hearth": {
+      "name": "Coração da Vigília",
+      "icon": "♥",
+      "source": "Vence um contrato comum em Veterano ou superior com pelo menos duas maldições.",
+      "desc": "+26 vitalidade e 0,6 HP/s de regeneração.",
+      "stats": {
+        "maxhp": 26,
+        "heal": 0.6
+      }
+    },
+    "hourglass": {
+      "name": "Ampulheta do Ocaso",
+      "icon": "⌛",
+      "source": "Derrota 2 chefes numa única sobrevivência infinita.",
+      "desc": "−18% recarga de R; cada abate reduz a recarga em 0,15 s.",
+      "stats": {
+        "abilityCut": 0.18
+      }
+    },
+    "star": {
+      "name": "Estrela sem Aurora",
+      "icon": "✶",
+      "source": "Derrota 4 chefes numa única sobrevivência infinita.",
+      "desc": "+10 pontos percentuais de crítico e +20% poder de R.",
+      "stats": {
+        "crit": 0.1,
+        "skillAmp": 0.2
+      }
+    },
+    "antler": {
+      "name": "Coroa do Primeiro Cervo",
+      "icon": "♜",
+      "source": "Vence o contrato do Rei das Galhadas.",
+      "desc": "+12 dano de espada; a cada 5 abates, cura 5 HP.",
+      "stats": {
+        "damage": 12
+      }
+    },
+    "prism": {
+      "name": "Prisma do Silêncio",
+      "icon": "◈",
+      "source": "Vence o contrato da Matriarca de Cristal.",
+      "desc": "+30 poder rúnico; Q concede escudo por 1,7 s.",
+      "stats": {
+        "runePower": 30
+      }
+    },
+    "brand": {
+      "name": "Marca do Fogo Eterno",
+      "icon": "♨",
+      "source": "Vence o contrato do Devorador de Sóis.",
+      "desc": "+25% dano de fogo e veneno; +12 velocidade.",
+      "stats": {
+        "elementAmp": 0.25,
+        "speed": 12
+      }
+    }
+  },
+  "ancestors": {
+    "antlerking": {
+      "contract": "forest",
+      "tier": 1,
+      "title": "Rei das Galhadas",
+      "artifact": "antler",
+      "gear": "fang",
+      "marks": 35,
+      "pattern": "cross",
+      "hint": "Sobrevive por 02:45. Galhadas espectrais dividem o campo."
+    },
+    "crystalqueen": {
+      "contract": "frost",
+      "tier": 2,
+      "title": "Matriarca de Cristal",
+      "artifact": "prism",
+      "gear": "mantle",
+      "marks": 48,
+      "pattern": "rings",
+      "hint": "Sobrevive por 02:45. Ondas cristalinas explodem em anéis."
+    },
+    "suneater": {
+      "contract": "ash",
+      "tier": 3,
+      "title": "Devorador de Sóis",
+      "artifact": "brand",
+      "gear": "runeaxe",
+      "marks": 65,
+      "pattern": "pools",
+      "hint": "Sobrevive por 02:45. Brasas criam zonas de perigo e feixes."
+    }
+  },
+  "warTerritories": {
+    "forest": {
+      "post": "Aldeia do Lume",
+      "owner": "ash",
+      "corruption": 32,
+      "mat": "herb",
+      "boss": "thornmatron"
+    },
+    "ruins": {
+      "post": "Bastião do Sino",
+      "owner": "iron",
+      "corruption": 46,
+      "mat": "tooth",
+      "boss": "cinderknell"
+    },
+    "mire": {
+      "post": "Povoado das Juncas",
+      "owner": "wild",
+      "corruption": 64,
+      "mat": "fungus",
+      "boss": "thornmatron"
+    },
+    "frost": {
+      "post": "Torre da Geada",
+      "owner": "veil",
+      "corruption": 70,
+      "mat": "salt",
+      "boss": "veilwarden"
+    },
+    "ash": {
+      "post": "Posto de Cinábrio",
+      "owner": "iron",
+      "corruption": 82,
+      "mat": "resin",
+      "boss": "cinderknell"
+    }
+  },
+  "warBosses": {
+    "gatecaptain": {
+      "name": "Capitão dos Grilhões",
+      "family": "Chefe de cerco · Constructo",
+      "hp": 670,
+      "speed": 49,
+      "r": 35,
+      "damage": 22,
+      "xp": 82,
+      "color": "#c7b393",
+      "dark": "#4a3d31",
+      "weak": {
+        "arcane": 1.45,
+        "venom": 1.2,
+        "steel": 0.78
+      },
+      "drop": "tooth",
+      "attack": "boss",
+      "element": "steel",
+      "desc": "Uma armadura juramentada ao último estandarte. Correntes arrastam pelo chão e trancam a passagem da guarnição.",
+      "tip": "Runas contra as placas. Afasta-te do traçado das correntes e volta à luta depois do impacto.",
+      "phases": [
+        "Portão fechado",
+        "Grilhões partidos",
+        "Última barricada"
+      ],
+      "reinforce": [
+        "husk",
+        "knight"
+      ]
+    },
+    "thornmatron": {
+      "name": "Matriarca do Espinhal",
+      "family": "Chefe territorial · Corrompido",
+      "hp": 865,
+      "speed": 47,
+      "r": 42,
+      "damage": 26,
+      "xp": 102,
+      "color": "#b4c77e",
+      "dark": "#3c5032",
+      "weak": {
+        "fire": 1.7,
+        "salt": 1.2,
+        "steel": 0.72,
+        "venom": 0.6
+      },
+      "drop": "fungus",
+      "attack": "boss",
+      "element": "venom",
+      "desc": "Uma coroa de galhos parasitas abriga o coração negro dos povoados tomados.",
+      "tip": "Queima as raízes. Não permanece nas poças de espinhos.",
+      "phases": [
+        "Raiz faminta",
+        "Seiva negra",
+        "Bosque em fúria"
+      ],
+      "reinforce": [
+        "husk",
+        "spider"
+      ]
+    },
+    "cinderknell": {
+      "name": "Fundidor das Cinzas",
+      "family": "Chefe territorial · Corrompido",
+      "hp": 975,
+      "speed": 43,
+      "r": 44,
+      "damage": 28,
+      "xp": 112,
+      "color": "#ebaa6c",
+      "dark": "#583a2d",
+      "weak": {
+        "arcane": 1.6,
+        "venom": 1.3,
+        "fire": 0.52,
+        "steel": 0.8
+      },
+      "drop": "resin",
+      "attack": "boss",
+      "element": "fire",
+      "desc": "Uma fornalha de guerra fundida a uma máscara de ferro, carregando o braseiro de uma cidade perdida.",
+      "tip": "Usa runas e veneno. As fendas de fogo abrem em leque, com espaços para esquiva.",
+      "phases": [
+        "Ferro rubro",
+        "Forja rompida",
+        "Último incêndio"
+      ],
+      "reinforce": [
+        "knight",
+        "cinder"
+      ]
+    },
+    "veilwarden": {
+      "name": "Soberano do Véu Partido",
+      "family": "Chefe territorial · Corrompido",
+      "hp": 915,
+      "speed": 57,
+      "r": 38,
+      "damage": 26,
+      "xp": 106,
+      "color": "#bbcce8",
+      "dark": "#414768",
+      "weak": {
+        "salt": 1.75,
+        "fire": 1.2,
+        "steel": 0.65,
+        "venom": 0.35
+      },
+      "drop": "essence",
+      "attack": "boss",
+      "element": "frost",
+      "desc": "Uma figura de gelo e tecido que leva consigo os fragmentos do sino de uma aldeia devorada.",
+      "tip": "Sal ritual. Alterna entre os intervalos dos anéis e não fica parado nas marcas de geada.",
+      "phases": [
+        "Véu cristalino",
+        "Ecos quebrados",
+        "Noite gelada"
+      ],
+      "reinforce": [
+        "shade",
+        "frostling"
+      ]
+    }
+  },
+  "tradeGoods": {
+    "resin": 5,
+    "salt": 5,
+    "tooth": 6,
+    "herb": 4,
+    "essence": 9,
+    "fungus": 5
+  },
+  "tradeRoutes": {
+    "forest": {
+      "name": "Caminho do Freixo",
+      "base": 14
+    },
+    "ruins": {
+      "name": "Estrada dos Sinos",
+      "base": 18
+    },
+    "mire": {
+      "name": "Passagem das Juncas",
+      "base": 20
+    },
+    "frost": {
+      "name": "Trilha da Geada",
+      "base": 22
+    },
+    "ash": {
+      "name": "Estrada Rubra",
+      "base": 24
+    }
+  },
+  "chains": [
+    {
+      "id": "lament",
+      "name": "O Eco sob as Neves",
+      "desc": "Segue a pista de uma inscrição que liga o vale, a cordilheira e as catacumbas.",
+      "color": "#a9d3e1",
+      "quests": [
+        {
+          "id": "tracks",
+          "name": "Marcas na trilha",
+          "story": "Procura relatos dos viajantes perdidos no Vale das Brumas.",
+          "contract": "forest",
+          "metric": "sites",
+          "goal": 3,
+          "objective": "Explora 3 locais no Vale das Brumas",
+          "marks": 7
+        },
+        {
+          "id": "frozen",
+          "name": "As mandíbulas do inverno",
+          "story": "As marcas levam à cordilheira. Investiga os predadores de vidro.",
+          "contract": "frost",
+          "metric": "specific",
+          "types": [
+            "frostling",
+            "snowhound"
+          ],
+          "goal": 14,
+          "objective": "Abate 14 Estilhaços Vivos ou Cães de Vidro",
+          "marks": 10,
+          "gear": "rare"
+        },
+        {
+          "id": "heart",
+          "name": "O coração congelado",
+          "story": "A criatura sob a geleira guarda um fragmento das inscrições.",
+          "contract": "frost",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Derrota o Coração da Geleira",
+          "marks": 16,
+          "gear": "epic"
+        },
+        {
+          "id": "archive",
+          "name": "O arquivo dos mortos",
+          "story": "A inscrição abriu a trilha até o Arquivista. Desce às Catacumbas e rompe os selos.",
+          "contract": "crypt",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Conclui as Catacumbas do Lamento",
+          "marks": 22,
+          "gear": "legendary"
+        }
+      ]
+    },
+    {
+      "id": "cinder",
+      "name": "O Juramento das Brasas",
+      "desc": "Desvenda as origens do minério vermelho nas ruínas, ermos e minas profundas.",
+      "color": "#e1a16b",
+      "quests": [
+        {
+          "id": "ruined",
+          "name": "O metal que canta",
+          "story": "As velhas ruínas carregam o mesmo metal do minério vermelho.",
+          "contract": "ruins",
+          "metric": "specific",
+          "types": [
+            "knight",
+            "shade"
+          ],
+          "goal": 12,
+          "objective": "Abate 12 Guardiões Carcomidos ou Umbrais",
+          "marks": 7
+        },
+        {
+          "id": "embers",
+          "name": "Relíquias entre as cinzas",
+          "story": "Procura vestígios de ferramentas e suprimentos nos ermos vulcânicos.",
+          "contract": "ash",
+          "metric": "sites",
+          "goal": 4,
+          "objective": "Explora 4 locais nos Ermos de Cinábrio",
+          "marks": 10,
+          "gear": "rare"
+        },
+        {
+          "id": "tongs",
+          "name": "A fornalha ambulante",
+          "story": "Derruba o Caldeireiro e recupera a inscrição da mina.",
+          "contract": "ash",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Derrota o Caldeireiro Rubro",
+          "marks": 18,
+          "gear": "epic"
+        },
+        {
+          "id": "deep",
+          "name": "A promessa de ferro",
+          "story": "Desce à Forja Profunda e rompe o último vínculo do minério.",
+          "contract": "forge",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Conclui as Minas da Forja Profunda",
+          "marks": 25,
+          "gear": "legendary"
+        }
+      ]
+    }
+  ],
   "defaultProfile": {
     "version": 7,
     "legado": {

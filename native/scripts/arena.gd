@@ -74,17 +74,85 @@ var prep_potion = false
 var prep_tonic = false
 var weapon = "blade"
 var settlement_paid = false
+var outcome_win=false
 var selected_options = []
 var encounter_periods = {}
 var move_axis = Vector2.ZERO
 var font: Font = ThemeDB.fallback_font
 var auto_sim = false
+var nav_dist = {}
+var nav_origin = Vector2i(99999,99999)
+var prop_grid = {}
+var next_entity_id=0
+var spec_id=""
+var legendary: Array=[]
+var sets_active: Array=[]
+var attacks_landed=0
+var crit_heal_cd=0.0
+var saved_from_death=false
+var ingredient_count=0
+var familiar=""
+var familiar_cd=0.0
+var tier=0
+var mode_kind="contract"
+var curse_bonus=1.0
+var enemy_hp=1.0
+var enemy_damage=1.0
+var enemy_speed=1.0
+var enemy_xp=1.0
+var spawn_rate=1.0
+var potion_mult=1.0
+var incoming_mult=1.0
+var relic=""
+var waves=0
+var next_boss=90.0
+var relics_earned=[]
+var active_event={}
+var events_won={}
+var world_slain={}
+var lunar_slain={}
+var night_active=false
+var night_phase=0
+var ritual=""
+var variant_kills={}
+var hazards=[]
+var sanctuary_cd=0.0
+var damage_dealt=0.0
+var health_lost=0.0
+var sim_steps=0
+var war_stage=0
+var war_charge=0.0
+var war_integrity=100.0
+var war_max_integrity=100.0
+var war_clock=0.0
+var war_wave=0
+var war_units=[]
+var war_owner="watch"
+var war_done=false
+var war_points=[Vector2(-260,0),Vector2(260,0)]
+var war_boss=""
 
-func begin(region: String, character: String, deep: bool = false, finale: bool = false, fixed_seed: int = 0):
+
+func begin(region: String, character: String, deep: bool = false, finale: bool = false, fixed_seed: int = 0, kind: String = "contract"):
 	contract_id = region
 	hero_id = character
 	final_mode = finale
+	mode_kind="finale" if finale else kind
+	if mode_kind in ["siege","defense","endless"] and Data.catalog.contracts[region].get("dungeon",false):
+		mode_kind="contract"
+	if mode_kind=="ancestral" and (not Data.catalog.ancestors.has(Save.profile.endgame.ancestor) or Data.catalog.ancestors[Save.profile.endgame.ancestor].contract!=region or Save.profile.endgame.unlocked<Data.catalog.ancestors[Save.profile.endgame.ancestor].tier):
+		mode_kind="contract"
 	contract = Data.catalog.contracts[region].duplicate(true)
+	if mode_kind=="siege":
+		var territory=Save.profile.war.regions[region]
+		war_boss=Data.catalog.warTerritories[region].boss if territory.corruption>=60 else "gatecaptain"
+		war_owner=Save.profile.settlement.faction if Save.profile.settlement.faction!=null else "watch"
+		contract.merge({"name":"Cerco · "+Data.catalog.warTerritories[region].post,"boss":war_boss,"time":220,"reward":0,"dungeon":false},true)
+	if mode_kind=="defense":
+		contract.merge({"name":"Defesa de Pedra do Freixo","time":150,"reward":0,"dungeon":false},true)
+	if mode_kind=="ancestral":
+		var ancestor=Save.profile.endgame.ancestor
+		contract.merge({"name":Data.catalog.ancestors[ancestor].title,"boss":ancestor,"time":165,"reward":Data.catalog.ancestors[ancestor].marks},true)
 	if final_mode:
 		contract.merge({"name":"O Último Limiar","biome":"ruins","boss":"usurper","time":10,"reward":0,"dungeon":false},true)
 	hero = Data.catalog.heroes[character]
@@ -92,14 +160,66 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	floor_total = 3 if depth else 1
 	seed_value = fixed_seed if fixed_seed else int(Time.get_ticks_usec())
 	rng.seed = seed_value
-	p = {"pos":Vector2.ZERO,"hp":100.0,"maxhp":100.0+8*Save.profile.up.vital,"damage":29.0+2*Save.profile.up.steel,"speed":200.0,"range":106.0,"interval":0.8,"runePower":68.0,"defense":0.0,"heal":0.0,"crit":0.07,"magnet":113.0,"potions":2+int(Save.profile.up.herbs),"skillAmp":0.0,"abilityCut":0.0,"intervalCut":0.0,"treeDamage":0.0,"treePressure":0.0,"killHeal":0.0}
+	p = {"pos":Vector2.ZERO,"hp":100.0,"maxhp":100.0+8*Save.profile.up.vital,"damage":29.0+2*Save.profile.up.steel,"speed":200.0,"range":106.0,"interval":0.8,"runePower":68.0,"defense":0.0,"heal":0.0,"crit":0.07,"magnet":113.0,"potions":2+int(Save.profile.up.herbs),"skillAmp":0.0,"abilityCut":0.0,"intervalCut":0.0,"treeDamage":0.0,"treePressure":0.0,"killHeal":0.0,"elementAmp":0.0,"heavyPower":0.0,"shieldExtra":0.0,"boltPierce":0.0}
 	apply_stats(hero.stats)
+	var pr=Save.profile
+	for branch in Data.catalog.talents[hero_id]:
+		for talent in branch:
+			if talent.id in pr.mastery[hero_id].nodes:apply_stats(talent.stats)
+	for spec in Data.catalog.specializations[hero_id]:
+		if spec.id==pr.specialization.get(hero_id) and pr.mastery[hero_id].earned>=3:
+			spec_id=spec.id
+			apply_stats(spec.stats)
+	for id in Data.catalog.buildings:
+		apply_stats(Data.catalog.buildings[id].stats,float(pr.settlement.buildings[id]))
+	if pr.settlement.buildings.infirmary>0:p.potions+=2 if pr.settlement.buildings.infirmary>=3 else 1
+	if pr.settlement.faction!=null and Data.catalog.factions.has(pr.settlement.faction):
+		apply_stats(Data.catalog.factions[pr.settlement.faction].stats,Save.faction_rank(pr.settlement.faction))
+	if pr.settlement.ending!=null and Data.catalog.endings.has(pr.settlement.ending):apply_stats(Data.catalog.endings[pr.settlement.ending].stats)
+	p.runePower+=pr.settlement.rank*2
+	if pr.depths.familiar is String and Data.catalog.familiars.has(pr.depths.familiar) and pr.wins>=Data.catalog.familiars[pr.depths.familiar].wins:
+		familiar=pr.depths.familiar
+	var eg=pr.endgame
+	tier=0 if final_mode or mode_kind in ["siege","defense"] else clampi(int(eg.tier),0,int(eg.unlocked))
+	if mode_kind=="ancestral":tier=maxi(tier,int(Data.catalog.ancestors[eg.ancestor].tier))
+	var diff=Data.catalog.difficulties[tier]
+	enemy_hp=diff.hp
+	enemy_damage=diff.damage
+	enemy_speed=diff.speed
+	enemy_xp=diff.xp
+	spawn_rate=diff.rate
+	curse_bonus=diff.reward+pr.settlement.rank*0.03
+	if not final_mode and mode_kind not in ["siege","defense"]:
+		for id in eg.curses:
+			var curse=Data.catalog.curses[id]
+			curse_bonus+=curse.reward
+			enemy_damage*=curse.get("damage",1)
+			enemy_speed*=curse.get("speed",1)
+			potion_mult*=curse.get("potion",1)
+		if eg.relic is String and eg.relic in eg.owned and Data.catalog.mythics.has(eg.relic):
+			relic=eg.relic
+			apply_stats(Data.catalog.mythics[relic].stats)
 	weapon = Save.weapon_id()
+	var pieces=[]
 	for slot in ["weapon","armor","charm"]:
 		var item = Save.owned(slot)
 		if not item.is_empty():
 			var multiplier = float(Data.catalog.rarities[item.rarity].mult)*(1.0+0.13*float(item.get("forge",0)))
 			apply_stats(Data.catalog.gear[item.template].stats,multiplier)
+			pieces.append(item.template)
+			if item.rarity=="legendary":legendary.append(item.template)
+			for affix in item.get("affixes",[]):
+				if Data.catalog.affixes.has(affix):apply_stats(Data.catalog.affixes[affix].stats)
+			if item.get("enchant") is String and Data.catalog.enchants.has(item.enchant):apply_stats(Data.catalog.enchants[item.enchant].stats)
+	for id in Data.catalog.sets:
+		var d=Data.catalog.sets[id]
+		var n=0
+		for piece in d.pieces:n+=int(piece in pieces)
+		if n>=2:apply_stats(d.two)
+		if n==3:
+			apply_stats(d.three)
+			sets_active.append(id)
+	if not final_mode and mode_kind not in ["siege","defense"] and "frailty" in eg.curses:p.maxhp=maxf(40,p.maxhp*0.75)
 	var tree = Save.profile.legado.weapons.get(weapon,{})
 	for n in tree.get("nodes",[]):
 		if n=="root" or n[0]==tree.path:
@@ -107,6 +227,16 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 	p.treeDamage += Save.rank(weapon)*0.02
 	p.treePressure += Save.rank(weapon)*0.04
 	p.interval *= clampf(1.0-p.intervalCut,0.35,1.0)
+	if pr.war.enabled and mode_kind in ["contract","siege"] and pr.war.regions.has(region):
+		var q=pr.war.regions[region]
+		if q.claimed:
+			p.maxhp+=6*q.post
+			p.runePower+=4*q.post
+			p.potions+=int(q.post==2)
+		if pr.war.supplyBroken:p.potions=maxi(1,int(p.potions)-1)
+	if mode_kind=="defense":
+		war_max_integrity=100+15*pr.settlement.buildings.walls
+		war_integrity=war_max_integrity
 	p.hp = p.maxhp
 	up = hero.starting.duplicate(true)
 	for key in Data.catalog.materials:
@@ -128,6 +258,43 @@ func begin(region: String, character: String, deep: bool = false, finale: bool =
 		p.defense+=0.12
 		Save.profile.stock.tonic-=1
 		loadout.tonic=false
+	night_active=pr.night.enabled and not dungeon() and mode_kind=="contract"
+	if night_active:
+		night_phase=int(pr.night.turn)%4
+		var seal=pr.night.seal
+		if seal is String and seal in ["martyr","fang","veil"] and pr.night.seals[seal].unlocked:
+			var level=1+int(pr.night.seals[seal].xp>=3)+int(pr.night.seals[seal].xp>=7)
+			match seal:
+				"martyr":
+					p.damage*=1.03+0.07*level
+					p.maxhp*=0.9
+				"fang":
+					p.speed+=8*level
+					incoming_mult*=1.10
+				"veil":
+					p.runePower+=12*level
+					p.potions=maxi(1,int(p.potions)-1)
+			p.hp=p.maxhp
+		if pr.night.ritual is String and Data.catalog.nightRites.has(pr.night.ritual):
+			var rite=Data.catalog.nightRites[pr.night.ritual]
+			var ready=true
+			for mat in rite.cost:ready=ready and pr.bag[mat]>=rite.cost[mat]
+			if ready:
+				ritual=pr.night.ritual
+				for mat in rite.cost:pr.bag[mat]-=rite.cost[mat]
+				match ritual:
+					"blood":
+						p.damage*=1.24
+						p.maxhp*=0.82
+					"void":
+						p.runePower+=28
+						incoming_mult*=1.20
+					"ash":
+						p.elementAmp+=0.18
+						p.potions=maxi(1,int(p.potions)-1)
+				p.hp=p.maxhp
+				pr.night.ritual=null
+	p.crit=clampf(p.crit,0,0.75)
 	Save.persist()
 	build_floor()
 
@@ -146,6 +313,10 @@ func build_floor():
 	sites.clear()
 	props.clear()
 	floor_cells.clear()
+	nav_dist.clear()
+	nav_origin=Vector2i(99999,99999)
+	prop_grid.clear()
+	hazards.clear()
 	rooms.clear()
 	found_rooms.clear()
 	seals = 0
@@ -193,18 +364,26 @@ func build_floor():
 		sites.append({"pos":Vector2(80,65),"type":"chest","used":false})
 		found_rooms[0]=true
 	else:
-		for i in range(65 if not final_mode else 4):
+		for i in range(65 if not (final_mode or mode_kind in ["siege","defense"]) else 4):
 			var pos = Vector2(rng.randf_range(-SIZE.x/2+90,SIZE.x/2-90),rng.randf_range(-SIZE.y/2+90,SIZE.y/2-90))
-			if final_mode:
+			if final_mode or mode_kind in ["siege","defense"]:
 				pos=Vector2(-450 if i%2==0 else 450,-270 if i<2 else 270)
 			if pos.length()>240:
 				props.append({"pos":pos,"r":rng.randf_range(25,48),"style":rng.randi_range(0,2)})
-		if not final_mode:
+		for prop in props:
+			var cell=Vector2i((prop.pos/160.0).floor())
+			if not prop_grid.has(cell):prop_grid[cell]=[]
+			prop_grid[cell].append(prop)
+		if not final_mode and mode_kind not in ["siege","defense"]:
 			for i in range(14):
 				var pos = Vector2(rng.randf_range(-1650,1650),rng.randf_range(-1300,1300))
 				if pos.length()<260 or not clear_at(pos,42):
 					continue
-				sites.append({"pos":pos,"type":["chest","herb","shrine"][i%3],"used":false})
+				sites.append({"pos":pos,"type":["chest","herb","shrine","cursed"][i%4],"used":false})
+			if mode_kind=="contract":
+				add_special_site("event",Vector2(300,0))
+				add_special_site("world_boss",Vector2(-400,0))
+				if night_active and night_phase==3:add_special_site("lunar",Vector2(0,-500))
 	clock_spawn = 0.5
 
 func clear_at(v: Vector2, radius: float = 13.0) -> bool:
@@ -214,12 +393,15 @@ func clear_at(v: Vector2, radius: float = 13.0) -> bool:
 			if not floor_cells.has(tile):
 				return false
 		return true
-	var limit = Vector2(620,420) if final_mode else SIZE/2.0
+	var limit = Vector2(620,420) if final_mode or mode_kind in ["siege","defense"] else SIZE/2.0
 	if absf(v.x)>limit.x-radius or absf(v.y)>limit.y-radius:
 		return false
-	for prop in props:
-		if prop.pos.distance_squared_to(v)<pow(prop.r+radius,2):
-			return false
+	var cell=Vector2i((v/160.0).floor())
+	for x in range(-1,2):
+		for y in range(-1,2):
+			for prop in prop_grid.get(cell+Vector2i(x,y),[]):
+				if prop.pos.distance_squared_to(v)<pow(prop.r+radius,2):
+					return false
 	return true
 
 func slide(pos: Vector2, motion: Vector2, radius: float = 13.0) -> Vector2:
@@ -241,15 +423,63 @@ func line_of_sight(from: Vector2,to: Vector2) -> bool:
 			return false
 	return true
 
+func walkable_line(from:Vector2,to:Vector2,radius:float=13.0) -> bool:
+	var steps=maxi(1,ceili(from.distance_to(to)/24.0))
+	for i in range(1,steps+1):
+		if not clear_at(from.lerp(to,float(i)/steps),radius):return false
+	return true
+
+func add_special_site(kind: String, near: Vector2):
+	for i in range(36):
+		var pos=near+Vector2.from_angle(i*2.4)*float(i)*9
+		if clear_at(pos,40) and pos.length()>200 and not sites.any(func(x):return x.pos.distance_to(pos)<95):
+			sites.append({"pos":pos,"type":kind,"used":false})
+			return
+
+func tile_at(pos: Vector2) -> Vector2i:
+	return Vector2i(((pos+Vector2.ONE*TILE*0.5)/TILE).floor())
+
+func update_navigation():
+	if not dungeon():return
+	var origin=tile_at(p.pos)
+	if origin==nav_origin:return
+	nav_origin=origin
+	nav_dist={origin:0}
+	var queue=[origin]
+	var i=0
+	while i<queue.size():
+		var current=queue[i]
+		i+=1
+		for offset in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]:
+			var next=current+offset
+			if floor_cells.has(next) and not nav_dist.has(next):
+				nav_dist[next]=nav_dist[current]+1
+				queue.append(next)
+
 func spawn(id: String, pos: Vector2, room_id: int = -1) -> Dictionary:
 	var d = Data.catalog.monsters[id]
 	var boss = d.attack=="boss"
-	var scale_hp = 1+0.12*(floor_num-1)+(0 if boss else minf(time,450.0)*0.0023)
-	var e = {"id":id,"pos":pos,"hp":d.hp*scale_hp,"maxhp":d.hp*scale_hp,"r":float(d.r),"damage":d.damage*(1+0.08*(floor_num-1)),"speed":float(d.speed),"xp":int(d.xp),"boss":boss,"phase":1,"state":"walk","clock":rng.randf_range(0.5,1.4),"wind":0.0,"target":pos,"stagger":0.0,"posture":0.0,"transition":0.0,"room":room_id,"flash":0.0,"dead":false,"dir":Vector2.DOWN}
+	var scale_hp = (1+0.12*(floor_num-1)+(0 if boss else minf(time,450.0)*0.0023))*enemy_hp*(1+waves*0.32+waves*waves*0.025)
+	next_entity_id+=1
+	var e = {"id":id,"pos":pos,"hp":d.hp*scale_hp,"maxhp":d.hp*scale_hp,"r":float(d.r),"damage":d.damage*(1+0.08*(floor_num-1))*enemy_damage*(1+waves*0.15),"speed":float(d.speed)*enemy_speed*minf(1.4,1+waves*0.035),"xp":maxi(1,int(d.xp*enemy_xp*(1+waves*0.15))),"boss":boss,"phase":1,"state":"walk","clock":rng.randf_range(0.5,1.4),"wind":0.0,"target":pos,"stagger":0.0,"posture":0.0,"transition":0.0,"room":room_id,"flash":0.0,"dead":false,"dir":Vector2.DOWN,"uid":next_entity_id,"variant":"","last_hit":time,"role":"contract"}
+	if not boss and id!="elite" and (time>40 or tier>0) and rng.randf()<minf(0.27,0.06+tier*0.045+floor_num*0.02):
+		variant(e,["fury","iron","regen","volatile"][rng.randi_range(0,3)])
 	enemies.append(e)
 	return e
 
+func variant(e: Dictionary,id: String):
+	e.variant=id
+	e.xp=maxi(1,int(e.xp*1.5))
+	if id=="fury":
+		e.speed*=1.30
+		e.damage*=1.35
+	elif id=="iron":
+		e.maxhp*=1.65
+		e.hp=e.maxhp
+
 func pick_monster() -> String:
+	if night_active and rng.randf()<Data.catalog.moonPhases[night_phase].chance:
+		return ["moonfang","nightveil","rotling"][rng.randi_range(0,2)]
 	var weights = []
 	for row in contract.roster:
 		if time>=row[1]:
@@ -264,9 +494,15 @@ func spawn_near(id: String, center: Vector2 = Vector2.INF, room: int = -1) -> Di
 		var angle = rng.randf_range(0,TAU)
 		var rad = rng.randf_range(130,200) if room>=0 else rng.randf_range(460,650)
 		var pos = center+Vector2.from_angle(angle)*rad
-		if clear_at(pos,float(Data.catalog.monsters[id].r)):
+		if clear_at(pos,float(Data.catalog.monsters[id].r)) and pos.distance_to(p.pos)>float(Data.catalog.monsters[id].r)+30:
 			return spawn(id,pos,room)
-	return spawn(id,center+Vector2(50,0),room) if clear_at(center+Vector2(50,0),15) else spawn(id,center,room)
+	# Fallback search guarantees a legal spawn with separation from the player.
+	for radius in [100,180,260,380]:
+		for i in range(16):
+			var pos=center+Vector2.from_angle(i*TAU/16)*radius
+			if clear_at(pos,float(Data.catalog.monsters[id].r)) and pos.distance_to(p.pos)>float(Data.catalog.monsters[id].r)+30:
+				return spawn(id,pos,room)
+	return spawn(id,center,room)
 
 func nearest(maxrange: float) -> Dictionary:
 	var near = {}
@@ -284,7 +520,9 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 	if run_done or e.dead or e.transition>0 or not line_of_sight(p.pos,e.pos):
 		return 0.0
 	var d = Data.catalog.monsters[e.id]
-	var value = amount*float(d.weak.get(kind,1.0))*(1.25 if e.stagger>0 else 1.0)
+	var value = amount*float(d.weak.get(kind,1.0))*(1.25 if e.stagger>0 else 1.0)*(1+p.elementAmp if kind in ["fire","venom"] else 1.0)
+	damage_dealt+=minf(value,e.hp)
+	e.last_hit=time
 	e.flash=0.13
 	e.posture+=pressure
 	if e.posture>= (130 if e.boss else 45+e.r*0.9):
@@ -311,29 +549,73 @@ func strike(e: Dictionary, amount: float, kind: String = "steel", pressure: floa
 	return value
 
 func kill_enemy(e: Dictionary):
-	if e.dead:
+	if e.dead or run_done:
 		return
 	e.dead=true
 	kills+=1
+	if e.variant!="":
+		variant_kills[e.variant]=variant_kills.get(e.variant,0)+1
+		if e.variant=="volatile":hazards.append({"pos":e.pos,"r":85.0,"life":1.1,"damage":e.damage})
+	if "bellcharm" in legendary:skill_clock=maxf(0,skill_clock-0.5)
+	if relic=="hourglass":skill_clock=maxf(0,skill_clock-0.15)
+	if relic=="antler" and kills%5==0:p.hp=minf(p.maxhp,p.hp+5)
 	p.hp=minf(p.maxhp,p.hp+p.get("killHeal",0))
 	slain[e.id]=int(slain.get(e.id,0))+1
 	var d=Data.catalog.monsters[e.id]
 	gems.append({"pos":e.pos,"xp":e.xp,"mat":d.drop if e.boss or rng.randf()<0.35 else ""})
 	if e.boss:
 		loot[d.drop]+=2
+		if mode_kind=="siege" and e.role=="contract":
+			war_done=true
+			var first=Save.profile.war.regions[contract_id].conquests==0
+			marks+=26 if first else 17
+			var rarity="legendary" if e.id!="gatecaptain" and Save.profile.war.bosses[e.id]==0 else "epic"
+			award_gear(rarity)
+			loot[Data.catalog.warTerritories[contract_id].mat]+=4
+			finish(true)
+			return
+		if e.role=="world":
+			world_slain[e.id]=world_slain.get(e.id,0)+1
+			marks+=15
+			award_gear("epic")
+			notice.emit("Chefe de mundo derrotado")
+			return
+		if e.role=="lunar":
+			lunar_slain[e.id]=lunar_slain.get(e.id,0)+1
+			marks+=15
+			award_gear("rare")
+			notice.emit("Eclipse vencido · Varek poderá ser desbloqueado")
+			return
+		if mode_kind=="endless":
+			waves+=1
+			marks+=8+waves*4
+			award_gear("rare")
+			if waves==2:relics_earned.append("hourglass")
+			if waves==4:relics_earned.append("star")
+			p.hp=minf(p.maxhp,p.hp+35)
+			p.potions+=1
+			boss_spawned=false
+			next_boss=time+90
+			notice.emit("Onda %d vencida · próxima em 90 s"%waves)
+			return
 		boss_down=true
 		if depth and floor_num<floor_total:
 			sites.append({"pos":e.pos,"type":"stairs","used":false})
 			notice.emit("Escada liberada · G para descer")
 		else:
 			var template = "runeaxe" if e.id=="usurper" else ["blade","sabre","runeaxe","plate","moon","fang"][rng.randi_range(0,5)]
-			gear_loot.append({"template":template,"rarity":"legendary" if final_mode and Save.profile.legado.finale==0 else "epic" if final_mode else "rare"})
+			if mode_kind=="ancestral":
+				var ancestor=Data.catalog.ancestors[e.id]
+				relics_earned.append(ancestor.artifact)
+				gear_loot.append(make_item(ancestor.gear,"legendary"))
+			else:
+				gear_loot.append(make_item(template,"legendary" if final_mode and Save.profile.legado.finale==0 else "epic" if final_mode else "rare"))
 			if final_mode:
 				marks+=30 if Save.profile.legado.finale==0 else 12
 				loot.essence+=8 if Save.profile.legado.finale==0 else 4
 			finish(true)
 	elif e.id=="elite":
-		gear_loot.append({"template":["blade","plate","ashcharm","spear","mace","greatsword"][rng.randi_range(0,5)],"rarity":"uncommon" if rng.randf()<0.75 else "rare"})
+		award_gear("uncommon" if rng.randf()<0.75 else "rare")
 
 func hit(amount: float, source: Vector2):
 	if run_done:
@@ -357,7 +639,15 @@ func hit(amount: float, source: Vector2):
 		amount*=0.42
 	if shield>0:
 		amount*=0.28
-	p.hp-=amount*(1.0-clampf(p.defense,0,0.75))
+	var damage=amount*incoming_mult*(1.0-clampf(p.defense,0,0.75))
+	health_lost+=damage
+	p.hp-=damage
+	if p.hp<=0 and "plate" in legendary and not saved_from_death:
+		saved_from_death=true
+		p.hp=p.maxhp*0.25
+		inv=1.5
+		notice.emit("Último juramento · dano fatal evitado")
+		return
 	inv=0.28
 	if p.hp<=0:
 		p.hp=0
@@ -370,10 +660,14 @@ func pulse(radius: float, amount: float, kind: String, pressure: float, color: C
 			strike(e,amount,kind,pressure)
 
 func weapon_hit(e: Dictionary, amount: float, pressure: float):
-	if e.dead:
+	if e.dead or run_done:
 		return
-	var value=amount*(1+p.treeDamage)*(1.75 if rng.randf()<p.crit else 1.0)
+	var crit_hit=rng.randf()<p.crit
+	var value=amount*(1+p.treeDamage)*((2.05 if "dusk" in legendary else 2.0 if "twilight" in sets_active else 1.75) if crit_hit else 1.0)
 	strike(e,value,"steel",pressure*(1+p.treePressure))
+	if crit_hit and crit_heal_cd<=0 and ("fang" in legendary or "twilight" in sets_active):
+		p.hp=minf(p.maxhp,p.hp+2)
+		crit_heal_cd=0.5
 	if not active_oil.is_empty():
 		strike(e,value*0.45,active_oil)
 	if up.has("solar"):
@@ -395,14 +689,18 @@ func basic():
 		var delta=target.pos-p.pos
 		if delta.length()<p.range+target.r and (delta.normalized().dot(aim)>-0.15 or weapon=="greatsword"):
 			weapon_hit(target,p.damage*power,18.0*power)
+	attacks_landed+=1
+	if "blade" in legendary and attacks_landed%4==0:pulse(p.range+40,p.damage*0.7,"steel",8,PALE)
 	auto_clock=maxf(0.22,p.interval)
 
 func heavy():
 	if heavy_clock>0 and counter<=0:
 		return
-	var target=nearest(p.range+45)
+	var extra=20 if counter>0 and "spear" in legendary else 0
+	var target=nearest(p.range+45+extra)
 	if not target.is_empty() and not target.boss and target.stagger>0 and target.hp<target.maxhp*0.28:
 		kill_enemy(target)
+		counter=0
 		notice.emit("Execução!")
 		heavy_clock=2.45
 		return
@@ -411,8 +709,8 @@ func heavy():
 	counter=0
 	attack_anim=0.48
 	for e in enemies.duplicate():
-		if p.pos.distance_squared_to(e.pos)<pow(p.range+50+e.r,2):
-			weapon_hit(e,p.damage*(1.9+0.15*int(up.get("heavy",0)))*power,57*power)
+		if p.pos.distance_squared_to(e.pos)<pow(p.range+50+extra+e.r,2):
+			weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0))+(0.2 if "greatsword" in legendary else 0))*power,57*power*(1.3 if "mace" in legendary else 1))
 	rings.append({"pos":p.pos,"r":p.range+50,"life":0.3,"max":0.3,"color":PALE})
 	if up.has("rift"):
 		pulse(p.range+80,p.runePower*0.7,"arcane",25,Color("#af9ee6"))
@@ -420,34 +718,46 @@ func heavy():
 func rune():
 	if cast_clock>0:
 		return
-	cast_clock=9.0
-	pulse(150+17*int(up.get("rune",0)),p.runePower*(1+0.25*up.get("rune",0)),"arcane",50,Color("#b9a4ed"))
+	cast_clock=7.0 if "saltcircle" in sets_active else 9.0
+	pulse(150+17*int(up.get("rune",0))+(28 if "runeaxe" in legendary else 0),p.runePower*(1+0.25*up.get("rune",0))*(1.3 if "runeaxe" in legendary else 1),"arcane",50,Color("#b9a4ed"))
 	if up.has("voidseal"):
 		pulse(165,p.runePower*0.7,"salt",20,Color("#e3e0ff"))
 		shield=1.2
+
+	if "ashcharm" in legendary:p.hp=minf(p.maxhp,p.hp+8)
+	if relic=="prism":shield=maxf(shield,1.7)
 
 func skill():
 	if skill_clock>0:
 		return
 	skill_clock=hero.cd*clampf(1-p.abilityCut,0.3,1)
 	attack_anim=0.58
+	var amp=1+p.skillAmp
+	if "mantle" in legendary:shield=maxf(shield,1.8)
+	if "iron" in sets_active:shield=maxf(shield,2.2)
 	match hero_id:
-		"edrik": pulse(160,p.damage*2.6,"steel",65,PALE)
+		"edrik": pulse(160,p.damage*2.6*amp,"steel",65,PALE)
 		"maura":
-			pulse(180,p.runePower*1.2,"fire",25,Color("#f09f6a"))
-			pulse(180,p.runePower*0.75,"venom",10,Color("#93ba68"))
+			pulse(180+(35 if spec_id=="pyre" else 0),p.runePower*1.2*amp,"fire",25,Color("#f09f6a"))
+			pulse(180+(35 if spec_id=="pyre" else 0),p.runePower*0.75*amp,"venom",10,Color("#93ba68"))
 		"lys":
 			var e = nearest(500)
 			var angle = (e.pos-p.pos).angle() if not e.is_empty() else direction.angle()
-			for k in range(-2,3):
-				missiles.append({"pos":p.pos,"vel":Vector2.from_angle(angle+k*0.15)*650,"life":1.2,"enemy":false,"damage":p.damage*1.6,"kind":"steel","hits":[],"pierce":3})
+			for k in range(-3,4) if spec_id=="sharpshot" else range(-2,3):
+				missiles.append({"pos":p.pos,"vel":Vector2.from_angle(angle+k*0.15)*650,"life":1.2,"enemy":false,"damage":p.damage*1.6*amp,"kind":"steel","hits":[],"pierce":3+int(p.boltPierce)})
 		"orun":
-			pulse(160,p.runePower*1.1,"salt",45,Color("#d2e2f5"))
-			shield=4.5
+			pulse(160,p.runePower*1.1*amp,"salt",45,Color("#d2e2f5"))
+			shield=maxf(shield,4.5+p.shieldExtra)
 		"naira":
-			pulse(170,95+p.runePower*0.6,"salt",28,Color("#dbc9ff"))
+			pulse(170,(95+p.runePower*0.6)*amp,"salt",28,Color("#dbc9ff"))
 			shield=2.0
-		"varek": pulse(120,105+p.damage*0.85,"fire",65,Color("#e39c5a"))
+		"varek": pulse(120,(105+p.damage*0.85)*amp,"fire",65,Color("#e39c5a"))
+
+	match spec_id:
+		"vanguard":shield=maxf(shield,2.5)
+		"herbalist":p.hp=minf(p.maxhp,p.hp+16)
+		"wayfarer":dash_clock=0
+		"runekeeper":cast_clock=0
 
 func powers():
 	if power_clock>0:
@@ -476,16 +786,27 @@ func powers():
 					for i in range(2 if id=="bolt" and up.has("harpoon") else 1):
 						missiles.append({"pos":p.pos,"vel":(e.pos-p.pos).normalized().rotated((i-0.5)*0.12 if up.has("harpoon") else 0)*480,"life":1.0,"enemy":false,"damage":(21+n*12)*(1.3 if up.has("harpoon") else 1.0),"kind":"arcane" if id=="chain" else "steel","hits":[],"pierce":3 if up.has("harpoon") else 1+int(n/2)})
 
+	if up.has("silverstorm"):
+		var e=nearest(450)
+		if not e.is_empty():
+			for angle in [-0.2,0.0,0.2]:
+				missiles.append({"pos":p.pos,"vel":(e.pos-p.pos).normalized().rotated(angle)*560,"life":1.1,"enemy":false,"damage":32+p.damage*0.35,"kind":"salt","hits":[],"pierce":3})
+
 func update_enemy(e: Dictionary, dt: float):
 	if e.dead:
 		return
 	e.flash=maxf(0,e.flash-dt)
 	e.transition=maxf(0,e.transition-dt)
 	e.stagger=maxf(0,e.stagger-dt)
+	if e.variant=="regen" and time-e.last_hit>=2.5:e.hp=minf(e.maxhp,e.hp+e.maxhp*0.07*dt)
 	if e.transition>0 or e.stagger>0:
 		return
 	var d = Data.catalog.monsters[e.id]
 	e.clock-=dt
+	if mode_kind=="defense" and e.role=="raider" and e.state=="walk" and e.pos.distance_to(p.pos)>110:
+		if e.pos.length()>e.r+55:
+			e.pos=slide(e.pos,-e.pos.normalized()*e.speed*dt,e.r*0.5)
+		return
 	var delta = p.pos-e.pos
 	var distance = delta.length()
 	var target = delta.normalized()
@@ -519,18 +840,24 @@ func update_enemy(e: Dictionary, dt: float):
 		return
 	if distance>e.r+22:
 		var motion=target*e.speed*(1+0.08*(e.phase-1))*dt
-		if dungeon() and not line_of_sight(e.pos,p.pos):
+		if dungeon() and (distance>240 or not walkable_line(e.pos,p.pos,e.r*0.5)):
 			# Native grid path limited to the nearby corridor; no wall passthrough.
-			var tile=Vector2i(floor((e.pos+Vector2.ONE*TILE*0.5)/TILE))
-			var options=[Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]
-			var best=INF
-			for o in options:
-				if floor_cells.has(tile+o):
-					var spot=Vector2(tile+o)*TILE
-					var score=spot.distance_squared_to(p.pos)
-					if score<best:
-						best=score
-						motion=(spot-e.pos).normalized()*e.speed*dt
+			var tile=tile_at(e.pos)
+			var best=int(nav_dist.get(tile,99999))
+			# BFS from the player; route through connected corridors, not Euclidean dead ends.
+			var next=tile
+			for o in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]:
+				var score=int(nav_dist.get(tile+o,99999))
+				if score<best:
+					best=score
+					next=tile+o
+			var waypoint=Vector2(next)*TILE
+			if next!=tile:
+				# Center within narrow corridor before turning.
+				var axis=Vector2(next-tile)
+				if axis.x!=0 and absf(e.pos.y-tile.y*TILE)>20:waypoint=Vector2(e.pos.x,tile.y*TILE)
+				elif axis.y!=0 and absf(e.pos.x-tile.x*TILE)>20:waypoint=Vector2(tile.x*TILE,e.pos.y)
+			motion=(waypoint-e.pos).normalized()*e.speed*dt
 		e.pos=slide(e.pos,motion,e.r*0.5)
 
 func update_dungeon():
@@ -584,6 +911,9 @@ func interact():
 			closest=site
 	if closest.is_empty():
 		return
+	if closest.type in ["event","cursed"] and not active_event.is_empty():
+		notice.emit("Conclui o desafio atual primeiro")
+		return
 	closest.used=true
 	opened+=1
 	explored+=1
@@ -596,7 +926,7 @@ func interact():
 			notice.emit("Andar %d/%d"%[floor_num,floor_total])
 		"chest":
 			marks+=4
-			gear_loot.append({"template":["blade","plate","sabre","cloak","moon"][rng.randi_range(0,4)],"rarity":"uncommon"})
+			award_gear("uncommon")
 			notice.emit("Baú aberto · equipamento e marcas")
 		"herb":
 			loot.herb+=3
@@ -607,13 +937,87 @@ func interact():
 			p.potions+=1
 			notice.emit("Santuário restaurou tua vitalidade")
 
+		"cursed":
+			start_event("cursed",closest.pos)
+		"event":
+			start_event(["invasion","caravan","salvage"][rng.randi_range(0,2)],closest.pos)
+		"world_boss":
+			var id="rootlord" if contract_id in ["forest","mire"] else "paleherald" if contract_id=="frost" else "ironcolossus"
+			var boss=spawn_near(id,closest.pos)
+			boss.role="world"
+			notice.emit("Desafio mundial · "+Data.catalog.monsters[id].name)
+		"lunar":
+			var id="redharbinger" if contract_id in ["forest","mire","ash"] else "hollowabbot"
+			var boss=spawn_near(id,closest.pos)
+			boss.role="lunar"
+			notice.emit("Altar do eclipse · "+Data.catalog.monsters[id].name)
+		"fragment":
+			if active_event.get("kind")=="salvage":active_event.progress+=1
+
+func make_item(template: String,rarity: String) -> Dictionary:
+	var item={"template":template,"rarity":rarity,"affixes":[],"enchant":null}
+	if rarity in ["rare","epic","legendary"]:
+		var pool=Data.catalog.affixes.keys().filter(func(id):return Data.catalog.affixes[id].slot==Data.catalog.gear[template].slot)
+		for i in range(1 if rarity=="rare" else 2):
+			item.affixes.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+	return item
+
+func award_gear(rarity: String):
+	var pool=Data.catalog.gear.keys()
+	gear_loot.append(make_item(pool[rng.randi_range(0,pool.size()-1)],rarity))
+
+func start_event(kind: String,pos: Vector2):
+	active_event={"kind":kind,"pos":pos,"until":time+(28 if kind=="cursed" else 35),"start":kills,"progress":0.0}
+	if kind=="salvage":
+		for i in range(3):
+			var target=pos+Vector2.from_angle(i*TAU/3)*95
+			if not clear_at(target,20):target=pos+Vector2.from_angle(i*TAU/3)*30
+			sites.append({"pos":target,"type":"fragment","used":false})
+	for i in range(8 if kind=="cursed" else 6):
+		spawn_near(pick_monster(),pos)
+	notice.emit("Desafio · "+("Baú amaldiçoado" if kind=="cursed" else Data.catalog.worldEvents[kind].name))
+
+func update_events(dt: float):
+	if active_event.is_empty():return
+	var event=active_event
+	if event.kind=="caravan" and p.pos.distance_to(event.pos)<125:event.progress+=dt
+	if event.kind in ["invasion","cursed"]:event.progress=kills-event.start
+	var needed=15 if event.kind=="caravan" else 3 if event.kind=="salvage" else 10 if event.kind=="cursed" else 6
+	if event.progress>=needed:
+		events_won[event.kind]=events_won.get(event.kind,0)+1
+		marks+=10
+		award_gear("epic" if event.kind=="cursed" else "rare")
+		notice.emit("Desafio concluído")
+		active_event={}
+	elif time>=event.until:
+		notice.emit("O desafio se encerrou")
+		active_event={}
+	if active_event.is_empty():
+		for site in sites:
+			if site.type=="fragment":site.used=true
+
+func familiar_tick(dt: float):
+	if familiar.is_empty():return
+	familiar_cd=maxf(0,familiar_cd-dt)
+	if familiar_cd>0:return
+	var d=Data.catalog.familiars[familiar]
+	var e=nearest(d.range)
+	if e.is_empty():return
+	familiar_cd=d.cd
+	if familiar=="wisp":
+		shield=maxf(shield,1.5)
+		p.hp=minf(p.maxhp,p.hp+4)
+	else:
+		strike(e,(18+p.runePower*0.1) if familiar=="crow" else (16+p.damage*0.35),"arcane" if familiar=="crow" else "steel",12)
+	rings.append({"pos":e.pos,"r":32.0,"life":0.32,"max":0.32,"color":Color(d.color)})
+
 func offer():
 	if pending or run_done:
 		return
 	pending=true
 	var candidates=[]
 	for item in Data.catalog.upgrades:
-		if item.id in ["chain","stake","vow","stormcrown","thornfort","revenge","silverstorm","sanctuary","voidseal"]:
+		if item.id in ["chain","stake","vow","stormcrown","thornfort","revenge"]:
 			continue # explicit, still-unported oath/endgame behavior
 		if item.get("max")!=null and up.get(item.id,0)>=int(item.max):
 			continue
@@ -627,7 +1031,11 @@ func offer():
 		else:
 			candidates.append(item)
 	var regular=candidates.filter(func(a): return not a.has("req"))
-	regular.shuffle()
+	for i in range(regular.size()-1,0,-1):
+		var j=rng.randi_range(0,i)
+		var old=regular[i]
+		regular[i]=regular[j]
+		regular[j]=old
 	selected_options=candidates.filter(func(a): return a.has("req")).slice(0,1)
 	selected_options.append_array(regular.slice(0,3-selected_options.size()))
 	if selected_options.is_empty():
@@ -667,19 +1075,23 @@ func add_xp(value: float):
 		xp_need=ceilf(18*pow(1.21,level-1)+level*2)
 		offer()
 
-func _process(dt):
+func _process(_dt):
+	if not auto_sim:queue_redraw()
+
+func _physics_process(dt):
 	if auto_sim or not active or paused or pending or run_done:
-		queue_redraw()
 		return
 	var move = Input.get_vector("move_left","move_right","move_up","move_down")
 	var actions={"heavy":Input.is_action_just_pressed("heavy"),"rune":Input.is_action_just_pressed("rune"),"skill":Input.is_action_just_pressed("skill"),"dash":Input.is_action_just_pressed("dash"),"guard":Input.is_action_pressed("guard"),"heal":Input.is_action_just_pressed("heal"),"interact":Input.is_action_just_pressed("interact")}
-	step(minf(dt,0.04),move,actions)
-	queue_redraw()
+	step(dt,move,actions)
 
 func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	if run_done or paused or pending:
 		return
 	time+=dt
+	sim_steps+=1
+	crit_heal_cd=maxf(0,crit_heal_cd-dt)
+	sanctuary_cd=maxf(0,sanctuary_cd-dt)
 	for key in ["heavy_clock","cast_clock","skill_clock","dash_clock","dash_left","inv","counter","shield","auto_clock","power_clock","attack_anim"]:
 		set(key,maxf(0,float(get(key))-dt))
 	var wants_guard=bool(actions.get("guard",false)) and stamina>1 and dash_left==0
@@ -696,7 +1108,10 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		walk+=dt*10
 	if actions.get("dash",false) and dash_clock<=0:
 		dash_left=0.35
-		dash_clock=2.8
+		dash_clock=2.0 if "sabre" in legendary else 2.3 if spec_id=="wayfarer" else 2.8
+		if "sabre" in legendary or "wind" in sets_active:auto_clock=0
+		if "leather" in legendary:p.hp=minf(p.maxhp,p.hp+9)
+		if "wind" in sets_active:p.hp=minf(p.maxhp,p.hp+7)
 		inv=0.2
 		guarding=false
 	if dash_left>0:
@@ -704,7 +1119,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	p.pos=slide(p.pos,move*p.speed*dt*(3.3 if dash_left>0 else 0.48 if guarding else 1.0))
 	if actions.get("heal",false) and p.potions>0 and p.hp<p.maxhp:
 		p.potions-=1
-		p.hp=minf(p.maxhp,p.hp+45)
+		p.hp=minf(p.maxhp,p.hp+(45+(22 if "moon" in legendary else 0))*potion_mult)
 	if actions.get("interact",false):
 		interact()
 	if actions.get("rune",false):
@@ -717,10 +1132,26 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		return
 	if auto_clock<=0 and not guarding:
 		basic()
+	if run_done:return
 	powers()
+	if run_done:return
+	if up.has("sanctuary") and sanctuary_cd<=0 and not nearest(145).is_empty():
+		sanctuary_cd=2
+		pulse(145,18+p.runePower*0.2,"arcane",10,Color("#bbc9ed"))
+		p.hp=minf(p.maxhp,p.hp+2)
+	familiar_tick(dt)
+	if run_done:return
+	update_events(dt)
+	update_navigation()
+	for hazard in hazards:
+		hazard.life-=dt
+		if hazard.life<=0 and p.pos.distance_to(hazard.pos)<hazard.r:hit(hazard.damage,hazard.pos)
+	hazards=hazards.filter(func(h):return h.life>0)
 	p.hp=minf(p.maxhp,p.hp+p.heal*dt)
 	if dungeon():
 		update_dungeon()
+	elif mode_kind in ["siege","defense"]:
+		war_tick(dt)
 	elif final_mode:
 		if not final_wave:
 			final_wave=true
@@ -734,7 +1165,7 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	else:
 		clock_spawn-=dt
 		if clock_spawn<=0:
-			clock_spawn=maxf(0.15,1.11-time*0.004)
+			clock_spawn=maxf(0.15,(1.11-time*0.004)/spawn_rate)
 			if enemies.size()<CAP:
 				spawn_near(pick_monster())
 				if time>110 and enemies.size()<CAP:
@@ -742,9 +1173,10 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		if not elite_spawned and time>=55:
 			elite_spawned=true
 			spawn_near(contract.elite)
-		if not boss_spawned and time>=contract.time:
+		if not boss_spawned and time>=(next_boss if mode_kind=="endless" else contract.time):
 			boss_spawned=true
-			spawn_near(contract.boss)
+			var id=["boss","bell","mire","frostboss","ashboss"][waves%5] if mode_kind=="endless" else contract.boss
+			spawn_near(id)
 			notice.emit("O guardião surgiu!")
 	if run_done:
 		return
@@ -768,15 +1200,15 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		if not clear_at(shot.pos,2):
 			shot.life=0
 		elif shot.enemy and shot.pos.distance_squared_to(p.pos)<18*18:
-			hit(shot.damage,shot.pos-shot.vel)
+			hit(shot.damage,shot.pos-shot.vel.normalized()*30)
 			shot.life=0
 		elif not shot.enemy:
 			var cell=Vector2i(floor(shot.pos/128.0))
 			for i in range(-1,2):
 				for j in range(-1,2):
 					for e in frame_grid.get(cell+Vector2i(i,j),[]):
-						if shot.life>0 and not e.dead and not e in shot.hits and shot.pos.distance_squared_to(e.pos)<pow(e.r+5,2):
-							shot.hits.append(e)
+						if shot.life>0 and not e.dead and not e.uid in shot.hits and shot.pos.distance_squared_to(e.pos)<pow(e.r+5,2):
+							shot.hits.append(e.uid)
 							strike(e,shot.damage,shot.kind,8)
 							shot.pierce-=1
 							if shot.pierce<=0:
@@ -792,6 +1224,8 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		if d<22:
 			if not g.mat.is_empty():
 				loot[g.mat]+=1
+				ingredient_count+=1
+				if "cloak" in legendary and ingredient_count%3==0:loot[g.mat]+=1
 			add_xp(g.xp)
 			g.xp=0
 	gems=gems.filter(func(g): return g.xp>0)
@@ -805,7 +1239,62 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 	if xp>=xp_need and not pending:
 		add_xp(0)
 
+func war_tick(dt: float):
+	if time>=contract.time:
+		finish(false)
+		return
+	war_clock-=dt
+	if mode_kind=="siege":
+		if war_stage<2:
+			if p.pos.distance_to(war_points[war_stage])<=88:war_charge+=dt
+			else:war_charge=maxf(0,war_charge-dt*0.5)
+			if war_charge>=8:
+				war_stage+=1
+				war_charge=0
+				p.hp=minf(p.maxhp,p.hp+20)
+				if war_stage==2:
+					boss_spawned=true
+					spawn(war_boss,Vector2(0,-150))
+					notice.emit("Comandante despertou!")
+				else:notice.emit("Portão tomado · avança ao estandarte")
+		if war_clock<=0 and enemies.size()<17:
+			war_clock=3.6
+			for i in range(5 if time<1 else 2):spawn_near(pick_monster())
+	else:
+		var attackers=0
+		for e in war_units:
+			if not e.dead and e.pos.length()<68+e.r:attackers+=2 if e.id=="elite" else 1
+		war_integrity=maxf(0,war_integrity-attackers*2.3*dt)
+		if war_integrity<=0:
+			finish(false)
+			return
+		if war_units.all(func(e):return e.dead) and war_clock<=0:
+			if war_wave>=3:
+				war_done=true
+				marks+=24
+				loot.herb+=3
+				loot.resin+=3
+				award_gear("epic")
+				finish(true)
+				return
+			war_wave+=1
+			war_units=[]
+			war_clock=3
+			for i in range(5+war_wave*2):
+				var pos=Vector2.from_angle(i*TAU/(5+war_wave*2))*285
+				if not clear_at(pos,30):pos=Vector2.from_angle(i*TAU/(5+war_wave*2))*230
+				var e=spawn("elite" if i==0 and war_wave==3 else pick_monster(),pos)
+				e.role="raider"
+				war_units.append(e)
+			notice.emit("Invasão · onda %d/3"%war_wave)
+
 func objective() -> String:
+	if mode_kind=="siege":return ("Cerco · derrota o comandante" if war_stage>=2 else "Cerco · %s %.1f/8 s"%["portão oeste" if war_stage==0 else "estandarte leste",war_charge])+" · %ds"%maxi(0,int(contract.time-time))
+	if mode_kind=="defense":return "Defesa · onda %d/3 · muralha %d/%d · %ds"%[war_wave,war_integrity,war_max_integrity,maxi(0,int(contract.time-time))]
+	if not active_event.is_empty():
+		return "Desafio · %d · %d s"%[active_event.progress,maxi(0,ceili(active_event.until-time))]
+	if mode_kind=="endless":
+		return "Onda %d · %s"%[waves+1,"Derrota o guardião" if boss_spawned else "%ds até o guardião"%maxi(0,int(next_boss-time))]
 	if final_mode:
 		return "Último Limiar · %s · %03ds"%["Derrota o Usurpador" if boss_spawned else "Prepara-te",maxi(0,180-int(time))]
 	if dungeon():
@@ -816,9 +1305,52 @@ func finish(win: bool):
 	if run_done:
 		return
 	run_done=true
+	outcome_win=win
 	active=false
-	var reward=marks+int(kills/7)+int(time/45)+(int(contract.reward) if win else 0)
 	var pr=Save.profile
+	if mode_kind=="contract":
+		for chain in Data.catalog.chains:
+			var q=pr.campaign[chain.id]
+			if q.step>=chain.quests.size():continue
+			var quest=chain.quests[int(q.step)]
+			if quest.contract!=contract_id:continue
+			var value=0
+			match quest.metric:
+				"sites":value=opened
+				"wins":value=int(win)
+				"specific":
+					for id in quest.types:value+=int(slain.get(id,0))
+			q.progress+=value
+			if q.progress>=quest.goal:
+				q.step+=1
+				q.progress=0
+				marks+=quest.marks
+				if quest.has("gear"):award_gear(quest.gear)
+	if mode_kind=="siege" and win and war_done:
+		var q=pr.war.regions[contract_id]
+		q.owner=war_owner
+		q.claimed=true
+		q.conquests+=1
+		q.corruption=maxi(0,int(q.corruption)-(30 if war_boss=="gatecaptain" else 65))
+		q.contest=0
+		pr.war.sieges+=1
+		pr.war.bosses[war_boss]+=1
+		if war_owner!="watch":pr.settlement.rep[war_owner]=mini(100,int(pr.settlement.rep[war_owner])+6)
+	if mode_kind=="defense" and win and war_done:
+		pr.war.defenses+=1
+		pr.war.threat=maxi(0,int(pr.war.threat)-55)
+		pr.war.supplyBroken=false
+	if mode_kind in ["siege","defense"] and not win and (time>=25 or kills>=12):
+		pr.war.losses+=1
+		if mode_kind=="defense":
+			pr.war.supplyBroken=true
+			pr.war.threat=mini(100,int(pr.war.threat)+10)
+		else:
+			var q=pr.war.regions[contract_id]
+			q.contest=mini(100,int(q.contest)+12)
+			q.corruption=mini(100,int(q.corruption)+5)
+	if mode_kind in ["contract","siege","defense"] and (time>=25 or kills>=12 or win):Save.war_advance(contract_id,win,mode_kind)
+	var reward=int((marks+int(kills/7)+int(time/45)+(int(contract.reward) if win else 0))*curse_bonus)
 	pr.kills+=kills
 	pr.runs+=1
 	pr.best=maxi(int(pr.best),int(time))
@@ -826,7 +1358,7 @@ func finish(win: bool):
 	pr.exploration.opened+=opened
 	pr.exploration.discovered+=explored
 	pr.legado.reflexes+=reflexes
-	if not final_mode:
+	if mode_kind=="contract":
 		var c=pr.contracts.get(contract_id,{"wins":0,"best":0,"runs":0})
 		c.runs+=1
 		c.best=maxi(int(c.best),int(time))
@@ -836,9 +1368,60 @@ func finish(win: bool):
 			if depth:
 				pr.legado.descents[contract_id]+=1
 		pr.contracts[contract_id]=c
-	elif win:
+	elif final_mode and win:
 		pr.legado.finale+=1
 		pr.legado.finaleBest=int(time) if pr.legado.finaleBest==0 else mini(int(pr.legado.finaleBest),int(time))
+	if time>=60 or kills>=35 or win:
+		var points=int(time>=60 or kills>=35)+int(win)*2
+		pr.mastery[hero_id].points+=points
+		pr.mastery[hero_id].earned+=points
+	if mode_kind=="contract" and win:
+		pr.endgame.clears[tier]+=1
+		pr.endgame.unlocked=maxi(int(pr.endgame.unlocked),mini(3,tier+1))
+		if tier>0 and pr.endgame.curses.size()>=2:relics_earned.append("hearth")
+		var cycle=pr.settlement.cycle
+		if not contract_id in cycle.regions:cycle.regions.append(contract_id)
+		if dungeon():cycle.dungeon=true
+		if tier>0:cycle.endgame=true
+		var faction=pr.settlement.faction
+		if faction!=null and Data.catalog.factions.has(faction):
+			pr.settlement.rep[faction]=mini(100,int(pr.settlement.rep[faction])+ (8 if contract_id in Data.catalog.factions[faction].regions else 5))
+	if mode_kind=="ancestral" and win:
+		pr.endgame.ancestral[contract.boss]=int(pr.endgame.ancestral.get(contract.boss,0))+1
+		pr.settlement.cycle.endgame=true
+	if mode_kind=="endless":
+		pr.endgame.endless.best=maxi(int(pr.endgame.endless.best),int(time))
+		pr.endgame.endless.waves=maxi(int(pr.endgame.endless.waves),waves)
+		pr.endgame.endless.kills=maxi(int(pr.endgame.endless.kills),kills)
+	for id in relics_earned:
+		if not id in pr.endgame.owned:pr.endgame.owned.append(id)
+	for id in events_won:
+		if id=="cursed":pr.depths.chests+=events_won[id]
+		else:
+			pr.settlement.events[id]+=events_won[id]
+			pr.settlement.cycle.event=true
+	for id in world_slain:
+		pr.settlement.bosses[id]+=world_slain[id]
+		pr.settlement.cycle.boss=true
+	for id in lunar_slain:
+		pr.night.bosses[id]+=lunar_slain[id]
+		var seal=Data.catalog.nightBosses[id].seal
+		pr.night.seals[seal].unlocked=true
+	if night_active and (time>=25 or kills>=12 or win):
+		pr.night.turn+=1
+		var seal=pr.night.seal
+		if seal is String and seal in ["martyr","fang","veil"] and pr.night.seals[seal].unlocked:
+			var bindings=int(win)
+			for id in lunar_slain:bindings+=2*lunar_slain[id]
+			pr.night.seals[seal].xp=mini(7,int(pr.night.seals[seal].xp)+bindings)
+		if win and not ritual.is_empty():
+			pr.night.ritesDone+=1
+			pr.night.seals.martyr.unlocked=true
+			pr.marks+=12
+			reward+=12
+	for id in variant_kills:pr.depths.variants[id]+=variant_kills[id]
+	for id in up:
+		if Data.catalog.evolutions.any(func(d):return d.id==id) and up[id]>0:pr.evolutions[id]=int(pr.evolutions.get(id,0))+1
 	for key in loot:
 		pr.bag[key]+=loot[key]
 	for key in slain:
@@ -849,12 +1432,15 @@ func finish(win: bool):
 		if pr.gear.size()<120:
 			pr.gearSeq+=1
 			item.id="g%d"%int(pr.gearSeq)
+			while pr.gear.any(func(g):return g.id==item.id):
+				pr.gearSeq+=1
+				item.id="g%d"%int(pr.gearSeq)
 			item.forge=0
 			pr.gear.append(item)
 		else:
 			pr.marks+=3
 			reward+=3
-	if not final_mode:
+	if mode_kind=="contract":
 		for period in ["daily","weekly"]:
 			var rec=pr.legado[period]
 			if rec.key==encounter_periods[period] and not rec.claimed:
@@ -914,12 +1500,20 @@ func _draw():
 			draw_colored_polygon(PackedVector2Array([pos+Vector2(-prop.r,4),pos+Vector2(0,-95),pos+Vector2(prop.r,4)]),Color("#344b3e"))
 		else:
 			draw_rect(Rect2(pos-Vector2(prop.r,52),Vector2(prop.r*1.5,58)),Color("#4b5050"))
+	if mode_kind=="siege":
+		for i in range(2):
+			draw_circle(war_points[i],88,Color(0.75,0.63,0.32,0.12))
+			draw_arc(war_points[i],88,0,TAU,42,Color("#9bd097") if i<war_stage else PALE,4)
+			if i==war_stage:draw_arc(war_points[i],77,0,TAU*war_charge/8,38,Color("#e1c076"),5)
+	elif mode_kind=="defense":
+		draw_circle(Vector2.ZERO,70,Color("#83634a"))
+		draw_arc(Vector2.ZERO,80,0,TAU*war_integrity/war_max_integrity,48,Color("#a7d27f"),5)
 	for s in sites:
 		if s.used or not view.has_point(s.pos):
 			continue
 		draw_circle(s.pos,20,Color("#2b2721"))
 		draw_arc(s.pos,22,0,TAU,22,PALE,2)
-		var glyph={"chest":"▣","herb":"+","shrine":"◇","stairs":"↓"}[s.type]
+		var glyph={"chest":"▣","herb":"+","shrine":"◇","stairs":"↓","cursed":"✷","event":"✦","world_boss":"♜","lunar":"◉","fragment":"◈"}.get(s.type,"◇")
 		draw_string(font,s.pos+Vector2(-8,7),glyph,HORIZONTAL_ALIGNMENT_LEFT,-1,24,PALE)
 		if s.pos.distance_to(p.pos)<75:
 			draw_string(font,s.pos+Vector2(-25,-28),"G · usar",HORIZONTAL_ALIGNMENT_LEFT,-1,14,PALE)
@@ -930,6 +1524,12 @@ func _draw():
 		var c=ring.color
 		c.a=ring.life/ring.max*0.8
 		draw_arc(ring.pos,ring.r*(1.0-0.1*ring.life/ring.max),0,TAU,48,c,3)
+	for hazard in hazards:
+		if view.has_point(hazard.pos):
+			draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.18))
+			draw_arc(hazard.pos,hazard.r,0,TAU,32,Color("#f5a1e7"),2)
+	if not active_event.is_empty() and active_event.kind=="caravan":
+		draw_arc(active_event.pos,125,0,TAU,48,Color("#e6cf92"),3)
 	for e in enemies:
 		if not view.has_point(e.pos) or e.dead:
 			continue
@@ -940,6 +1540,8 @@ func _draw():
 		draw_set_transform(half-camera,0,Vector2.ONE)
 		draw_circle(e.pos+Vector2(3,5),e.r*0.85,Color("#0b110db0"))
 		var tint=Color(1.0,0.75,0.58) if e.flash>0 else Color.WHITE
+		if e.variant!="":
+			draw_arc(e.pos,e.r+6,0,TAU,26,Color(Data.catalog.variants[e.variant].color),2)
 		var bob=sin(time*8+e.pos.x*0.01)*2.2 if e.state=="walk" else 0.0
 		sprite_at(Data.enemy_texture(e.id,e.phase),e.pos+Vector2(0,bob),e.r*(2.65 if e.boss else 2.45),tint,e.dir.x<0)
 		if e.hp<e.maxhp or e.boss:
@@ -948,6 +1550,12 @@ func _draw():
 	for shot in missiles:
 		if view.has_point(shot.pos):
 			draw_circle(shot.pos,6 if shot.enemy else 4,Color("#c29bdd") if shot.enemy else PALE)
+	if not familiar.is_empty():
+		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48
+		draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
+		var pet_glow=Color(Data.catalog.familiars[familiar].color)
+		pet_glow.a=0.55
+		draw_arc(familiar_pos,13,0,TAU,18,pet_glow,2)
 	draw_circle(p.pos+Vector2(3,7),22,Color("#0c100cb8"))
 	var facing=2 if absf(direction.x)>absf(direction.y) else 1 if direction.y<0 else 0
 	var bob=sin(walk)*2.4 if move_axis.length()>0.1 else 0.0
