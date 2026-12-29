@@ -1,7 +1,7 @@
 {
-  "version": "2.0-native.7",
-  "qa_run_id": 52519350796,
-  "source_commit": "e55200351853501943375de858c95bbf2faebf04",
-  "exe_sha256": "9a6ba2d07625c3f12a39f674eee43cdc831c018a273ffc12154e1ccd60b6f1ba",
-  "asset": "Cinzas_do_Ermo_2.0-native.7_Windows_x64.zip"
+  "version": "2.0-native.8",
+  "qa_run_id": 52572591700,
+  "source_commit": "cb0b94102b914a511fceb50c1c9588fe194f0ab3",
+  "exe_sha256": "576f3fd15d68744bb7584e3cd1622d9747cc42056cce48df80f44ff2ce2cd752",
+  "asset": "Cinzas_do_Ermo_2.0-native.8_Windows_x64.zip"
 }

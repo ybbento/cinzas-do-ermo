@@ -1,5 +1,5 @@
 CINZAS DO ERMO — O Legado dos Vigias
-2.0-native.7 | pacote portátil para Windows x64
+2.0-native.8 | pacote portátil para Windows x64
 29/12/2026
 
 COMO JOGAR
@@ -9,16 +9,16 @@ COMO JOGAR
 Não precisa do navegador, do GPT, da instalação do Godot ou de criar conta.
 O binário não possui assinatura digital. Não desative proteções do sistema.
 
-PIXEL ART ORIGINAL — NATIVE.7
-- 313 quadros desenhados em grade 48 x 48: 108 dos seis vigias e
-  205 de criaturas, incluindo as três fases do Usurpador.
-- Paletas de até 32 cores por quadro, transparência binária, margem
-  transparente e silhuetas conectadas; sem recortes das pinturas antigas.
-- 23 objetos/familiares e oito terrenos de 80 x 80 pixels; filtragem
-  nearest-neighbor e correção das emendas de iluminação no chão.
-- Preserva colisões, regras, perfil local e os ícones ilustrados dos menus.
-- QA: 128/128 regressão, 471/471 interface, 94 mecânicas (18 simulações),
-  50/50 renderização OpenGL por software e teste do executável aprovado.
+PIXEL ART 96PX E SOMBRAS — NATIVE.8
+- 313 quadros de atores e 23 objetos/familiares com arte rasterizada
+  diretamente em 96 x 96 pixels, quatro vezes a área de pixels anterior.
+- Preserva a escala do jogo, paleta de até 32 cores e transparência binária.
+- Sombra acompanha o apoio opaco do quadro, pose, espelhamento e câmera.
+  Corrigido o deslocamento de uma célula no sprite espelhado para esquerda.
+- Familiar e cenário também usam sombra junto ao ponto de apoio.
+- QA: 156/156 regressão, 471/471 interface, 94 mecânicas (18 simulações),
+  68/68 renderização OpenGL por software, incluindo comparação de pixels
+  de repouso, ataque à esquerda e esquiva/recuo. EXE smoke aprovado.
 
 MELHORIAS VISUAIS
 - 73 ícones originais e 8 panoramas em cinco atlas compartilhados.
@@ -57,4 +57,4 @@ Linux testa a renderização OpenGL por software em Xvfb. Não equivale
 a execução gráfica no teu monitor ou a controle físico.
 A edição web preserva o gameplay; seu botão de download aponta à release aprovada.
 Código: https://github.com/ybbento/cinzas-do-ermo/tree/main/native
-CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52519350796
+CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52572591700
