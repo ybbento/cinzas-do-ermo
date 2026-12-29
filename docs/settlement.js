@@ -127,7 +127,7 @@ function createWorldSite(r,type,center,min,max,rad,spacing){
  const m=r.expedition,s={id:1000+m.sites.length,type,...xy,seen:true,done:false};m.sites.push(s);m.discovered++;m.mapDirty=true;return s
 }
 function activateWorldSite(r,s){s.done=true;r.expedition.opened++;r.expedition.mapDirty=true;effect("skillRing",s.x,s.y,{r:70,life:.75,type:"arcane"});}
-function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent||r.rare?.boss||r.frontier?.active||r.frontier?.inside)}
+function activeWorldChallenge(r){return !!(r.settlement?.activeBoss||r.settlement?.activeEvent||r.rare?.boss||r.night?.boss||r.frontier?.active||r.frontier?.inside)}
 function worldChallengeBlocked(r){return r.bossSpawned||r.secretActive||activeWorldChallenge(r)||r.depths.trial||r.expedition.trial}
 function worldGuard(r,site,i,variant=false){
  const pool=r.contract.roster.filter(([,t])=>t<=r.t),type=pool[i%pool.length][0],def=MONSTERS[type];

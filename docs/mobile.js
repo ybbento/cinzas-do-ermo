@@ -4,10 +4,10 @@
 const COMPACT_QUERY="(max-width: 600px), (orientation: landscape) and (max-height: 550px)";
 function compactViewport(){return matchMedia(COMPACT_QUERY).matches}
 function updateCompactAlert(r){
- const urgent=r.warMission?warStatus(r):r.frontier?.active||r.frontier?.inside?$("frontierHud").textContent:
+ const urgent=r.warMission?warStatus(r):r.night?.boss?nightHUD(r):r.frontier?.active||r.frontier?.inside?$("frontierHud").textContent:
    r.settlement?.activeEvent?$("eventHud").textContent:
    r.depths?.trial||r.expedition?.trial?$("exploreText").textContent:
-   r.rare&&!r.rare.won&&!r.rare.failed?$("rareHud").textContent:oathHUD(r);
+   r.rare&&!r.rare.won&&!r.rare.failed?$("rareHud").textContent:oathHUD(r)||nightHUD(r);
  const el=$("compactAlert");if(el&&el.textContent!==urgent)el.textContent=urgent;
 }
 function refreshExpeditionLedger(){

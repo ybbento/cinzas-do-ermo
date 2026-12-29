@@ -1,4 +1,4 @@
-# Cinzas do Ermo — v1.8: Caravanas do Ermo
+# Cinzas do Ermo — v1.9: Ecos da Escuridão
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
@@ -10,6 +10,14 @@ Acesse https://ybbento.github.io/cinzas-do-ermo/ (GitHub Pages), ou sirva `docs/
 - R: habilidade exclusiva; Q: runa; Espaço: esquiva; E: elixir; V/R3/toque Kit: utensílio de alquimia equipado.
 - G ou botão de interação: abrir baús, desenterrar tesouros e iniciar eventos; M: ampliar/reduzir mapa; em telas compactas (ou botão Mapa no toque), abre o caderno da expedição em pausa.
 - P/Escape: pausa.
+
+## Novidades v1.9 — Ecos da Escuridão
+- **Campanha lunar opcional** em Arquivo → Calendário lunar. Quatro fases (nova, crescente, cheia, eclipse rubro), avançadas por caçadas comuns nos cinco biomas externos com vitória, chefe lunar, pelo menos 25 s ou 12 abates. Sem avanço offline, em treino, cercos, escoltas ou modos de endgame. Lua cheia e eclipse começam à noite; o eclipse dura a expedição. Feras e espectros ficam mais rápidos e perigosos sob a lua; a frequência de criaturas noturnas aumenta.
+- **Infestação** persistente de 0–100 em cada bioma. Vitória reduz 22, falha relevante aumenta 10; eclipse adiciona 5, chefe lunar abatido reduz mais 18. O bioma seguinte na sequência do calendário recebe pressão quando a infestação é alta ou há eclipse. A partir de 35 surgem carniçais infestados, mais frequentes a partir de 60. Pausar a campanha mantém os valores.
+- **Cinco criaturas inéditas** com desenho e animação próprios, registro no bestiário e fraquezas: Presalua (veneno), Vulto da Meia-Noite (sal), Carniçal da Infestação (fogo), Arauto da Lua Rubra (veneno/sal) e Abade da Noite Vazia (sal). Os dois chefes opcionais despertam por interação G/toque no altar durante o eclipse, têm três fases com ataques anunciados e concedem 20 marcas, materiais e selo na primeira derrota; a caçada principal continua.
+- **Rituais proibidos:** prepara um ritual no calendário (Sangue, Vazio ou Cinza Negra). Ingredientes consumidos no início da próxima caçada lunar elegível; modificadores reais de dano, vida, poder de runa, amplificação elemental, dano recebido ou elixires. Vencer com ritual desbloqueia o Lacre do Mártir e concede 12 marcas adicionais.
+- **Selos amaldiçoados:** Lacre do Mártir, Presa Rubra e Relicário do Vazio. Um slot separado, sem substituir os três equipamentos; benefícios e penalidades em combate. Equipado durante campanha lunar, ganha 1 vínculo por vitória e 2 por chefe lunar derrotado, evoluindo a níveis II/III aos 3/7 vínculos. Saves v7 existentes são migrados com a campanha lunar desativada. Não há alteração na autenticação Firebase.
+- A previsão da caçada e o HUD mostram a fase/infestação; no eclipse, acompanha o altar pelo mapa. A seção possui layout compacto e rolagem em celulares e navegação por controle.
 
 ## Novidades v1.8 — Caravanas do Ermo
 - **Intendência** em Vilarejo: cinco rotas ligadas aos territórios (Caminho do Freixo, Estrada dos Sinos, Passagem das Juncas, Trilha da Geada e Estrada Rubra). A primeira é aberta; as outras dependem do domínio. A escolta inicia a guerra, caso ainda não esteja ativa. Escolhe preparação antes de sair.

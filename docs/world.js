@@ -34,7 +34,7 @@ const WATCH_BOUNTIES={
 function worldForecast(id,runs=0,kind="contract"){
  const contract=CONTRACTS[id]||CONTRACTS.forest,b=contract.biome;
  const list=WORLD_ROUTES[b]||WORLD_ROUTES.forest,serial=Math.max(0,Math.floor(Number(runs)||0)),region=Math.max(0,Object.keys(CONTRACTS).indexOf(id));
- const slot=(serial+region)%list.length,weather=list[slot],hour=contract.dungeon?null:WORLD_HOURS[(serial+region*3)%WORLD_HOURS.length];
+ const slot=(serial+region)%list.length,weather=list[slot],hour=nightForecastHour(id,kind,contract.dungeon?null:WORLD_HOURS[(serial+region*3)%WORLD_HOURS.length]);
  const bounty=kind==="contract"?(contract.dungeon?["chambers","seals"][(serial+region)%2]:["discover","kills","loot"][(serial+region)%3]):null;
  return {weather,slot,route:list.slice(),hour,bounty,bonus:WORLD_WEATHER[weather].bonus+(hour!==null&&(hour>=20||hour<5)?3:0)}
 }
@@ -54,7 +54,7 @@ function initWorld(r,forecast){
 }
 function worldWeather(r){return WORLD_WEATHER[r?.world?.weather]||WORLD_WEATHER.clear}
 function worldPlayerSpeed(r){return worldWeather(r).move}
-function worldSpawnRate(r){return worldWeather(r).pace*(r?.world?.phase==="Noite"?1.09:1)}
+function worldSpawnRate(r){return worldWeather(r).pace*(r?.world?.phase==="Noite"?1.09:1)*nightSpawnPace(r)}
 function worldEnemySpeed(e,r){
  if(e.isBoss)return 1;const w=worldWeather(r),fam=creatureFamily(e.type),night=r?.world?.phase==="Noite";
  let n=night?(fam==="spirit"?1.15:fam==="beast"?1.09:1.025):1;
@@ -88,7 +88,7 @@ function worldPlayerMotion(r,dt,x,y){
 }
 function updateWorldHUD(r){
  const w=r?.world;if(!w)return;const weather=worldWeather(r),b=WATCH_BOUNTIES[w.bounty],node=$("worldHud"),clock=w.hour===null?"Subsolo":worldHourLabel(w.hour)+" "+w.phase;
- const label=clock+" · "+weather.icon+" "+weather.name+(weather.move<1?" · −"+Math.round((1-weather.move)*100)+"% mov.":"");
+ const label=clock+" · "+weather.icon+" "+weather.name+(weather.move<1?" · −"+Math.round((1-weather.move)*100)+"% mov.":"")+(r.night?" · "+MOON_PHASES[r.night.phase].name:"");
  if(node.textContent!==label)node.textContent=label;node.title=weather.brief+(w.phase==="Noite"?" · Hordas +9%; espectros e feras mais rápidos.":"");
  const task=$("bountyHud");task.hidden=!b;if(b){const n=worldBountyProgress(r);task.textContent=(n>=b.goal?"✓ ":"")+b.short+" "+n+"/"+b.goal+" · +"+b.marks+" ✦";task.classList.toggle("complete",n>=b.goal)}
  const game=$("game");game.dataset.weather=w.weather;game.dataset.dayPhase=w.phase;
