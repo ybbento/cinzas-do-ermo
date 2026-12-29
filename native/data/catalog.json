@@ -5,9 +5,9 @@
       "title": "O Vigia de Aço",
       "role": "Espadachim de postura",
       "desc": "Vigia de aço que encadeia três formas de espada, acumula Bravura e converte pressão em juramentos devastadores.",
-      "passive": "Três formas: Talho, Estocada e Ceifa. Acertos acumulam até 6 de Bravura; guardas automáticas também geram Bravura.",
+      "passive": "Três Formas: Talho e Ceifa marcam; Estocada explora feridas. Bravura (até 6) vem de acertos, aparos e esquivas perfeitas.",
       "skill": "Juramento da Aurora",
-      "skillDesc": "Automático: consome Bravura (até 6), ampliando dano, alcance e quebra de postura. A partir de 4, emite onda de sal e escudo.",
+      "skillDesc": "Consome Bravura para dano, alcance e postura; 4 cargas liberam sal e proteção. Com 6, uma segunda onda surge após 0,65 s.",
       "cd": 14,
       "stats": {
         "damage": 3
@@ -174,7 +174,11 @@
       "drop": "herb",
       "attack": "claw",
       "desc": "Restos animados pelo lodo do vale. Movem-se em bandos e atacam com as garras.",
-      "tip": "O fogo rompe os tecidos úmidos. Esquiva quando erguerem os braços."
+      "tip": "O fogo rompe os tecidos úmidos. Esquiva quando erguerem os braços.",
+      "patterns": [
+        "claw"
+      ],
+      "combatTip": "Garra frontal"
     },
     "wolf": {
       "name": "Rasga-mato",
@@ -194,7 +198,11 @@
       "drop": "tooth",
       "attack": "pounce",
       "desc": "Predador de patas compridas e dentes de osso negro. Fecha distância com um salto.",
-      "tip": "Venenos enfraquecem a fera. Sai do corredor marcado antes do bote."
+      "tip": "Venenos enfraquecem a fera. Sai do corredor marcado antes do bote.",
+      "patterns": [
+        "pounce"
+      ],
+      "combatTip": "Salto anunciado"
     },
     "shade": {
       "name": "Umbral",
@@ -215,7 +223,11 @@
       "drop": "essence",
       "attack": "orb",
       "desc": "Um corpo de névoa sem peso, que lança fragmentos de noite contra os vivos.",
-      "tip": "Aço e veneno pouco fazem. Usa sal ritual, runas ou mantém movimento lateral."
+      "tip": "Aço e veneno pouco fazem. Usa sal ritual, runas ou mantém movimento lateral.",
+      "patterns": [
+        "orb"
+      ],
+      "combatTip": "Orbe espectral"
     },
     "brute": {
       "name": "Casca-oca",
@@ -235,7 +247,11 @@
       "drop": "resin",
       "attack": "slam",
       "desc": "Tronco vazio no qual uma entidade aprendeu a caminhar. Golpeia o solo.",
-      "tip": "Madeira seca é vulnerável ao fogo. Não fica dentro do círculo de impacto."
+      "tip": "Madeira seca é vulnerável ao fogo. Não fica dentro do círculo de impacto.",
+      "patterns": [
+        "slam"
+      ],
+      "combatTip": "Impacto de área"
     },
     "spider": {
       "name": "Fiandeira do Brejo",
@@ -256,7 +272,11 @@
       "drop": "fungus",
       "attack": "venom",
       "desc": "Aranha de carapaça áspera que cospe uma toxina e cerca viajantes distraídos.",
-      "tip": "Usa veneno concentrado ou fogo. Desvia dos projéteis verdes."
+      "tip": "Usa veneno concentrado ou fogo. Desvia dos projéteis verdes.",
+      "patterns": [
+        "venom"
+      ],
+      "combatTip": "Disparo e poça tóxica"
     },
     "knight": {
       "name": "Guardião Carcomido",
@@ -277,7 +297,11 @@
       "drop": "salt",
       "attack": "claw",
       "desc": "Armadura abandonada, animada por uma inscrição antiga. Avança sem medo.",
-      "tip": "Corrosão e energia rúnica atravessam a couraça; aço puro sofre resistência."
+      "tip": "Corrosão e energia rúnica atravessam a couraça; aço puro sofre resistência.",
+      "patterns": [
+        "sweep"
+      ],
+      "combatTip": "Corte de guarda"
     },
     "elite": {
       "name": "Sentinela Oca",
@@ -297,7 +321,11 @@
       "drop": "resin",
       "attack": "slam",
       "desc": "Um guardião ancestral das trilhas, capaz de expandir impactos devastadores.",
-      "tip": "Bate com força e marca a área antes de atacar. Runa ajuda a manter distância."
+      "tip": "Bate com força e marca a área antes de atacar. Runa ajuda a manter distância.",
+      "patterns": [
+        "slam"
+      ],
+      "combatTip": "Impacto de área"
     },
     "boss": {
       "name": "Vigia do Breu",
@@ -318,7 +346,13 @@
       "drop": "essence",
       "attack": "boss",
       "desc": "A figura que guarda o limite entre o vale e a noite. Seu poder cresce quando ferida.",
-      "tip": "Sal ritual é a preparação ideal. Sai das marcas no chão e contorna as rajadas."
+      "tip": "Sal ritual é a preparação ideal. Sai das marcas no chão e contorna as rajadas.",
+      "patterns": [
+        "volley",
+        "rings",
+        "crush"
+      ],
+      "combatTip": "Rajada em leque · Ondas em anéis · Esmagamento"
     },
     "bell": {
       "name": "Sineiro Sem Rosto",
@@ -339,7 +373,13 @@
       "drop": "salt",
       "attack": "boss",
       "desc": "O sino de uma capela soterrada ressoa dentro de seu peito de ferro.",
-      "tip": "Aço é pouco eficiente. Runas e corrosão quebram a guarda; esquiva dos pulsos."
+      "tip": "Aço é pouco eficiente. Runas e corrosão quebram a guarda; esquiva dos pulsos.",
+      "patterns": [
+        "rings",
+        "crush",
+        "volley"
+      ],
+      "combatTip": "Ondas em anéis · Esmagamento · Rajada em leque"
     },
     "mire": {
       "name": "Mãe das Raízes",
@@ -360,7 +400,13 @@
       "drop": "fungus",
       "attack": "boss",
       "desc": "Uma árvore viva e faminta, fundida às criaturas do charco.",
-      "tip": "O fogo é sua maior fraqueza. Foge da explosão de raízes e das sementes tóxicas."
+      "tip": "O fogo é sua maior fraqueza. Foge da explosão de raízes e das sementes tóxicas.",
+      "patterns": [
+        "eruption",
+        "rings",
+        "crush"
+      ],
+      "combatTip": "Erupções escalonadas · Ondas em anéis · Esmagamento"
     },
     "frostling": {
       "name": "Estilhaço Vivo",
@@ -382,7 +428,11 @@
       "attack": "claw",
       "desc": "Uma lasca de gelo que aprendeu a imitar os passos dos viajantes.",
       "tip": "O calor parte a couraça; evita as garras de cristal.",
-      "v5": "ice"
+      "v5": "ice",
+      "patterns": [
+        "claw"
+      ],
+      "combatTip": "Garra frontal"
     },
     "snowhound": {
       "name": "Cão de Vidro",
@@ -403,7 +453,11 @@
       "attack": "pounce",
       "desc": "Um predador de pelos cristalizados que caça em nevascas.",
       "tip": "O bote é rápido, mas a sua carapaça cede ao fogo.",
-      "v5": "hound"
+      "v5": "hound",
+      "patterns": [
+        "pounce"
+      ],
+      "combatTip": "Salto anunciado"
     },
     "frostboss": {
       "name": "Coração da Geleira",
@@ -425,7 +479,13 @@
       "attack": "boss",
       "desc": "A antiga coisa que adormeceu sob as geleiras da cordilheira.",
       "tip": "Ataques de gelo em leque e marcas no chão tornam as últimas fases mais perigosas.",
-      "v5": "ice"
+      "v5": "ice",
+      "patterns": [
+        "crush",
+        "volley",
+        "rings"
+      ],
+      "combatTip": "Esmagamento · Rajada em leque · Ondas em anéis"
     },
     "cinder": {
       "name": "Farrapo Incandescente",
@@ -446,7 +506,11 @@
       "attack": "claw",
       "desc": "Carvão e couro carbonizado, unidos por uma maldição.",
       "tip": "Sal ritual e runas rompem a brasa; fogo tem pouco efeito.",
-      "v5": "ember"
+      "v5": "ember",
+      "patterns": [
+        "claw"
+      ],
+      "combatTip": "Garra frontal"
     },
     "ashscorpion": {
       "name": "Ferrão de Cinábrio",
@@ -468,7 +532,11 @@
       "attack": "venom",
       "desc": "Carapaça de escória com uma cauda saturada de veneno.",
       "tip": "Usa corrosão e evita as sementes venenosas.",
-      "v5": "scorpion"
+      "v5": "scorpion",
+      "patterns": [
+        "venom"
+      ],
+      "combatTip": "Disparo e poça tóxica"
     },
     "ashboss": {
       "name": "Caldeireiro Rubro",
@@ -490,7 +558,13 @@
       "attack": "boss",
       "desc": "Uma fornalha ambulante, o último guardião do minério vermelho.",
       "tip": "As ondas ardentes e focos de cinzas queimam a área marcada. Sal é tua melhor aposta.",
-      "v5": "ember"
+      "v5": "ember",
+      "patterns": [
+        "eruption",
+        "crush",
+        "volley"
+      ],
+      "combatTip": "Erupções escalonadas · Esmagamento · Rajada em leque"
     },
     "cryptwarden": {
       "name": "Arquivista dos Ossos",
@@ -512,7 +586,13 @@
       "attack": "boss",
       "desc": "Guardião de epitáfios que se recusam a esquecer seus mortos.",
       "tip": "Rompe os selos, usa sal e atravessa os espaços entre as ondas espectrais.",
-      "v5": "bone"
+      "v5": "bone",
+      "patterns": [
+        "volley",
+        "rings",
+        "crush"
+      ],
+      "combatTip": "Rajada em leque · Ondas em anéis · Esmagamento"
     },
     "forgemaw": {
       "name": "Mandíbula da Forja",
@@ -534,7 +614,13 @@
       "attack": "boss",
       "desc": "A máquina esquecida que devora o minério da mina e molda criaturas de escória.",
       "tip": "Escapa dos corredores de impacto e dos focos de calor.",
-      "v5": "forge"
+      "v5": "forge",
+      "patterns": [
+        "charge",
+        "eruption",
+        "crush"
+      ],
+      "combatTip": "Investida em linha · Erupções escalonadas · Esmagamento"
     },
     "eclipse": {
       "name": "Cervo do Eclipse",
@@ -557,7 +643,11 @@
       "desc": "Uma fera coroada por galhadas de noite. Surge quando o vento cala nas pedras de vigília.",
       "tip": "As galhadas disparam linhas cruzadas; usa sal e move-te pelos espaços livres.",
       "v5": "hound",
-      "secret": true
+      "secret": true,
+      "patterns": [
+        "crush"
+      ],
+      "combatTip": "Padrão secreto exclusivo"
     },
     "mourner": {
       "name": "A Pranteadora",
@@ -580,7 +670,11 @@
       "desc": "Memórias condensadas de uma guardiã esquecida, que defende a câmara dos epitáfios.",
       "tip": "As ondas de lamento se alternam e são seguidas por poças espectrais.",
       "v5": "bone",
-      "secret": true
+      "secret": true,
+      "patterns": [
+        "crush"
+      ],
+      "combatTip": "Padrão secreto exclusivo"
     },
     "slagwyrm": {
       "name": "Serpe de Escória",
@@ -603,7 +697,11 @@
       "desc": "Uma criatura de escória e cobre, cuja couraça guarda brasas de uma forja ancestral.",
       "tip": "As brasas explodem em focos e jatos diagonais. Corrosão abre suas placas.",
       "v5": "scorpion",
-      "secret": true
+      "secret": true,
+      "patterns": [
+        "crush"
+      ],
+      "combatTip": "Padrão secreto exclusivo"
     },
     "antlerking": {
       "name": "Rei das Galhadas",
@@ -626,7 +724,13 @@
       "desc": "O primeiro guardião da floresta, envolto em galhadas douradas e runas antigas.",
       "tip": "Abre espaço entre os feixes e usa sal ritual.",
       "v5": "hound",
-      "ancestral": true
+      "ancestral": true,
+      "patterns": [
+        "charge",
+        "rings",
+        "volley"
+      ],
+      "combatTip": "Investida em linha · Ondas em anéis · Rajada em leque"
     },
     "crystalqueen": {
       "name": "Matriarca de Cristal",
@@ -649,7 +753,13 @@
       "desc": "Rainha esculpida pelo gelo milenar, parte a própria armadura para atacar.",
       "tip": "Alterna entre anéis telegrafados e usa fogo ou runas.",
       "v5": "ice",
-      "ancestral": true
+      "ancestral": true,
+      "patterns": [
+        "volley",
+        "eruption",
+        "rings"
+      ],
+      "combatTip": "Rajada em leque · Erupções escalonadas · Ondas em anéis"
     },
     "suneater": {
       "name": "Devorador de Sóis",
@@ -672,7 +782,13 @@
       "desc": "Uma enorme fornalha viva, remanescente de um sol que nunca nasceu.",
       "tip": "Afasta-te das brasas persistentes e dos jatos; evita fogo.",
       "v5": "forge",
-      "ancestral": true
+      "ancestral": true,
+      "patterns": [
+        "eruption",
+        "crush",
+        "rings"
+      ],
+      "combatTip": "Erupções escalonadas · Esmagamento · Ondas em anéis"
     },
     "rootlord": {
       "name": "Cervo do Freixo Morto",
@@ -707,7 +823,13 @@
         "brute",
         "wolf"
       ],
-      "worldBoss": true
+      "worldBoss": true,
+      "patterns": [
+        "charge",
+        "eruption",
+        "rings"
+      ],
+      "combatTip": "Investida em linha · Erupções escalonadas · Ondas em anéis"
     },
     "ironcolossus": {
       "name": "Colosso da Fornalha",
@@ -743,7 +865,13 @@
         "knight",
         "brute"
       ],
-      "worldBoss": true
+      "worldBoss": true,
+      "patterns": [
+        "crush",
+        "charge",
+        "eruption"
+      ],
+      "combatTip": "Esmagamento · Investida em linha · Erupções escalonadas"
     },
     "paleherald": {
       "name": "Arauto do Véu Branco",
@@ -778,7 +906,13 @@
         "frostling",
         "shade"
       ],
-      "worldBoss": true
+      "worldBoss": true,
+      "patterns": [
+        "volley",
+        "rings",
+        "crush"
+      ],
+      "combatTip": "Rajada em leque · Ondas em anéis · Esmagamento"
     },
     "ironvow": {
       "name": "O Juramento Partido",
@@ -817,7 +951,13 @@
       ],
       "lair": "Círculo do Juramento",
       "element": "steel",
-      "rareBoss": true
+      "rareBoss": true,
+      "patterns": [
+        "charge",
+        "sweep",
+        "crush"
+      ],
+      "combatTip": "Investida em linha · Corte de guarda · Esmagamento"
     },
     "frostveil": {
       "name": "A Ceifadora do Véu",
@@ -858,7 +998,13 @@
       ],
       "lair": "Clareira do Véu",
       "element": "frost",
-      "rareBoss": true
+      "rareBoss": true,
+      "patterns": [
+        "sweep",
+        "volley",
+        "charge"
+      ],
+      "combatTip": "Corte de guarda · Rajada em leque · Investida em linha"
     },
     "gatecaptain": {
       "name": "Capitão dos Grilhões",
@@ -889,7 +1035,13 @@
         "husk",
         "knight"
       ],
-      "warBoss": true
+      "warBoss": true,
+      "patterns": [
+        "crush",
+        "charge",
+        "rings"
+      ],
+      "combatTip": "Esmagamento · Investida em linha · Ondas em anéis"
     },
     "thornmatron": {
       "name": "Matriarca do Espinhal",
@@ -921,7 +1073,13 @@
         "husk",
         "spider"
       ],
-      "warBoss": true
+      "warBoss": true,
+      "patterns": [
+        "eruption",
+        "rings",
+        "charge"
+      ],
+      "combatTip": "Erupções escalonadas · Ondas em anéis · Investida em linha"
     },
     "cinderknell": {
       "name": "Fundidor das Cinzas",
@@ -953,7 +1111,13 @@
         "knight",
         "cinder"
       ],
-      "warBoss": true
+      "warBoss": true,
+      "patterns": [
+        "eruption",
+        "crush",
+        "volley"
+      ],
+      "combatTip": "Erupções escalonadas · Esmagamento · Rajada em leque"
     },
     "veilwarden": {
       "name": "Soberano do Véu Partido",
@@ -985,7 +1149,13 @@
         "shade",
         "frostling"
       ],
-      "warBoss": true
+      "warBoss": true,
+      "patterns": [
+        "rings",
+        "volley",
+        "crush"
+      ],
+      "combatTip": "Ondas em anéis · Rajada em leque · Esmagamento"
     },
     "moonfang": {
       "name": "Presalua",
@@ -1006,7 +1176,11 @@
       "attack": "pounce",
       "desc": "Uma fera de pelagem prateada que caça sob a luz espectral.",
       "tip": "Veneno e aço. Esquiva do bote anunciado.",
-      "nightCreature": true
+      "nightCreature": true,
+      "patterns": [
+        "pounce"
+      ],
+      "combatTip": "Salto anunciado"
     },
     "nightveil": {
       "name": "Vulto da Meia-Noite",
@@ -1028,7 +1202,11 @@
       "attack": "orb",
       "desc": "Manto de sombras costurado com fagulhas da lua.",
       "tip": "Sal ritual desfaz o manto. Desvia dos orbes.",
-      "nightCreature": true
+      "nightCreature": true,
+      "patterns": [
+        "orb"
+      ],
+      "combatTip": "Orbe espectral"
     },
     "rotling": {
       "name": "Carniçal da Infestação",
@@ -1050,7 +1228,11 @@
       "attack": "claw",
       "desc": "O fungo negro consome o corpo e ergue espinhos vivos.",
       "tip": "Fogo rompe as colônias. Evita o alcance das garras.",
-      "nightCreature": true
+      "nightCreature": true,
+      "patterns": [
+        "slam"
+      ],
+      "combatTip": "Impacto de área"
     },
     "redharbinger": {
       "name": "Arauto da Lua Rubra",
@@ -1082,7 +1264,13 @@
         "rotling"
       ],
       "seal": "fang",
-      "nightCreature": true
+      "nightCreature": true,
+      "patterns": [
+        "charge",
+        "crush",
+        "volley"
+      ],
+      "combatTip": "Investida em linha · Esmagamento · Rajada em leque"
     },
     "hollowabbot": {
       "name": "Abade da Noite Vazia",
@@ -1115,7 +1303,13 @@
         "rotling"
       ],
       "seal": "veil",
-      "nightCreature": true
+      "nightCreature": true,
+      "patterns": [
+        "rings",
+        "volley",
+        "eruption"
+      ],
+      "combatTip": "Ondas em anéis · Rajada em leque · Erupções escalonadas"
     },
     "usurper": {
       "name": "Usurpador do Limiar",
@@ -1146,7 +1340,13 @@
       "reinforce": [
         "nightveil",
         "rotling"
-      ]
+      ],
+      "patterns": [
+        "crush",
+        "volley",
+        "eruption"
+      ],
+      "combatTip": "Esmagamento · Rajada em leque · Erupções escalonadas"
     }
   },
   "contracts": {

@@ -205,11 +205,20 @@ func draw_sweep(canvas:Node2D,pos:Vector2,radius:float,weapon:String,hero:String
 			var tip=pos+action_dir*radius*(0.5+0.5*sin(t*PI))
 			canvas.draw_line(pos+action_dir*24,tip,alpha(Color("#dab887"),0.22*fade),20,true)
 			canvas.draw_line(pos+action_dir*24,tip,alpha(Color("#fff4d5"),fade),4,true)
+			if not reduced:
+				var edge=action_dir.orthogonal()*9
+				for offset in [-1,1]:
+					canvas.draw_line(pos+action_dir*30+edge*offset,tip,alpha(Color("#dfb879"),0.65*fade),1.8,true)
+				canvas.draw_arc(tip,9+4*t,0,TAU,16,alpha(Color("#fff0bf"),0.65*fade),2,true)
 			return
 		if action_tag=="skill" or (action_tag=="light" and combo==3):
 			var r=radius*(0.72+0.28*t)
 			canvas.draw_arc(pos,r,0,TAU,64,alpha(Color("#e9c17b"),fade),6,true)
 			canvas.draw_arc(pos,r-9,0,TAU,64,alpha(Color("#f5e5be"),0.45*fade),2,true)
+			if not reduced:
+				for i in range(6):
+					var direction=Vector2.from_angle(TAU*i/6+t*0.9)
+					canvas.draw_line(pos+direction*(r-14),pos+direction*(r+3),alpha(Color("#fff1c1"),fade),2,true)
 			return
 	if weapon=="spear" or weapon=="fang":
 		var tip=pos+action_dir*rr*(0.54+0.46*sin(t*PI))

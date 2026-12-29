@@ -516,7 +516,7 @@ func heroes_page():
 		text_line(v,d.skillDesc,15)
 		if id=="edrik":
 			text_line(v,"Estocada da Guarda · rompe postura no arco frontal; reage automaticamente a aparos e esquivas perfeitas.",14,CREAM)
-			text_line(v,"Bastião de Sal · golpe de sal ao redor e escudo temporário.",14,CREAM)
+			text_line(v,"Bastião de Sal · escudo revida o primeiro impacto e gera Bravura.",14,CREAM)
 			var forms=HBoxContainer.new()
 			v.add_child(forms)
 			for pose in ["cut1","cut2","cleave"]:
@@ -622,6 +622,7 @@ func bestiary_page():
 		text_line(v,d.desc,15)
 		for k in d.weak:
 			art_heading(v,"damage:"+k,"%s ×%.2f"%[{"steel":"Aço","arcane":"Runa","salt":"Sal","fire":"Fogo","venom":"Veneno"}.get(k,k),d.weak[k]],14,CREAM,25,false)
+		text_line(v,d.get("combatTip",""),14,GOLD)
 		text_line(v,d.tip,15,MUTED)
 
 func legacy_page():

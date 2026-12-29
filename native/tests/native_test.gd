@@ -231,7 +231,11 @@ func run_tests():
 	var dummy=kit.spawn("husk",kit.p.pos+Vector2(55,0))
 	dummy.hp=5000.0
 	dummy.maxhp=5000.0
-	for i in range(3):kit.basic()
+	kit.basic()
+	check(dummy.get("edrik_mark",0)>kit.time,"Talho marks the target")
+	kit.basic()
+	check(dummy.get("edrik_mark",0)==0,"Estocada consumes mark")
+	kit.basic()
 	check(kit.combo==3 and kit.edrik_resolve==4 and kit.edrik_pose=="cleave","three distinct sword forms earn four Bravura")
 	kit.skill()
 	check(kit.edrik_resolve==0 and kit.skill_clock>0 and kit.shield>0 and kit.edrik_pose=="oath","charged Juramento spends Bravura and grants protection")
@@ -247,6 +251,37 @@ func run_tests():
 	kit.heavy_clock=0
 	kit.automatic_cast()
 	check(kit.heavy_clock==0,"dodge suppresses automatic casts")
+	kit.dash_left=0
+	kit.skill_clock=0
+	kit.edrik_resolve=6
+	kit.skill()
+	check(kit.edrik_echo>0 and kit.edrik_resolve==0,"six-charge oath schedules a second attack")
+	kit.cast_clock=0
+	kit.rune()
+	kit.inv=0
+	kit.hit(10,kit.p.pos+Vector2.RIGHT*10)
+	check(not kit.edrik_ward_charge and kit.edrik_resolve==1,"Bastiao retaliates once and restores Bravura")
+	kit.enemies.clear()
+	var wolf=kit.spawn("wolf",kit.p.pos+Vector2(74,0))
+	kit.prepare_enemy_attack(wolf,Vector2.LEFT)
+	check(wolf.pattern=="pounce" and wolf.target==kit.p.pos and wolf.wind>=0.7,"pounce locks landing before impact")
+	var locked:Vector2=wolf.target
+	kit.p.pos+=Vector2(0,90)
+	kit.update_enemy(wolf,0.1)
+	check(wolf.target==locked,"enemy cannot track player during wind-up")
+	var spider=kit.spawn("spider",kit.p.pos+Vector2(90,0))
+	kit.prepare_enemy_attack(spider,Vector2.LEFT)
+	var old_hazards=kit.hazards.size()
+	kit.resolve_enemy_attack(spider)
+	check(kit.hazards.size()==old_hazards+1 and kit.hazards[-1].kind=="venom","venom shot warns of delayed pool")
+	var bell=kit.spawn("bell",kit.p.pos+Vector2(80,0))
+	kit.prepare_enemy_attack(bell,Vector2.LEFT)
+	kit.resolve_enemy_attack(bell)
+	check(bell.pattern=="rings" and kit.hazards[-1].annulus,"bell boss generates expanding annular attacks")
+	var profiles=true
+	for id in Data.catalog.monsters:
+		if Data.catalog.monsters[id].get("patterns",[]).is_empty():profiles=false
+	check(profiles,"all 39 enemy records have attack profiles")
 	kit.queue_free()
 	await get_tree().process_frame
 	# Separate deterministic native worlds, all seven contracts.

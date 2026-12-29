@@ -1,4 +1,4 @@
-# Cinzas do Ermo — Edrik refinado (2.0-native.10)
+# Cinzas do Ermo — combate reativo (2.0-native.11)
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,11 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Combate reativo — native.11
+- Edrik: Talho e Ceifa marcam inimigos por 4 s, Estocada consome marca com +28% dano e +18 postura; Estocada da Guarda prioriza inimigos preparando ataques, consome marcas e ganha pressão adicional. Bastião de Sal revida uma vez por ativação e recupera Bravura; esquiva perfeita também dá Bravura. Juramento com 6 cargas lança eco após 0,65 s.
+- Inimigos: 39 perfis de ataque, com garras, golpes circulares, saltos, esmagamentos, investidas, rajadas, poças tóxicas e ondas/erupções escalonadas; chefes rotacionam repertório conforme fase. Posições e direção são fixadas no início da preparação; indicadores de área e linha compartilham a geometria de combate. Investidas avançam em passos limitados pela colisão. Padrões secretos preservados.
+- Bestiário exibe repertório de ataques. Combate continua automático; movimento e esquiva são manuais. Sprites, splash e IDs de save preservados.
 
 ### Refinamento visual de Edrik — native.10
 - Personagem humano, capuz de lã verde-oliva, peitoral de aço gasto, couro marrom, manto dividido, fivela e espada de latão envelhecido.

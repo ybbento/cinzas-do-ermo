@@ -72,6 +72,9 @@ var direction = Vector2.DOWN
 var walk = 0.0
 var combo = 0
 var edrik_resolve = 0
+var edrik_echo = 0.0
+var edrik_visual_reach=0.0
+var edrik_ward_charge = false
 var edrik_combo_time = 0.0
 var edrik_pose = ""
 var auto_defense_clock = 0.0
@@ -374,6 +377,8 @@ func dungeon() -> bool:
 	return contract.get("dungeon",false)
 
 func build_floor():
+	edrik_echo=0.0
+	edrik_ward_charge=false
 	active_event={}
 	frontier_event={}
 	secret_active=""
@@ -730,6 +735,7 @@ func hit(amount: float, source: Vector2):
 		if dash_left>0 and inv<0.25:
 			reflexes+=1
 			counter=1.4
+			if hero_id=="edrik":edrik_resolve=mini(6,edrik_resolve+1)
 			notice.emit("Esquiva perfeita!")
 			if not auto_sim:fx.defensive(p.pos,"dodge")
 			inv=0.4
@@ -755,6 +761,11 @@ func hit(amount: float, source: Vector2):
 		if not auto_sim:fx.burst(p.pos+direction*22,Color("#d2e6f7"),7,90,0.3,"spark")
 	if shield>0:
 		amount*=0.28
+		if hero_id=="edrik" and edrik_ward_charge:
+			edrik_ward_charge=false
+			edrik_resolve=mini(6,edrik_resolve+1)
+			pulse(95,p.damage*0.42,"salt",18,Color("#eddbab"))
+			if run_done:return
 	var damage=amount*incoming_mult*(1.0-clampf(p.defense,0,0.75))
 	health_lost+=damage
 	p.hp-=damage
@@ -795,8 +806,19 @@ func weapon_hit(e: Dictionary, amount: float, pressure: float):
 	mastery_xp=mini(30,mastery_xp+1)
 
 # Edrik's fixed three-beat sword form. Only successful contacts build resolve.
+func edrik_target(radius:float) -> Dictionary:
+	var best={}
+	var score=INF
+	for foe in enemies:
+		if foe.dead or foe.transition>0 or not line_of_sight(p.pos,foe.pos):continue
+		var distance=p.pos.distance_to(foe.pos)
+		if distance>=radius:continue
+		var value=distance-(55 if foe.state=="wind" else 0)-(20 if foe.get("edrik_mark",0.0)>time else 0)
+		if value<score:score=value;best=foe
+	return best
+
 func edrik_basic():
-	var e=nearest(p.range+20)
+	var e=edrik_target(p.range+20)
 	if e.is_empty():return
 	if edrik_combo_time<=0:combo=0
 	combo=combo%3+1
@@ -806,14 +828,20 @@ func edrik_basic():
 	var power:float=[0.85,1.05,1.65][combo-1]
 	var radius:float=p.range+(30 if combo==3 else 12 if combo==2 else 0)
 	edrik_pose=["cut1","cut2","cleave"][combo-1]
+	edrik_visual_reach=radius
 	attack_style="light"
 	attack_anim=0.32
 	if not auto_sim:fx.start_action("light",0.32,aim)
 	var hit_any=false
 	for target in enemies.duplicate():
 		var delta:Vector2=target.pos-p.pos
-		if not target.dead and delta.length()<radius+target.r and line_of_sight(p.pos,target.pos) and (combo==3 or delta.normalized().dot(aim)>(0.60 if combo==2 else -0.05)):
-			weapon_hit(target,p.damage*power*(1+p.get("edrikFinish",0) if combo==3 else 1.0),[15,27,50][combo-1])
+		if not target.dead and target.transition<=0 and delta.length()<radius+target.r and line_of_sight(p.pos,target.pos) and (combo==3 or delta.normalized().dot(aim)>(0.60 if combo==2 else -0.05)):
+			var marked=target.get("edrik_mark",0.0)>time
+			var bonus=1.0+(0.28 if combo==2 and marked else 0.0)
+			weapon_hit(target,p.damage*power*bonus*(1+p.get("edrikFinish",0) if combo==3 else 1.0),[15,27,50][combo-1]+(18 if combo==2 and marked else 0))
+			# Talho opens a wound, Estocada exploits it; Ceifa refreshes nearby marks.
+			if combo in [1,3] and not target.dead:target.edrik_mark=time+4.0
+			elif combo==2 and marked:target.edrik_mark=0.0
 			hit_any=true
 	if hit_any:
 		edrik_resolve=mini(6,edrik_resolve+(2 if combo==3 else 1))
@@ -845,11 +873,12 @@ func basic():
 	auto_clock=maxf(0.22,p.interval)
 
 func edrik_heavy():
-	var target=nearest(p.range+60)
+	var target=edrik_target(p.range+60)
 	if target.is_empty():return
 	var aim:Vector2=(target.pos-p.pos).normalized()
 	var riposte=counter>0
 	edrik_pose="lunge"
+	edrik_visual_reach=p.range+60
 	if not auto_sim:fx.start_action("counter" if riposte else "heavy",0.48,aim)
 	if riposte:
 		counters+=1
@@ -860,9 +889,12 @@ func edrik_heavy():
 	attack_style="heavy"
 	for e in enemies.duplicate():
 		var delta:Vector2=e.pos-p.pos
-		if delta.length()<p.range+60+e.r and delta.normalized().dot(aim)>0.38 and not e.dead and line_of_sight(p.pos,e.pos):
+		if delta.length()<p.range+60+e.r and delta.normalized().dot(aim)>0.38 and not e.dead and e.transition<=0 and line_of_sight(p.pos,e.pos):
 			if riposte and not e.boss and e.stagger>0 and e.hp<e.maxhp*0.28:kill_enemy(e)
-			else:weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0)))*(1.5 if riposte else 1.0),66+20*int(riposte))
+			else:
+				var exposed=e.get("edrik_mark",0.0)>time
+				weapon_hit(e,p.damage*(1.9+p.heavyPower+0.15*int(up.get("heavy",0)))*(1.5 if riposte else 1.0)*(1.12 if exposed else 1.0),66+20*int(riposte)+(12 if e.state=="wind" else 0))
+				if exposed:e.edrik_mark=0.0
 	if not auto_sim:fx.burst(p.pos+aim*65,Color("#f0d6a0"),12,130,0.4,"spark")
 	if up.has("rift"):pulse(p.range+80,p.runePower*0.7,"arcane",25,Color("#af9ee6"))
 
@@ -906,6 +938,7 @@ func rune():
 		if not auto_sim:fx.start_action("rune",0.46,direction)
 		cast_clock=(7.0 if "saltcircle" in sets_active else 9.0)*(1-p.get("edrikWardCut",0))
 		shield=maxf(shield,1.2+p.get("edrikWard",0)+(0.6 if spec_id=="vanguard" else 0))
+		edrik_ward_charge=true
 		pulse(142+17*int(up.get("rune",0)),p.runePower*(0.76+0.22*up.get("rune",0)),"salt",44,Color("#e4c38a"))
 		if up.has("voidseal"):pulse(165,p.runePower*0.7,"salt",20,Color("#e3e0ff"))
 		if "ashcharm" in legendary:p.hp=minf(p.maxhp,p.hp+8)
@@ -939,10 +972,14 @@ func skill():
 			var charges=edrik_resolve
 			edrik_resolve=0
 			var radius=142+charges*9
+			edrik_visual_reach=radius
 			pulse(radius,p.damage*(2.05+charges*0.24)*amp,"steel",65+charges*6,Color("#e9c17b"))
 			if charges>=4:
 				pulse(radius+25,p.runePower*0.32*amp,"salt",20,Color("#f5e5be"))
 				shield=maxf(shield,0.8)
+			if charges==6:
+				edrik_echo=0.65
+				heavy_clock=maxf(0,heavy_clock-0.8)
 			if spec_id=="duelist":auto_clock=0.0
 			if spec_id=="vanguard":shield=maxf(shield,2.5+charges*0.18)
 		"maura":
@@ -1001,6 +1038,69 @@ func powers():
 			for angle in [-0.2,0.0,0.2]:
 				missiles.append({"pos":p.pos,"vel":(e.pos-p.pos).normalized().rotated(angle)*560,"life":1.1,"enemy":false,"damage":32+p.damage*0.35,"kind":"salt","hits":[],"pierce":3})
 
+# Each creature has an authored attack profile; boss phase changes rotate
+# through its repertoire. Geometry is stored at wind-up and shared with rendering.
+func prepare_enemy_attack(e:Dictionary,aim:Vector2):
+	var d=Data.catalog.monsters[e.id]
+	var patterns:Array=d.get("patterns",[d.attack])
+	var idx=int(e.get("attack_index",0))
+	var pattern:String=patterns[idx%mini(patterns.size(),int(e.phase)+1)]
+	e.attack_index=idx+1
+	if e.role=="secret":pattern="secret"
+	e.pattern=pattern
+	e.state="wind"
+	e.attack_origin=e.pos
+	e.attack_dir=aim
+	e.wind_total=0.55 if pattern in ["claw","orb","venom"] else 0.78 if pattern in ["pounce","slam","sweep"] else maxf(0.72,1.10-0.10*(e.phase-1))
+	e.wind=e.wind_total
+	e.target=p.pos if pattern not in ["claw","sweep"] else e.pos+aim*(e.r+14)
+	e.attack_radius= maxf(30,e.r+22) if pattern=="claw" else 52.0 if pattern=="pounce" else 67.0 if pattern=="slam" else 50.0 if pattern=="sweep" else 122.0+14*(e.phase-1)
+	if pattern=="rings":e.target=e.pos
+	if pattern=="charge":e.target=e.pos+aim*minf(160.0,e.pos.distance_to(p.pos)+30)
+	if pattern=="eruption":e.attack_radius=58.0
+	if pattern=="secret":e.attack_radius=154.0+22*(e.phase-1)
+
+func enemy_shot(e:Dictionary,aim:Vector2,speed:float,kind:String,mult:float=1.0):
+	missiles.append({"pos":e.pos,"vel":aim.normalized()*speed,"life":2.2,"enemy":true,"damage":e.damage*mult,"kind":kind})
+
+func resolve_enemy_attack(e:Dictionary):
+	var pattern:String=e.get("pattern",Data.catalog.monsters[e.id].attack)
+	var aim:Vector2=e.get("attack_dir",(e.target-e.pos).normalized())
+	if not auto_sim:
+		e.visual_strike=0.38
+		fx.burst(e.target,Color("#bad098") if pattern=="venom" else Color("#c8a0e7") if pattern in ["orb","volley","rings"] else Color("#e7a183"),12 if e.boss else 5,90,0.35,"spark")
+	match pattern:
+		"secret":secret_pattern(e)
+		"orb":
+			enemy_shot(e,aim,260,"arcane")
+			if e.id=="nightveil":enemy_shot(e,aim.rotated(0.24),250,"arcane",0.65);enemy_shot(e,aim.rotated(-0.24),250,"arcane",0.65)
+		"venom":
+			enemy_shot(e,aim,245,"venom",0.8)
+			hazards.append({"pos":e.target,"r":43.0,"life":0.8,"damage":e.damage*0.55,"owner":e.uid,"kind":"venom"})
+		"pounce","charge":
+			# The leap stops at walls; the marked landing zone remains fixed.
+			var from:Vector2=e.pos
+			var motion:Vector2=e.target-e.pos
+			var pieces=maxi(1,ceili(motion.length()/12.0))
+			for i in range(pieces):
+				var next=slide(e.pos,motion/pieces,e.r*0.5)
+				if next.is_equal_approx(e.pos):break
+				e.pos=next
+			var closest=from if from.is_equal_approx(e.pos) else Geometry2D.get_closest_point_to_segment(p.pos,from,e.pos)
+			if p.pos.distance_to(closest)<(e.attack_radius if pattern=="pounce" else 42.0) and line_of_sight(e.pos,p.pos):hit(e.damage,e.pos)
+		"rings":
+			for i in range(2+int(e.phase>=3)):
+				hazards.append({"pos":e.target,"r":60.0+i*65.0,"life":0.48+i*0.32,"damage":e.damage*0.85,"annulus":true,"owner":e.uid,"kind":"arcane"})
+		"volley":
+			for i in range(-2,3):enemy_shot(e,aim.rotated(i*0.21),245,"arcane",0.78)
+		"eruption":
+			for i in range(3):
+				hazards.append({"pos":e.target+Vector2.from_angle(i*2.1)* (0 if i==0 else 74),"r":e.attack_radius,"life":0.55+i*0.24,"damage":e.damage*0.85,"owner":e.uid,"kind":"fire"})
+		_:
+			if p.pos.distance_to(e.target)<e.get("attack_radius",maxf(30,e.r+22)) and line_of_sight(e.pos,p.pos):hit(e.damage,e.pos)
+			if e.boss and e.phase>=2 and pattern=="crush":
+				for j in range(6+e.phase*2):enemy_shot(e,Vector2.from_angle(TAU*j/(6+e.phase*2)),220,"arcane",0.68)
+
 func update_enemy(e: Dictionary, dt: float):
 	if e.dead:
 		return
@@ -1024,39 +1124,22 @@ func update_enemy(e: Dictionary, dt: float):
 	var delta = p.pos-e.pos
 	var distance = delta.length()
 	var target = delta.normalized()
-	e.dir = target
+	e.dir = e.get("attack_dir",target) if e.state=="wind" else target
 	var ranged = d.attack in ["orb","venom"]
 	var attack_reach = 230.0 if ranged else 125.0 if e.boss else 95.0 if d.attack=="pounce" else e.r+43
+	# The attack is selected once, then locked through the readable wind-up.
 	if e.state=="wind":
 		e.wind-=dt
 		if e.wind<=0:
 			e.state="recover"
-			if not auto_sim:
-				e.visual_strike=0.32
-				fx.burst(e.pos if ranged else e.target,Color("#c8a0e7") if ranged else Color("#e7a183"),12 if e.boss else 5,90,0.35,"spark")
-			e.clock=maxf(0.55,1.6-0.22*(e.phase-1))
-			if ranged:
-				missiles.append({"pos":e.pos,"vel":(e.target-e.pos).normalized()*260,"life":2.2,"enemy":true,"damage":e.damage,"kind":d.attack})
-			elif e.boss:
-				if e.role=="secret":
-					secret_pattern(e)
-					return
-				var radius=154.0+22*(e.phase-1)
-				if p.pos.distance_to(e.target)<radius:
-					hit(e.damage,e.pos)
-				if e.phase>=2:
-					for j in range(4+e.phase*3):
-						missiles.append({"pos":e.pos,"vel":Vector2.from_angle(TAU*j/(4+e.phase*3))*220,"life":2.4,"enemy":true,"damage":e.damage*0.75,"kind":"arcane"})
-			elif p.pos.distance_to(e.target)<maxf(30,e.r+22):
-				hit(e.damage,e.pos)
+			e.clock=maxf(0.75,1.65-0.15*(e.phase-1))
+			resolve_enemy_attack(e)
 		return
 	if e.state=="recover" and e.clock>0:
 		return
 	e.state="walk"
 	if distance<attack_reach and e.clock<=0 and line_of_sight(e.pos,p.pos):
-		e.state="wind"
-		e.wind=(1.15-0.12*(e.phase-1)) if e.role=="secret" else (0.95-0.12*(e.phase-1)) if e.boss else 0.5
-		e.target=p.pos if ranged or d.attack=="pounce" or e.boss else e.pos+target*(e.r+14)
+		prepare_enemy_attack(e,target)
 		return
 	if distance>e.r+22:
 		var motion=target*e.speed*(1+0.08*(e.phase-1))*dt
@@ -1355,6 +1438,12 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		return
 	automated_combat=bool(actions.get("auto",false))
 	edrik_combo_time=maxf(0,edrik_combo_time-dt)
+	if shield<=0:edrik_ward_charge=false
+	if edrik_echo>0:
+		edrik_echo=maxf(0,edrik_echo-dt)
+		if edrik_echo<=0:
+			pulse(180,p.damage*0.6*(1+p.skillAmp),"steel",27,Color("#e9c17b"))
+			if run_done:return
 	auto_defense_clock=maxf(0,auto_defense_clock-dt)
 	auto_action_clock=maxf(0,auto_action_clock-dt)
 	time+=dt
@@ -1933,6 +2022,7 @@ func draw_enemy_status(e:Dictionary):
 		for i in range(3):
 			var point=base+Vector2.from_angle(time*4+TAU*i/3)*8
 			draw_circle(point,2.4,PALE)
+	if e.get("edrik_mark",0.0)>time:draw_arc(e.pos,e.r+8,0,TAU,24,Color("#d8bb70"),2,true)
 	if e.transition>0:draw_arc(e.pos,e.r+16,0,TAU,36,Color("#d0c3ff"),3,true)
 	if e.hp<e.maxhp or e.boss:
 		draw_rect(Rect2(base+Vector2(-e.r,0),Vector2(e.r*2,5)),Color("#121713dd"))
@@ -1940,23 +2030,46 @@ func draw_enemy_status(e:Dictionary):
 		if e.posture>0:draw_rect(Rect2(base+Vector2(-e.r,6),Vector2(e.r*2*clampf(float(e.posture)/(130 if e.boss else 45+e.r*0.9),0,1),2)),PALE)
 
 func draw_telegraph(e:Dictionary):
-	var d=Data.catalog.monsters[e.id]
-	var wind_color=Color("#f29b79")
-	var progress=1-clampf(e.wind/(1.15 if e.boss else 0.5),0,1)
-	if d.attack in ["orb","venom"]:
-		var end:Vector2=e.target
-		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.22),12,true)
-		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.68),2,true)
-		draw_arc(end,18,0,TAU,22,CombatVisuals.alpha(wind_color,0.8),2,true)
+	var pattern:String=e.get("pattern",Data.catalog.monsters[e.id].attack)
+	var wind_color=Color("#b3d58d") if pattern=="venom" else Color("#d3b1f3") if pattern in ["orb","volley","rings"] else Color("#f29b79")
+	var progress=1-clampf(e.wind/maxf(0.01,e.get("wind_total",1.15 if e.boss else 0.5)),0,1)
+	var end:Vector2=e.target
+	var aim:Vector2=e.get("attack_dir",(end-e.pos).normalized())
+	if pattern in ["orb","venom","volley"]:
+		var angles=[-0.42,-0.21,0.0,0.21,0.42] if pattern=="volley" else [-0.24,0.0,0.24] if e.id=="nightveil" else [0.0]
+		for angle in angles:
+			var tip=e.pos+aim.rotated(angle)*maxf(100,e.pos.distance_to(end))
+			draw_line(e.pos,tip,CombatVisuals.alpha(wind_color,0.24),12,true)
+			draw_line(e.pos,tip,CombatVisuals.alpha(wind_color,0.8),2,true)
+		draw_arc(end,43 if pattern=="venom" else 18,0,TAU,24,CombatVisuals.alpha(wind_color,0.85),2,true)
 		return
-	var radius=154.0+22*(e.phase-1) if e.boss else maxf(30,e.r+22)
-	draw_circle(e.target,radius,Color("#d64b301f"))
-	draw_arc(e.target,radius,0,TAU,48,CombatVisuals.alpha(wind_color,0.68),1.5,true)
-	draw_arc(e.target,radius,0,TAU*progress,48,CombatVisuals.alpha(wind_color,0.97),3,true)
-	if e.role=="secret" and e.id=="eclipse":
-		for i in range(4+2*int(e.phase==3)):
-			var ray=(e.target-e.pos).normalized().rotated(TAU*i/(4+2*int(e.phase==3)))
-			draw_line(e.pos,e.pos+ray*325,Color("#d9b2ef88"),3,true)
+	if pattern in ["charge","pounce"]:
+		var width=42.0 if pattern=="charge" else e.get("attack_radius",52.0)
+		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.16),width*2,true)
+		draw_line(e.pos,end,CombatVisuals.alpha(wind_color,0.85),3,true)
+	if pattern=="secret":
+		match e.id:
+			"eclipse":
+				for i in range(4+2*int(e.phase==3)):
+					var ray=aim.rotated(TAU*i/(4+2*int(e.phase==3)))
+					draw_line(e.pos,e.pos+ray*325,Color("#d9b2ef88"),3,true)
+				if e.phase>=2:draw_arc(end,82,0,TAU,48,Color("#d9b2ef88"),12,true)
+			"mourner":
+				for i in range(2+int(e.phase==3)):draw_arc(e.pos,75+i*80,0,TAU,48,Color("#d9b2ef88"),12,true)
+			"slagwyrm":
+				for i in range(2+e.phase):draw_arc(end+Vector2.from_angle(i*2.1)*(0 if i==0 else 95),55,0,TAU,32,Color("#f29b7988"),3,true)
+		return
+	if pattern=="rings":
+		for i in range(2+int(e.phase>=3)):
+			draw_arc(end,60+i*65,0,TAU,48,CombatVisuals.alpha(wind_color,0.7),12,true)
+		return
+	var radius:float=e.get("attack_radius",154.0+22*(e.phase-1) if e.boss else maxf(30,e.r+22))
+	draw_circle(end,radius,CombatVisuals.alpha(wind_color,0.13))
+	draw_arc(end,radius,0,TAU,48,CombatVisuals.alpha(wind_color,0.68),1.5,true)
+	draw_arc(end,radius,0,TAU*progress,48,CombatVisuals.alpha(wind_color,0.97),3,true)
+	if pattern=="eruption":
+		for i in range(1,3):draw_arc(end+Vector2.from_angle(i*2.1)*74,radius,0,TAU,32,CombatVisuals.alpha(wind_color,0.66),2,true)
+
 
 func _draw():
 	if p.is_empty() or not Data.loaded_art:
@@ -2038,7 +2151,7 @@ func _draw():
 		if view.grow(ring.r).has_point(ring.pos):fx.draw_ring(self,ring)
 	for hazard in hazards:
 		if view.grow(hazard.r).has_point(hazard.pos):
-			var warning=Color("#e5a5df")
+			var warning=Color("#b3d58d") if hazard.get("kind","")=="venom" else Color("#f29b79") if hazard.get("kind","")=="fire" else Color("#e5a5df")
 			if not hazard.get("annulus",false):draw_circle(hazard.pos,hazard.r,Color(0.8,0.2,0.6,0.15))
 			draw_arc(hazard.pos,hazard.r,0,TAU,42,CombatVisuals.alpha(warning,0.83),14 if hazard.get("annulus",false) else 2,true)
 	if not active_event.is_empty() and active_event.kind=="caravan":
@@ -2082,7 +2195,7 @@ func _draw():
 		draw_circle(stake.pos,16,Color("#7cb0bf38"))
 		draw_line(stake.pos,stake.pos+Vector2(0,-28),Color("#d5ecf4"),5,true)
 		draw_circle(stake.pos+Vector2(0,-28),5,Color("#d5ecf4"))
-	fx.draw_sweep(self,p.pos,p.range+(40 if fx.action_tag!="light" else 0),weapon,hero_id,combo)
+	fx.draw_sweep(self,p.pos,edrik_visual_reach if hero_id=="edrik" and edrik_visual_reach>0 else p.range+(40 if fx.action_tag!="light" else 0),weapon,hero_id,combo)
 	fx.draw_guard(self,p.pos,direction,guarding,shield>0,guard_time,time)
 	fx.draw_particles(self,view)
 	for actor in visible_actors:
@@ -2290,7 +2403,7 @@ func update_frontier():
 		frontier_event={}
 
 func secret_pattern(e:Dictionary):
-	var delta=(p.pos-e.pos).normalized()
+	var delta:Vector2=e.get("attack_dir",(p.pos-e.pos).normalized())
 	match e.id:
 		"eclipse":
 			for i in range(4+2*int(e.phase==3)):
