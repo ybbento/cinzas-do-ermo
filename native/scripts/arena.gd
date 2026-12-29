@@ -1,4 +1,5 @@
 extends Node2D
+const PROP_ART = {"forest":["pine","rock","deadTree"],"ruins":["column","ruin","rock"],"mire":["willow","stump","shrub"],"frost":["snowpine","ice","rock"],"ash":["obsidian","charred","rock"],"crypt":["column","ruin","sarcophagus"],"forge":["obsidian","column","crates"],"trail":["column","ruin","rock"]}
 ## Native world simulation and batched 2D rendering: no DOM, canvas or JavaScript.
 signal upgrade_offered(options: Array)
 signal completed(summary: Dictionary)
@@ -1684,14 +1685,18 @@ func _draw():
 	for prop in props:
 		if not view.has_point(prop.pos):
 			continue
-		var pos=prop.pos
-		draw_circle(pos,prop.r,Color("#171b1c"))
-		draw_circle(pos+Vector2(5,3),prop.r*0.68,Color("#2c3836"))
-		if contract.biome in ["forest","mire","frost"]:
-			draw_rect(Rect2(pos-Vector2(7,48),Vector2(14,55)),Color("#554431"))
-			draw_colored_polygon(PackedVector2Array([pos+Vector2(-prop.r,4),pos+Vector2(0,-95),pos+Vector2(prop.r,4)]),Color("#344b3e"))
+		var pos:Vector2=prop.pos
+		var art_id=PROP_ART.get(contract.biome,PROP_ART.forest)[int(prop.style)%3]
+		var tex=Data.scenery_texture(art_id)
+		draw_circle(pos,prop.r*0.70,Color("#111a19a5"))
+		if tex!=null:
+			var tall=art_id in ["pine","deadTree","willow","snowpine","charred","column"]
+			var height=prop.r*(2.8 if tall else 1.9 if art_id in ["ruin","ice","obsidian"] else 1.4)
+			var width=minf(prop.r*2.35,height*float(tex.get_width())/tex.get_height())
+			height=width*float(tex.get_height())/tex.get_width()
+			draw_texture_rect(tex,Rect2(pos+Vector2(-width/2,-height+prop.r*0.34),Vector2(width,height)),false)
 		else:
-			draw_rect(Rect2(pos-Vector2(prop.r,52),Vector2(prop.r*1.5,58)),Color("#4b5050"))
+			draw_circle(pos,prop.r,Color("#344b3e"))
 	if mode_kind=="escort":
 		draw_line(Vector2(-485,0),Vector2(485,0),Color("#baa07844"),42)
 		draw_arc(Vector2(410,0),38,0,TAU,36,Color("#a6d2a1"),3)
@@ -1709,12 +1714,17 @@ func _draw():
 	for s in sites:
 		if s.used or not view.has_point(s.pos):
 			continue
-		draw_circle(s.pos,20,Color("#2b2721"))
-		draw_arc(s.pos,22,0,TAU,22,PALE,2)
-		var glyph={"chest":"▣","herb":"+","shrine":"◇","stairs":"↓","cursed":"✷","event":"✦","world_boss":"♜","lunar":"◉","fragment":"◈","story":"◇","secret":"✷","cache":"▣","ruin":"▥","migration":"⊛"}.get(s.type,"◇")
-		draw_string(font,s.pos+Vector2(-8,7),glyph,HORIZONTAL_ALIGNMENT_LEFT,-1,24,PALE)
+		var object_id={"chest":"chest","cursed":"chest","cache":"crates","shrine":"shrine","lunar":"altar","world_boss":"altar","event":"altar","story":"shrine","secret":"altar","ruin":"ruin","fragment":"shrine"}.get(s.type,"")
+		var tex=Data.scenery_texture(object_id)
+		draw_circle(s.pos,22,Color("#171b1bba"))
+		draw_arc(s.pos,24,0,TAU,32,Color("#ba79b4") if s.type=="cursed" else PALE,2)
+		if tex!=null:
+			sprite_at(tex,s.pos,45)
+		else:
+			var icon=Data.art_texture("site:"+s.type)
+			if icon!=null:draw_texture_rect(icon,Rect2(s.pos-Vector2.ONE*17,Vector2.ONE*34),false)
 		if s.pos.distance_to(p.pos)<75:
-			draw_string(font,s.pos+Vector2(-25,-28),"G · usar",HORIZONTAL_ALIGNMENT_LEFT,-1,14,PALE)
+			draw_string(font,s.pos+Vector2(-39,-42),"G / LB · usar",HORIZONTAL_ALIGNMENT_LEFT,-1,14,PALE)
 	for g in gems:
 		if view.has_point(g.pos):
 			draw_circle(g.pos,4,Color("#99d6ba"))
@@ -1758,7 +1768,9 @@ func _draw():
 			draw_circle(shot.pos,6 if shot.enemy else 4,Color("#c29bdd") if shot.enemy else PALE)
 	if not familiar.is_empty():
 		var familiar_pos=p.pos+Vector2.from_angle(time*2.1)*48
-		draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
+		var pet_art=Data.art_texture("settlement:"+familiar)
+		if pet_art!=null:draw_texture_rect(pet_art,Rect2(familiar_pos-Vector2.ONE*13,Vector2.ONE*26),false)
+		else:draw_circle(familiar_pos,7,Color(Data.catalog.familiars[familiar].color))
 		var pet_glow=Color(Data.catalog.familiars[familiar].color)
 		pet_glow.a=0.55
 		draw_arc(familiar_pos,13,0,TAU,18,pet_glow,2)

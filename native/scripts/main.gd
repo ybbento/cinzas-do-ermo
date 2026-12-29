@@ -174,6 +174,24 @@ func button(parent:Node,caption:String,action:Callable,enabled:bool=true) -> But
 	parent.add_child(b)
 	return b
 
+func decorate_button(b:Button,key:String,icon_size:int=30) -> Button:
+	b.icon=Data.art_texture(key)
+	b.expand_icon=true
+	b.add_theme_constant_override("icon_max_width",icon_size)
+	b.set_meta("art_key",key)
+	return b
+
+func art_heading(parent:Node,key:String,value:String,font_size:int=20,color:Color=GOLD,art_size:int=42,serif:bool=true) -> Label:
+	var row=HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	parent.add_child(row)
+	var icon=texture(row,Data.art_texture(key),Vector2(art_size,art_size))
+	icon.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	icon.set_meta("art_key",key)
+	var label=text_line(row,value,font_size,color,serif)
+	label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	return label
+
 func panel(parent:Node,fill:Color=PANEL) -> VBoxContainer:
 	var p=PanelContainer.new()
 	p.add_theme_stylebox_override("panel",box(fill,Color("#59634d"),4))
@@ -263,17 +281,17 @@ func show_title():
 	text_line(v,"COMPANHIA DOS VIGIAS",16,GOLD)
 	text_line(v,"Cinzas do Ermo",66,CREAM,true)
 	text_line(v,"O Legado dos Vigias",27,GOLD,true)
-	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.4",15,MUTED)
+	text_line(v,"EDIÇÃO NATIVA · PRÉVIA 2.0-NATIVE.5",15,MUTED)
 	gap(v,22)
 	var rows=VBoxContainer.new()
 	rows.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	rows.custom_minimum_size=Vector2(370,0)
 	v.add_child(rows)
-	var play=button(rows,"JOGAR",func(): show_camp("contracts"))
-	button(rows,"CONTROLES E OPÇÕES",show_settings)
-	button(rows,"IMPORTAR PERFIL WEB (.JSON)",import_dialog)
-	button(rows,"CONTA GOOGLE E NUVEM",show_cloud)
-	button(rows,"SAIR",func(): get_tree().quit())
+	var play=decorate_button(button(rows,"JOGAR",func(): show_camp("contracts")),"gear:blade",36)
+	decorate_button(button(rows,"CONTROLES E OPÇÕES",show_settings),"gear:shield",36)
+	decorate_button(button(rows,"IMPORTAR PERFIL WEB (.JSON)",import_dialog),"settlement:map",36)
+	decorate_button(button(rows,"CONTA GOOGLE E NUVEM",show_cloud),"reagent:prism",36)
+	decorate_button(button(rows,"SAIR",func(): get_tree().quit()),"gear:moon",36)
 	gap(v,16)
 	text_line(v,"%d vitórias   ·   %d abates   ·   %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],17,CREAM)
 	if not status.is_empty():
@@ -372,8 +390,10 @@ func show_camp(tab:String="contracts"):
 	nav.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	nav_scroll.add_child(nav)
 	for id in ORDER:
-		var b=button(nav,("›  " if id==tab else "    ")+NAV[id],func(): show_camp(id))
+		var b=decorate_button(button(nav,NAV[id],func(): show_camp(id)),"tab:"+id,29)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		if id==tab:
+			b.add_theme_stylebox_override("normal",box(Color("#384436"),GOLD,4))
 			b.grab_focus()
 	var body=VBoxContainer.new()
 	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -408,7 +428,7 @@ func show_camp(tab:String="contracts"):
 	root.add_child(footer)
 	var region=Data.catalog.contracts[Save.profile.selected]
 	text_line(footer,region.name+(" · descida de 3 andares" if deep and region.get("dungeon",false) else "")+(" · "+Data.catalog.ancestors[Save.profile.endgame.ancestor].title if run_kind=="ancestral" else " · infinita" if run_kind=="endless" else " · cerco" if run_kind=="siege" else " · defesa" if run_kind=="defense" else " · escolta" if run_kind=="escort" else " · provação" if run_kind=="depths" else ""),18,MUTED).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var start=button(footer,"⚔  INICIAR CAÇADA",func(): begin_run(false))
+	var start=decorate_button(button(footer,"INICIAR CAÇADA",func(): begin_run(false)),"gear:blade",32)
 	start.custom_minimum_size=Vector2(255,52)
 	start.size_flags_horizontal=Control.SIZE_SHRINK_END
 	start.size_flags_vertical=Control.SIZE_SHRINK_CENTER
@@ -434,7 +454,7 @@ func contracts_page():
 	for id in Data.BIOME_ORDER.slice(0,7):
 		var d=Data.catalog.contracts[id]
 		var v=panel(g,Color("#253327") if Save.profile.selected==id else PANEL)
-		texture(v,Data.ui_art[id],Vector2(0,110),true)
+		texture(v,Data.ui_art[id],Vector2(0,110),true).set_meta("art_key","biome:"+id)
 		text_line(v,d.name,22,GOLD,true)
 		text_line(v,d.difficulty,14,MUTED)
 		text_line(v,d.desc,16)
@@ -457,7 +477,7 @@ func contracts_page():
 	for chain in Data.catalog.chains:
 		var q=Save.profile.campaign[chain.id]
 		var v=panel(content)
-		text_line(v,chain.name+" · %d/%d capítulos"%[q.step,chain.quests.size()],22,Color(chain.color),true)
+		art_heading(v,"settlement:map",chain.name+" · %d/%d capítulos"%[q.step,chain.quests.size()],22,Color(chain.color),42)
 		if q.step>=chain.quests.size():text_line(v,"Crônica concluída",17)
 		else:
 			var quest=chain.quests[int(q.step)]
@@ -476,7 +496,7 @@ func heroes_page():
 		text_line(v,d.name,26,GOLD,true)
 		text_line(v,d.title+" · "+d.role,16,MUTED)
 		text_line(v,d.passive,15)
-		text_line(v,"R · "+d.skill,17,GOLD)
+		art_heading(v,"skill:"+id,"R · "+d.skill,17,GOLD,36,false)
 		text_line(v,d.skillDesc,15)
 		if not Save.unlocked(id):
 			text_line(v,d.unlock,15,Color("#d69270"))
@@ -492,7 +512,7 @@ func gear_page():
 		var d=Data.catalog.gear[item.template]
 		var v=panel(g)
 		var rarity=Data.catalog.rarities[item.rarity]
-		text_line(v,d.name+(" +%d"%int(item.get("forge",0)) if item.get("forge",0)>0 else ""),22,Color(rarity.color),true)
+		art_heading(v,"gear:"+item.template,d.name+(" +%d"%int(item.get("forge",0)) if item.get("forge",0)>0 else ""),22,Color(rarity.color),56)
 		text_line(v,rarity.name+" · "+d.slot,15,MUTED)
 		text_line(v,d.desc,16)
 		var stat=[]
@@ -512,26 +532,26 @@ func gear_page():
 		var enchant="ember" if d.slot=="weapon" else "shelter" if d.slot=="armor" else "twilight"
 		var enchant_data=Data.catalog.enchants[enchant]
 		var ec=Save.enchant_cost(item,enchant)
-		text_line(v,enchant_data.name+" · %d/3"%Save.enchant_level(item,enchant)+(" · %d marcas + %d %s"%[ec.marks,ec.count,Data.catalog.materials[enchant_data.mat].name] if Save.enchant_level(item,enchant)<3 else ""),14,MUTED)
+		art_heading(v,"enchant:"+enchant,enchant_data.name+" · %d/3"%Save.enchant_level(item,enchant)+(" · %d marcas + %d %s"%[ec.marks,ec.count,Data.catalog.materials[enchant_data.mat].name] if Save.enchant_level(item,enchant)<3 else ""),14,MUTED,28,false)
 		button(v,"Encantar",func():Save.enchant(item,enchant);show_camp("gear"),Save.can_enchant(item,enchant))
 
 func weapons_page():
 	var select=HFlowContainer.new()
 	content.add_child(select)
 	for id in Data.catalog.weaponPaths:
-		var b=button(select,Data.catalog.gear[id].name.split(" ")[0],func(): selected_weapon=id;show_camp("weapons"))
+		var b=decorate_button(button(select,Data.catalog.gear[id].name.split(" ")[0],func(): selected_weapon=id;show_camp("weapons")),"gear:"+id,26)
 		b.add_theme_font_size_override("font_size",15)
 	var id=selected_weapon
 	var tree=Data.catalog.weaponPaths[id]
 	var learned=Save.profile.legado.weapons[id]
-	text_line(content,tree.name+"  ·  Patente %d/4"%Save.rank(id),25,GOLD,true)
+	art_heading(content,"gear:"+id,tree.name+"  ·  Patente %d/4"%Save.rank(id),25,GOLD,48)
 	text_line(content,"Aprende a raiz e os ramos com marcas. Só um ramo fica ativo por arma.",16,MUTED)
 	var g=cards(content,2)
 	for node in ["root","a1","a2","b1","b2"]:
 		var d=Save.tree_entry(id,node)
 		var rule=Data.catalog.pathRequire[node]
 		var v=panel(g)
-		text_line(v,d[0],21,GOLD,true)
+		art_heading(v,"power:ascension" if node=="root" else "power:heavy" if node.begins_with("a") else "power:ward",d[0],21,GOLD)
 		text_line(v,d[1],16)
 		text_line(v,"Patente %d · %d marcas"%[rule.rank,rule.cost],15,MUTED)
 		var own=node in learned.nodes
@@ -541,15 +561,14 @@ func weapons_page():
 		button(content,"Ramo "+branch.to_upper()+(" · ativo" if learned.path==branch else ""),func(): learned.path=branch;Save.persist();show_camp("weapons"),branch+"1" in learned.nodes and learned.path!=branch)
 
 func alchemy_page():
-	var mats=[]
+	var mats=cards(content,3)
 	for mat in Data.catalog.materials:
-		mats.append("%s: %d"%[Data.catalog.materials[mat].name,Save.profile.bag[mat]])
-	text_line(content,"   ·   ".join(mats),16,MUTED)
+		art_heading(panel(mats),"reagent:"+mat,"%s: %d"%[Data.catalog.materials[mat].name,Save.profile.bag[mat]],16,MUTED,32,false)
 	var g=cards(content,2)
 	for id in Data.catalog.recipes:
 		var d=Data.catalog.recipes[id]
 		var v=panel(g)
-		text_line(v,d.name,23,GOLD,true)
+		art_heading(v,"recipe:"+id,d.name,23,GOLD,50)
 		text_line(v,d.desc,16)
 		var can=true
 		var costs=[]
@@ -578,10 +597,8 @@ func bestiary_page():
 		text_line(v,d.name,21,GOLD,true)
 		text_line(v,d.family+" · %d abates"%Save.profile.bestiary.get(id,0),14,MUTED)
 		text_line(v,d.desc,15)
-		var weaknesses=[]
 		for k in d.weak:
-			weaknesses.append("%s ×%.2f"%[{"steel":"Aço","arcane":"Runa","salt":"Sal","fire":"Fogo","venom":"Veneno"}.get(k,k),d.weak[k]])
-		text_line(v,", ".join(weaknesses),14,CREAM)
+			art_heading(v,"damage:"+k,"%s ×%.2f"%[{"steel":"Aço","arcane":"Runa","salt":"Sal","fire":"Fogo","venom":"Veneno"}.get(k,k),d.weak[k]],14,CREAM,25,false)
 		text_line(v,d.tip,15,MUTED)
 
 func legacy_page():
@@ -590,7 +607,7 @@ func legacy_page():
 	for id in Data.catalog.titles:
 		var d=Data.catalog.titles[id]
 		var v=panel(g)
-		text_line(v,d.title,21,GOLD,true)
+		art_heading(v,"reagent:star",d.title,21,GOLD)
 		text_line(v,d.desc,15)
 		var earned=id in Save.profile.legado.titles
 		button(v,"Título ativo" if Save.profile.legado.title==id else "Equipar título" if earned else "Bloqueado",func():
@@ -609,7 +626,7 @@ func challenges_page():
 		var state=Save.profile.legado[period]
 		var v=panel(content)
 		text_line(v,"DIÁRIO" if period=="daily" else "SEMANAL",16,GOLD)
-		text_line(v,d.name,24,CREAM,true)
+		art_heading(v,"reagent:hourglass" if period=="daily" else "power:ascension",d.name,24,CREAM)
 		text_line(v,d.desc,17)
 		var bar=ProgressBar.new()
 		bar.max_value=d.goal
@@ -627,7 +644,7 @@ func village_page():
 		var lvl=int(Save.profile.up[key])
 		var v=panel(g)
 		var names={"vital":"Sangue de vigia","steel":"Aço temperado","herbs":"Bolsa de elixires"}
-		text_line(v,names[key],22,GOLD,true)
+		art_heading(v,"camp:"+key,names[key],22,GOLD)
 		text_line(v,"Nível %d/5"%lvl,17)
 		text_line(v,{"vital":"+8 de vida","steel":"+2 de dano","herbs":"+1 elixir"}[key],16,MUTED)
 		var cost=(6 if key=="vital" else 7 if key=="steel" else 9)*(lvl+1)
@@ -639,7 +656,7 @@ func village_page():
 		var d=Data.catalog.buildings[id]
 		var v=panel(buildings)
 		var lvl=int(Save.profile.settlement.buildings[id])
-		text_line(v,d.name+" · %d/3"%lvl,22,GOLD,true)
+		art_heading(v,"settlement:"+id,d.name+" · %d/3"%lvl,22,GOLD,48)
 		text_line(v,d.desc,17)
 		var c=Save.building_cost(id)
 		button(v,"Construir · %d marcas · %d %s"%[c.marks,c.count,Data.catalog.materials[c.mat].name],func():Save.build(id);show_camp("village"),Save.can_build(id))
@@ -648,7 +665,7 @@ func village_page():
 	for id in Data.catalog.factions:
 		var d=Data.catalog.factions[id]
 		var v=panel(factions)
-		text_line(v,d.name,22,Color(d.color),true)
+		art_heading(v,"settlement:"+id if Data.art_texture("settlement:"+id)!=null else "settlement:map",d.name,22,Color(d.color))
 		text_line(v,d.desc,16)
 		text_line(v,"Reputação %d/100 · patente %d/3"%[Save.profile.settlement.rep[id],Save.faction_rank(id)],16)
 		text_line(v,d.perk,15,MUTED)
@@ -661,7 +678,7 @@ func village_page():
 	for id in Data.catalog.endings:
 		var d=Data.catalog.endings[id]
 		var v=panel(endings)
-		text_line(v,d.name,22,Color(d.color),true)
+		art_heading(v,"settlement:"+id if Data.art_texture("settlement:"+id)!=null else "settlement:map",d.name,22,Color(d.color))
 		text_line(v,d.summary,16)
 		text_line(v,d.perk,15,GOLD)
 		button(v,"Desfecho selado" if Save.profile.settlement.ending==id else "Selar desfecho",func():
@@ -690,7 +707,7 @@ func talents_page():
 		var v=panel(g)
 		text_line(v,Data.catalog.talentBranches[id][j],23,GOLD,true)
 		for talent in Data.catalog.talents[id][j]:
-			text_line(v,talent.name,19)
+			art_heading(v,Data.stat_art(talent.stats,"skill:"+id),talent.name,19,CREAM,36,false)
 			text_line(v,talent.desc,15,MUTED)
 			button(v,"Aprendido" if talent.id in m.nodes else "Aprender",func():Save.learn_talent(id,talent.id);show_camp("talents"),Save.talent_ready(id,talent.id))
 	button(content,"Redistribuir pontos",func():confirm_choice("Redistribuir talentos?","Todos os pontos conquistados retornam.",func():Save.respec(id);show_camp("talents")),not m.nodes.is_empty())
@@ -698,7 +715,7 @@ func talents_page():
 	var specs=cards(content,2)
 	for spec in Data.catalog.specializations[id]:
 		var v=panel(specs)
-		text_line(v,spec.name,21,GOLD,true)
+		art_heading(v,Data.stat_art(spec.stats,"skill:"+id),spec.name,21,GOLD,46)
 		text_line(v,spec.desc,16)
 		button(v,"Ativa" if Save.profile.specialization.get(id)==spec.id else "Selecionar",func():Save.spec(id,spec.id);show_camp("talents"),m.earned>=3 and Save.profile.specialization.get(id)!=spec.id)
 	button(content,"Remover especialização",func():Save.spec(id,null);show_camp("talents"),Save.profile.specialization.get(id)!=null)
@@ -742,7 +759,7 @@ func endgame_page():
 	for id in Data.catalog.curses:
 		var d=Data.catalog.curses[id]
 		var v=panel(curses)
-		text_line(v,d.name+" · +%d%% marcas"%int(d.reward*100),21,GOLD,true)
+		art_heading(v,"curse:"+id,d.name+" · +%d%% marcas"%int(d.reward*100),21,GOLD)
 		text_line(v,d.desc,16)
 		button(v,"Remover" if id in eg.curses else "Invocar",func():
 			if id in eg.curses:eg.curses.erase(id)
@@ -764,7 +781,7 @@ func endgame_page():
 	for id in Data.catalog.mythics:
 		var d=Data.catalog.mythics[id]
 		var v=panel(relics)
-		text_line(v,d.name,20,GOLD,true)
+		art_heading(v,"relic:"+id,d.name,20,GOLD,48)
 		text_line(v,d.desc,16)
 		text_line(v,d.source,14,MUTED)
 		button(v,"Desequipar" if eg.relic==id else "Equipar" if id in eg.owned else "Bloqueada",func():eg.relic=null if eg.relic==id else id;Save.persist();show_camp("endgame"),id in eg.owned)
@@ -773,7 +790,7 @@ func endgame_page():
 	for id in Data.catalog.familiars:
 		var d=Data.catalog.familiars[id]
 		var v=panel(pets)
-		text_line(v,d.name,20,Color(d.color),true)
+		art_heading(v,"settlement:"+id,d.name,20,Color(d.color),48)
 		text_line(v,d.desc,16)
 		button(v,"Dispensar" if Save.profile.depths.familiar==id else "Convocar",func():Save.profile.depths.familiar=null if Save.profile.depths.familiar==id else id;Save.persist();show_camp("endgame"),Save.profile.wins>=d.wins)
 
@@ -788,7 +805,7 @@ func night_page():
 	for id in Data.catalog.nightRites:
 		var d=Data.catalog.nightRites[id]
 		var v=panel(rites)
-		text_line(v,d.name,22,GOLD,true)
+		art_heading(v,"gear:moon",d.name,22,GOLD)
 		text_line(v,d.desc,16)
 		var requirements=[]
 		var ready=true
@@ -808,7 +825,7 @@ func night_page():
 		var lvl=1+int(q.xp>=3)+int(q.xp>=7)
 		var names={"martyr":"Lacre do Mártir","fang":"Presa Rubra","veil":"Relicário do Vazio"}
 		var desc={"martyr":"+%d%% dano de arma; −10%% vitalidade"%(7*lvl+3),"fang":"+%d velocidade; +10%% dano recebido"%(8*lvl),"veil":"+%d poder rúnico; −1 elixir"%(12*lvl)}
-		text_line(v,names[id],20,GOLD,true)
+		art_heading(v,{"martyr":"power:ward","fang":"gear:fang","veil":"power:voidseal"}[id],names[id],20,GOLD)
 		text_line(v,desc[id],16)
 		text_line(v,"Vínculo %d/7 · Nível %d/3"%[q.xp,lvl],15,MUTED)
 		button(v,"Dispensar" if n.seal==id else "Equipar" if q.unlocked else "Bloqueado",func():n.seal=null if n.seal==id else id;Save.persist();show_camp("night"),q.unlocked and n.enabled)
@@ -824,7 +841,7 @@ func war_page():
 		var d=Data.catalog.warTerritories[id]
 		var q=w.regions[id]
 		var v=panel(g)
-		texture(v,Data.ui_art[id],Vector2(0,108),true)
+		texture(v,Data.ui_art[id],Vector2(0,108),true).set_meta("art_key","biome:"+id)
 		text_line(v,d.post,23,GOLD,true)
 		var owner=Data.catalog.factions[q.owner].name if Data.catalog.factions.has(q.owner) else "Companhia dos Vigias" if q.owner=="watch" else "Indomado"
 		text_line(v,owner+(" · domínio conquistado" if q.claimed else " · em disputa"),17)
@@ -846,7 +863,7 @@ func trade_page():
 		var d=Data.catalog.materials[id]
 		var q=Save.trade_info(id)
 		var v=panel(g)
-		text_line(v,d.name+" · %d na bolsa"%Save.profile.bag[id],22,Color(d.color),true)
+		art_heading(v,"reagent:"+id,d.name+" · %d na bolsa"%Save.profile.bag[id],22,Color(d.color),48)
 		text_line(v,"Estoque %d · demanda %d"%[q.left,q.demand],16)
 		button(v,"Comprar 1 · %d marcas"%q.buy,func():Save.exchange(id,true);show_camp("trade"),q.left>0 and Save.profile.marks>=q.buy)
 		button(v,"Vender 1 · %d marcas"%q.sell,func():Save.exchange(id,false);show_camp("trade"),q.demand>0 and Save.profile.bag[id]>0)
@@ -858,7 +875,7 @@ func trade_page():
 		var plan=Save.escort_plan(id)
 		var route=Save.profile.trade.routes[id]
 		var v=panel(routes)
-		text_line(v,d.name,22,GOLD,true)
+		art_heading(v,"settlement:caravan",d.name,22,GOLD)
 		var locked=id!="forest" and not Save.profile.war.regions[id].claimed
 		text_line(v,"%d entregas · %s"%[route.delivered,"exige domínio" if locked else "aguarda %d turno(s)"%maxi(0,int(route.next-Save.profile.war.turn)) if plan.is_empty() else "risco %d/3 · %d marcas base"%[plan.risk,d.base+plan.risk*3+8*int(plan.first)]],16)
 		button(v,"Preparar escolta",func():
@@ -927,8 +944,8 @@ func build_hud():
 	hud.time=text_line(obj,"",16,MUTED)
 	var right=VBoxContainer.new()
 	top.add_child(right)
-	button(right,"Mapa · M",show_map)
-	button(right,"Pausa · Esc",show_pause)
+	decorate_button(button(right,"Mapa · M",show_map),"settlement:map",24)
+	decorate_button(button(right,"Pausa · Esc",show_pause),"reagent:hourglass",24)
 	var boss=PanelContainer.new()
 	boss.add_theme_stylebox_override("panel",box(Color("#191919c9"),Color("#b9786c"),4))
 	outer.add_child(boss)
@@ -947,7 +964,27 @@ func build_hud():
 	var bottom=add_hud_panel(outer,"",Vector2(0,90))
 	hud.progress=bar(bottom,Color("#83a986"))
 	hud.stats=text_line(bottom,"",16)
-	hud.actions=text_line(bottom,"",16,GOLD)
+	var dock=HBoxContainer.new()
+	dock.add_theme_constant_override("separation",5)
+	bottom.add_child(dock)
+	hud.actions={}
+	for entry in [["heavy","power:heavy","Golpe · F/X"],["rune","power:rune","Runa · Q/B"],["skill","skill:"+arena.hero_id,"Vigia · R/Y"],["dash","power:swift","Esquiva · ␣/A"],["guard","gear:shield","Guarda · C/LT"],["potion","reagent:potion","Elixir · E/RB"],["interact","settlement:map","Explorar · G/LB"]]:
+		var slot=HBoxContainer.new()
+		slot.add_theme_constant_override("separation",5)
+		slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slot.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		dock.add_child(slot)
+		var art=texture(slot,Data.art_texture(entry[1]),Vector2(30,30))
+		art.set_meta("art_key",entry[1])
+		var labels=VBoxContainer.new()
+		labels.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		labels.add_theme_constant_override("separation",0)
+		slot.add_child(labels)
+		var caption=text_line(labels,entry[2],13,CREAM)
+		caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var state=text_line(labels,"",13,GOLD)
+		state.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		hud.actions[entry[0]]={"label":state,"art":art}
 	for container in [outer,top,life,obj,right,bottom]:
 		container.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	update_hud()
@@ -967,7 +1004,13 @@ func update_hud():
 	hud.progress.value=a.xp
 	var title=Save.profile.legado.title
 	hud.stats.text=Data.catalog.heroes[a.hero_id].name+(" · "+Data.catalog.titles[title].title if title!=null and Data.catalog.titles.has(title) else "")+"   ·   XP %d/%d   ·   %d marcas"%( [a.xp,a.xp_need,a.marks])
-	hud.actions.text="F Golpe %s    Q Runa %s    R Vigia %s    Espaço Esquiva %s    C Guarda    E Elixir ×%d    G Interagir"%[cool(a.heavy_clock),cool(a.cast_clock),cool(a.skill_clock),cool(a.dash_clock),a.p.potions]
+	var states={"heavy":cool(a.heavy_clock),"rune":cool(a.cast_clock),"skill":cool(a.skill_clock),"dash":cool(a.dash_clock),"guard":"segurar","potion":"×%d"%a.p.potions,"interact":"usar"}
+	for key in states:
+		var entry=hud.actions[key]
+		var ready=states[key]=="pronto" or key in ["guard","interact"] or (key=="potion" and a.p.potions>0)
+		entry.label.text=states[key]
+		entry.label.add_theme_color_override("font_color",GOLD if ready else MUTED)
+		entry.art.modulate=Color.WHITE if ready else Color(0.64,0.64,0.64)
 	var found={}
 	for e in a.enemies:
 		if e.boss and not e.dead:
@@ -1021,7 +1064,7 @@ func show_choice(options:Array):
 	var v=modal("Escolhe teu poder","Nível %d · a caçada está pausada"%arena.level)
 	for item in options:
 		var card=panel(v)
-		text_line(card,item.name,24,GOLD,true)
+		art_heading(card,"power:"+item.id,item.name,24,GOLD,58)
 		text_line(card,item.desc,17)
 		var b=button(card,"Aprender",func():arena.select_upgrade(item.id);resume_run())
 		if item==options[0]:
@@ -1137,6 +1180,10 @@ func native_smoke():
 		return
 	Save.reset()
 	Save.refresh()
+	if Data.icons.size()!=81 or Data.scenery.size()!=20 or Data.art_texture("gear:spear")==null:
+		printerr("NATIVE SMOKE FAIL: atlas registry")
+		get_tree().quit(2)
+		return
 	for id in ORDER:
 		show_camp(id)
 		await get_tree().process_frame
@@ -1186,7 +1233,7 @@ func oaths_page():
 	for id in Data.catalog.oathOrders:
 		var q=Save.oath_offer(id)
 		var v=panel(content)
-		text_line(v,q.name+" · grau %d · %d cumpridos"%[q.tier,q.seq],23,GOLD,true)
+		art_heading(v,"settlement:iron",q.name+" · grau %d · %d cumpridos"%[q.tier,q.seq],23,GOLD,48)
 		text_line(v,Data.catalog.contracts[q.region].name+" · "+q.title,17)
 		var labels={"sites":"Locais explorados","kills":"Abates","elite":"Sentinelas","defense":"Aparos ou esquivas perfeitas","breaks":"Rupturas de postura"}
 		for key in q.tasks:text_line(v,"%s · %d"%[labels[key],q.tasks[key]],16)
@@ -1205,7 +1252,7 @@ func stories_page():
 	for id in Data.catalog.stories:
 		var d=Data.catalog.stories[id]
 		var v=panel(content)
-		text_line(v,d.title+" · "+Data.catalog.contracts[d.contract].name,22,GOLD,true)
+		art_heading(v,"settlement:map",d.title+" · "+Data.catalog.contracts[d.contract].name,22,GOLD,48)
 		var selected=Save.profile.legacy.choices.get(id)
 		if selected==null:text_line(v,"Procura o encontro narrativo junto à entrada.",16,MUTED)
 		else:
@@ -1215,7 +1262,7 @@ func stories_page():
 	for id in Data.catalog.secretBosses:
 		var d=Data.catalog.secretBosses[id]
 		var v=panel(content)
-		text_line(v,d.title if Save.profile.legacy.discovered.get(id,false) else "Guardião desconhecido",21,GOLD,true)
+		art_heading(v,"power:voidseal",d.title if Save.profile.legacy.discovered.get(id,false) else "Guardião desconhecido",21,GOLD)
 		text_line(v,d.hint,16)
 		text_line(v,"Primeiro abate: "+Data.catalog.gear[d.reward].name+" lendário · %d marcas"%d.marks,15,GOLD)
 	text_line(content,"Pressão da fronteira",23,GOLD,true)

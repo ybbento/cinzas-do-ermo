@@ -8,7 +8,6 @@ on:
       - 'docs/input.js'
       - 'test/download-browser.cjs'
       - 'test/logic.cjs'
-      - 'distribution/windows/release.json'
       - '.github/workflows/web-download-qa.yml'
   workflow_dispatch:
 permissions:

@@ -10,7 +10,32 @@ var enemy_frames: Dictionary = {}
 var terrain: Dictionary = {}
 var final_frames: Array[Texture2D] = []
 var ui_art: Dictionary = {}
+var icons: Dictionary = {}
+var scenery: Dictionary = {}
 var loaded_art = false
+
+# Registry shared with the original web artwork (docs/art.js).
+const ART_ATLASES = {
+	"gear":["gear.webp",4,4,["blade","sabre","runeaxe","fang","leather","plate","mantle","cloak","ashcharm","moon","dusk","bellcharm","satchel","shield","hammer","mark"]],
+	"power":["powers.webp",5,5,["blade","tempo","reach","vigor","swift","magnet","bolt","ward","ember","venom","rune","crit","regen","heavy","potion","solar","saltcrown","harpoon","cauldron","rift","silverstorm","sanctuary","voidseal","ascension","compass"]],
+	"reagent":["reagents.webp",4,4,["resin","salt","tooth","herb","essence","fungus","fire","saltOil","venom","potion","tonic","hearth","hourglass","star","antler","prism"]],
+	"settlement":["settlement.webp",4,4,["forge","walls","chapel","infirmary","tower","iron","ash","veil","crow","hound","wisp","brand","invasion","caravan","salvage","map"]],
+	"biome":["biomes.webp",2,4,["forest","ruins","mire","frost","ash","crypt","forge","chronicle"]]
+}
+const ART_ALIASES = {
+	"power:chain":"power:rune","power:stormcrown":"power:voidseal","power:stake":"power:ward","power:thornfort":"power:saltcrown","power:vow":"gear:shield","power:revenge":"power:heavy",
+	"gear:spear":"power:reach","gear:greatsword":"power:blade","gear:mace":"gear:hammer",
+	"recipe:fire":"reagent:fire","recipe:salt":"reagent:saltOil","recipe:venom":"reagent:venom","recipe:potion":"reagent:potion","recipe:tonic":"reagent:tonic",
+	"relic:hearth":"reagent:hearth","relic:hourglass":"reagent:hourglass","relic:star":"reagent:star","relic:antler":"reagent:antler","relic:prism":"reagent:prism","relic:brand":"settlement:brand",
+	"skill:edrik":"power:reach","skill:maura":"power:cauldron","skill:lys":"power:silverstorm","skill:orun":"power:saltcrown","skill:naira":"power:voidseal","skill:varek":"power:ember",
+	"damage:steel":"power:blade","damage:fire":"power:ember","damage:salt":"power:ward","damage:arcane":"power:rune","damage:venom":"power:venom",
+	"camp:vital":"power:vigor","camp:steel":"power:blade","camp:herbs":"gear:satchel",
+	"curse:fury":"power:heavy","curse:haste":"power:swift","curse:thirst":"power:vigor","curse:frailty":"power:voidseal",
+	"tab:contracts":"power:compass","tab:heroes":"gear:shield","tab:talents":"power:ascension","tab:gear":"gear:satchel","tab:weapons":"gear:hammer","tab:alchemy":"reagent:potion","tab:bestiary":"reagent:tooth","tab:endgame":"reagent:antler","tab:night":"gear:moon","tab:legacy":"reagent:star","tab:challenges":"reagent:hourglass","tab:village":"settlement:forge","tab:war":"settlement:invasion","tab:trade":"settlement:caravan","tab:oaths":"settlement:iron","tab:stories":"settlement:map",
+	"site:chest":"gear:satchel","site:herb":"reagent:herb","site:shrine":"power:rune","site:stairs":"settlement:map","site:cursed":"power:voidseal","site:event":"reagent:star","site:world_boss":"reagent:antler","site:lunar":"gear:moon","site:fragment":"reagent:prism","site:story":"settlement:map","site:secret":"power:voidseal","site:cache":"gear:satchel","site:ruin":"settlement:salvage","site:migration":"settlement:invasion",
+	"enchant:ember":"power:ember","enchant:shelter":"power:ward","enchant:twilight":"gear:dusk"
+}
+const STAT_ART = {"damage":"power:blade","range":"power:reach","maxhp":"power:vigor","defense":"power:ward","killHeal":"power:regen","speed":"power:swift","crit":"power:crit","runePower":"power:rune","skillAmp":"power:ascension","cooldown":"power:tempo","attackRate":"power:tempo","potions":"reagent:potion","magnet":"power:magnet"}
 
 func _ready():
 	var text = FileAccess.get_file_as_string("res://data/catalog.json")
@@ -63,11 +88,43 @@ func _load_art():
 	img = boss.get_image()
 	for i in range(3):
 		final_frames.append(frame(img,3,1,i))
-	var landscape: Texture2D = load("res://assets/art/biomes.webp")
-	img = landscape.get_image()
-	for i in range(7):
-		ui_art[BIOME_ORDER[i]] = frame(img,3,3,i,{},false)
+	# AtlasTexture shares the five imported textures rather than allocating a texture per icon.
+	for group in ART_ATLASES:
+		var sheet=ART_ATLASES[group]
+		var atlas:Texture2D=load("res://assets/art/"+sheet[0])
+		var cell=atlas.get_size()/Vector2(sheet[1],sheet[2])
+		var inset=0.0 if group=="biome" else 0.045
+		for i in range(sheet[3].size()):
+			var tex=AtlasTexture.new()
+			tex.atlas=atlas
+			tex.region=Rect2(Vector2(i%int(sheet[1]),floori(float(i)/sheet[1]))*cell+cell*inset,cell*(1.0-2.0*inset))
+			tex.filter_clip=true
+			icons[group+":"+sheet[3][i]]=tex
+			if group=="biome":
+				ui_art[sheet[3][i]]=tex
+	ui_art["trail"]=ui_art["chronicle"]
+	var props_atlas:Texture2D=load("res://assets/ermo-cenarios.png")
+	var props_image=props_atlas.get_image()
+	var props_ids=["pine","deadTree","rock","shrub","column","ruin","willow","stump","snowpine","ice","obsidian","charred"]
+	for i in range(props_ids.size()):
+		scenery[props_ids[i]]=frame(props_image,4,3,i,{"y":[0.0,362.0/1086.0,721.0/1086.0,1.0]})
+	var object_atlas:Texture2D=load("res://assets/ermo-objetos.png")
+	var object_image=object_atlas.get_image()
+	var objects=["chest","openChest","altar","shrine","sarcophagus","brazier","bones","crates"]
+	for i in range(objects.size()):
+		scenery[objects[i]]=frame(object_image,4,2,i)
 	loaded_art = true
+
+func art_texture(key:String) -> Texture2D:
+	return icons.get(ART_ALIASES.get(key,key))
+
+func stat_art(stats:Dictionary,fallback:String="power:ascension") -> String:
+	for key in stats:
+		if STAT_ART.has(key):return STAT_ART[key]
+	return fallback
+
+func scenery_texture(id:String) -> Texture2D:
+	return scenery.get(id)
 
 func hero_texture(id: String, direction: int = 0) -> Texture2D:
 	return hero_frames.get(id,hero_frames["edrik"])[clampi(direction,0,2)]

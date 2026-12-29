@@ -103,6 +103,19 @@ func press_pad(index:JoyButton):
 	viewport.push_input(ev,true)
 	await settle()
 
+func art_nodes(node:Node) -> Array:
+	var found=[]
+	if node.has_meta("art_key"):found.append(node)
+	for child in node.get_children():found.append_array(art_nodes(child))
+	return found
+
+func art_valid(node:Control) -> bool:
+	var expected=Data.art_texture(node.get_meta("art_key"))
+	if expected==null:return false
+	if node is TextureRect:return node.texture==expected and (node.custom_minimum_size.x>=24 or str(node.get_meta("art_key")).begins_with("biome:"))
+	if node is Button:return node.icon==expected and node.expand_icon
+	return false
+
 func test_size(res:Vector2i):
 	viewport.size=res
 	await settle()
@@ -129,9 +142,14 @@ func test_size(res:Vector2i):
 		check(ok and view.mode=="camp" and view.current==tab and view.content.get_child_count()>0,prefix+"navigation "+tab)
 		var stats=find_label(view.ui,Data.catalog.heroes[Save.profile.character].name+"  ·  ")
 		var menu=find_button(view.ui,"Menu principal")
-		var start=find_button(view.ui,"⚔  INICIAR CAÇADA")
+		var start=find_button(view.ui,"INICIAR CAÇADA")
 		check(is_instance_valid(stats) and stats.get_line_count()==1 and in_view(menu) and menu.size.y<80 and in_view(start),prefix+"header/footer "+tab)
 		check(view.content.size.x>=res.x-380 and view.content.size.x<=res.x-240,prefix+"content width "+tab)
+		var nav=find_button(view.ui,view.NAV[tab])
+		check(nav.has_meta("art_key") and art_valid(nav),prefix+"atlas navigation "+tab)
+		var illustrated=art_nodes(view.content)
+		check(not illustrated.is_empty(),prefix+"illustrated content "+tab)
+		check(illustrated.all(art_valid),prefix+"valid card atlas "+tab)
 	# Learning a talent recreates the current camp page inside its click callback.
 	await click(find_button(view.ui,"Talentos"))
 	var mastery=Save.profile.mastery[Save.profile.character]
@@ -161,6 +179,17 @@ func run():
 	view=MAIN.instantiate()
 	viewport.add_child(view)
 	await settle()
+	check(Data.icons.size()==81,"all 81 original atlas cells")
+	check(Data.scenery.size()==20 and Data.scenery.values().all(func(t):return t!=null and t.get_width()>10 and t.get_height()>10),"all 20 original environment sprites")
+	for group in Data.ART_ATLASES:
+		var sheet=Data.ART_ATLASES[group]
+		var distinct={}
+		for id in sheet[3]:
+			var tex=Data.art_texture(group+":"+id)
+			if tex is AtlasTexture and tex.region.size.x>0 and tex.region.size.y>0:distinct[str(tex.region)]=true
+		check(distinct.size()==sheet[3].size(),"distinct valid cells "+group)
+	check(Data.ui_art.forest.region.size==Data.ui_art.crypt.region.size and Data.ui_art.forest.region.size.x==768 and Data.ui_art.forest.region.size.y==256 and Data.ui_art.crypt.region.position==Vector2(768,512),"biomes use actual 2x4 sheet")
+	check(Data.ART_ALIASES.keys().all(func(key):return Data.art_texture(key)!=null),"all aliases resolve")
 	for res in [Vector2i(960,540),Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2560,1080)]:
 		await test_size(res)
 	# Resize an existing page; no rebuilding necessary for card layout.
@@ -174,8 +203,18 @@ func run():
 	check(grid.columns==3,"cards reflow on live resize")
 	viewport.size=Vector2i(960,540)
 	await settle()
-	check(await click(find_button(view.ui,"⚔  INICIAR CAÇADA")) and view.mode=="playing","start hunt by GUI")
+	check(await click(find_button(view.ui,"INICIAR CAÇADA")) and view.mode=="playing","start hunt by GUI")
 	view.arena.auto_sim=true
+	check(view.hud.actions.size()==7,"seven illustrated combat slots")
+	for key in view.hud.actions:
+		var entry=view.hud.actions[key]
+		var rect=entry.art.get_global_rect()
+		check(art_valid(entry.art) and rect.size.x>=30 and Rect2(Vector2.ZERO,Vector2(viewport.size)).encloses(rect) and entry.label.size.x>=34,"visible combat atlas "+key)
+	view.arena.offer()
+	await settle()
+	var offered=art_nodes(view.overlay)
+	check(view.mode=="choice" and offered.size()==3 and offered.all(art_valid),"three illustrated level-up cards")
+	check(await click(find_enabled(view.overlay,"Aprender")) and view.mode=="playing","choose illustrated upgrade")
 	await press_key(KEY_ESCAPE)
 	check(view.mode=="pause" and in_view(find_button(view.overlay,"RETOMAR")),"pause and visible resume")
 	check(await click(find_button(view.overlay,"Mapa e detalhes")) and view.mode=="map","map via pause button")

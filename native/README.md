@@ -1,4 +1,4 @@
-# Cinzas do Ermo — 2.0-native.4
+# Cinzas do Ermo — 2.0-native.5
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,21 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Atualização 2.0-native.5 — arte e interface de combate
+
+* Cinco atlas autorais da edição web, 81 células (73 ícones + 8 panoramas),
+  compartilhados via AtlasTexture do Godot; recorte das regiões corrigido para 2 × 4.
+* Menus, 16 abas, equipamentos, alquimia, talentos, poderes, evoluções,
+  bestiário, facções, maldições, relíquias e familiares usam a arte correspondente.
+* HUD com sete slots ilustrados, indicação de disponibilidade e teclas/controle;
+  escolhas de evolução também ilustradas. Layout e navegação do native.4 preservados.
+* 20 sprites ambientais originais, árvores, pedras, colunas, baús, altares,
+  santuários e marcadores de exploração; sem mudanças na geometria de colisão.
+* Todos os recursos são locais, reutilizados de `docs/assets/art/` e
+  `docs/assets/ermo-{cenarios,objetos}.png`. Nenhuma imagem remota em runtime.
+* Testes de correspondência de atlas, cards e HUD em quatro resoluções,
+  além de testes das regras e simulações. Salvamento local inalterado.
 
 ### Correção 2.0-native.4 — navegação e layout
 
