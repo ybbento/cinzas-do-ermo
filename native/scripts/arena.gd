@@ -1843,7 +1843,7 @@ func _draw():
 			var center=Vector2(cell)*TILE
 			if not dungeon() and not Rect2(-SIZE/2,SIZE).has_point(center):
 				continue
-			var tone=0.72+0.08*posmod(x*13+y*7,4)
+			var tone=0.9 # continuous tile lighting; avoid a checkerboard on seamless pixel tiles
 			draw_texture_rect(terrain_tex,Rect2(center-Vector2.ONE*TILE*0.5,Vector2.ONE*TILE),false,Color(tone,tone,tone))
 	if dungeon():
 		for room in rooms:
