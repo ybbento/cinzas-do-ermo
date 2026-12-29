@@ -1,5 +1,5 @@
 CINZAS DO ERMO — O Legado dos Vigias
-2.0-native.11 | pacote portátil para Windows x64
+2.0-native.12 | pacote portátil para Windows x64
 29/12/2026
 
 COMO JOGAR
@@ -8,6 +8,13 @@ COMO JOGAR
 3. Executa Cinzas_do_Ermo.exe da nova pasta.
 Não precisa do navegador, do GPT, da instalação do Godot ou de criar conta.
 O binário não possui assinatura digital. Não desative proteções do sistema.
+
+CADERNO DOS VIGIAS — NATIVE.12
+- Menu inicial redesenhado; quatro seções e 16 páginas preservadas.
+- Mapas e vigias com lista e prévia, talentos por ramos conectados,
+  bestiário paginado com filtros. Destaque e restauração de foco.
+- Menu: WASD/setas/direcional/analógico, Enter/A confirma, Esc/B retorna,
+  Q/E ou LB/RB troca seção. Arquivos e login usam o sistema operacional.
 
 COMBATE REATIVO — NATIVE.11
 - Edrik: marcas, Estocada aprimorada, Bastião reativo, Bravura por esquiva
@@ -33,8 +40,8 @@ PIXEL ART 96PX E SOMBRAS
 - Sombra acompanha o apoio opaco do quadro, pose, espelhamento e câmera.
   Corrigido o deslocamento de uma célula no sprite espelhado para esquerda.
 - Familiar e cenário também usam sombra junto ao ponto de apoio.
-- QA: 173/173 regressão, 471/471 interface, 94 mecânicas (18 simulações),
-  68/68 renderização OpenGL por software, incluindo comparação de pixels
+- QA: 173/173 regressão, 558/558 interface, 94 mecânicas (18 simulações),
+  85/85 renderização OpenGL por software, incluindo comparação de pixels
   de repouso, ataque à esquerda e esquiva/recuo. EXE smoke aprovado.
 
 MELHORIAS VISUAIS
@@ -74,4 +81,4 @@ Linux testa a renderização OpenGL por software em Xvfb. Não equivale
 a execução gráfica no teu monitor ou a controle físico.
 A edição web preserva o gameplay; seu botão de download aponta à release aprovada.
 Código: https://github.com/ybbento/cinzas-do-ermo/tree/main/native
-CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52622905722
+CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52629444002

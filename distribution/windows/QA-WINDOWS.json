@@ -1,24 +1,25 @@
 {
-  "version": "2.0-native.11",
+  "version": "2.0-native.12",
   "platform": "Windows Server 2025 x64, GitHub Actions",
   "date": "2026-12-29",
-  "commit": "b9f4dae97455ee8b747a6546c69dac74243e1c01",
-  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52622905722",
+  "commit": "8a1721f2bad4aad28579debe42971e2679854488",
+  "ci": "https://github.com/ybbento/cinzas-do-ermo/actions/runs/52629444002",
   "regression": {
     "passed": 173,
     "total": 173
   },
   "ui": {
-    "passed": 471,
-    "total": 471,
+    "passed": 558,
+    "total": 558,
     "resolutions": [
       "960x540",
       "1280x720",
       "1920x1080",
       "2560x1080"
     ],
-    "method": "Godot Control geometry, atlas checks and injected GUI events, headless",
-    "tabs": 16
+    "method": "Godot Control geometry, real viewport keyboard, D-pad, stick and button events; headless",
+    "tabs": 16,
+    "groups": 4
   },
   "visual_assets": {
     "hero_frames": 126,
@@ -49,20 +50,28 @@
     "input": "move/dodge/explore; automatic combat"
   },
   "exported_exe_smoke": "PASS",
-  "exe_sha256": "1fd9349761772f5f66f21164a500732c1a5dfd08240df7d96375bb9ecb1ab2fc",
+  "exe_sha256": "6ff2bc20cf45aa916bfd1ecad7559150923080f257e5a69d6028e6444d56f0ed",
   "limitations": "Windows headless QA on CI; Linux actual framebuffer via Mesa software OpenGL. No physical graphical Windows desktop, GPU, real controller or Firebase account verification.",
   "visual_render": {
-    "passed": 68,
-    "total": 68,
+    "passed": 85,
+    "total": 85,
     "renderer": "Mesa OpenGL 4.5 llvmpipe, Linux Xvfb",
-    "captures": 26,
-    "artifact_id": 18187851259,
+    "captures": 32,
+    "artifact_id": 18191210172,
     "shadow_repro": [
       "idle",
       "attack-left",
       "dash-recoil"
     ],
     "body_pixel_match": true,
-    "shadow_difference_mask": true
+    "shadow_difference_mask": true,
+    "menu_captures": [
+      "title",
+      "contracts",
+      "heroes",
+      "talents",
+      "bestiary",
+      "village"
+    ]
   }
 }
