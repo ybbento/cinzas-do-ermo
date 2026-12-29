@@ -1,4 +1,4 @@
-# Cinzas do Ermo — rework Edrik (candidato 2.0-native.9)
+# Cinzas do Ermo — Edrik refinado (2.0-native.10)
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -29,6 +29,12 @@ Não desative proteções do sistema. A edição usa os recursos originais do pr
 | Pausa | Esc ou P | Start |
 | Voltar nos menus / retomar pausa | Esc | B |
 | Alternar tela cheia | F11 | — |
+
+### Refinamento visual de Edrik — native.10
+- Personagem humano, capuz de lã verde-oliva, peitoral de aço gasto, couro marrom, manto dividido, fivela e espada de latão envelhecido.
+- Os 36 quadros de Edrik redesenhados diretamente na grade de 96 × 96 com densidade e acabamento de pixel individual; paleta terrosa em diálogo com os biomas. Sem interpolação de sprites.
+- Splash art original de 1024 × 1536 integrada à seleção de heróis, com roupa e arma correspondentes ao sprite.
+- Regras, habilidades, perfil, colisão e sincronização de sombras da native.9 preservados.
 
 ### Rework Edrik · Juramento da Aurora
 - Talho, Estocada e Ceifa formam um ciclo automático; acertos geram Bravura (máximo 6).

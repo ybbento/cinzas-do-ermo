@@ -37,54 +37,123 @@ function flask(a,x,y,glow,small=false){a.part([[x-1,y-6],[x+1,y-6],[x+1,y-3],[x+
 function staff(a,x,y,u,v,c,orb=true){a.line([x,y],[u,v],ink,3);a.line([x,y],[u,v],leatherLight,1);if(orb){a.oval(u,v,3,3,ink);a.oval(u,v,2,2,c);a.dot(u-1,v-1,'#fff3cf')}else a.part([[u-2,v+1],[u,v-4],[u+2,v+1],[u,v+3]],steel);}
 function hammer(a,hand,tip,c=steel){a.line(hand,tip,ink,4);a.line(hand,tip,leatherLight,2);let [x,y]=tip;a.part([[x-5,y-4],[x+5,y-4],[x+6,y-2],[x+6,y+3],[x+4,y+4],[x-5,y+4],[x-6,y+2],[x-6,y-2]],c);a.line([x-4,y-2],[x+4,y-2],tone(c,'#fff0cb',.55),2);a.rect(x-2,y,4,2,'#e4965f')}
 function bow(a,hand,tip,glow){const [x,y]=hand;let u=tip[0];a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],ink,3);a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],leatherLight);a.line([x-4,y-9],[x-1,y+9],'#b7a99a');a.line([x-6,y],[u,y],glow);a.poly([[u-3,y-2],[u+2,y],[u-3,y+2]],steel)}
-// Edrik: plated knight with a distinct six-beat sword vocabulary.
+// Edrik: weathered human sword-bearer. Hand-authored at the actual 96px
+// raster; silhouette, folds, leather and steel have independent pixel clusters.
 function edrik(dir,pose){
- const a=new Art(48,48,2), side=dir===2, back=dir===1;
- const c0='#283746',c1='#43596c',c2='#607c8c',m0='#384a58',m1='#667d89',m2='#9eafb6',m3='#d5e0db',g='#d1ac66';
- const run=pose==='stepA'||pose==='stepB', step=pose==='stepA'?1:-1, dash=pose==='dash', lunge=pose==='lunge', guard=pose==='guard'||pose==='ward', oath=pose==='oath';
- const x=side&&(dash||lunge)?26:24,y=dash?14:lunge?12:guard?11:9;
- const f1=x-(dash||lunge?11:run&&step===1?8:5),f2=x+(lunge?7:run&&step===-1?8:5), t=side&&(dash||lunge)?-7:side&&run?-4:0;
- // Split blue cape; armored sabatons define the ground contact.
- a.part([[x-7,y+8],[x+5,y+8],[x+8+t,36],[x+2+t,39],[x-1+t,37],[x-9+t,39],[x-9,y+19]],c0);
- a.poly([[x-6,y+10],[x-1,y+12],[x-3+t,35],[x-8+t,37]],c1);
- a.line([x-5,y+13],[x-6+t,34],c2,1);
- limb(a,[[x-4,y+21],[f1+1,34],[f1,39-(run&&step===1?3:0)]],m0,5);
- boot(a,f1,43-(run&&step===1?3:0),m0,side);
- limb(a,[[x+4,y+21],[f2-1,34],[f2,39-(run&&step===-1?3:0)]],m1,5);
- boot(a,f2,43-(run&&step===-1?3:0),m1,side);
- a.rect(f2-2,35,4,3,m2);
- a.part([[x-8,y+9],[x-4,y+7],[x+5,y+7],[x+8,y+11],[x+6,y+23],[x-6,y+23],[x-8,y+17]],m1);
- a.poly([[x-6,y+10],[x,y+8],[x+4,y+10],[x+3,y+17],[x-4,y+20]],m2);
- a.path([[x-5,y+11],[x,y+10],[x+3,y+11]],m3,1.5);
- a.rect(x-5,y+21,11,3,c0);a.rect(x-1,y+21,3,3,g);
- if(back){a.poly([[x-6,y+9],[x+5,y+9],[x+6,y+23],[x-6,y+24]],c1);a.line([x,y+11],[x,y+22],c0,2);a.line([x-3,y+12],[x-4,y+20],c2);}
- else{a.part([[x-3,y+16],[x+3,y+16],[x+3,y+28],[x,y+30],[x-3,y+28]],c1);a.line([x,y+18],[x,y+24],g);a.line([x-2,y+20],[x+2,y+20],g);}
- // Sallet helmet with raised ridge, visor, and gold rim, not a copied hood.
- a.part([[x-6,y],[x-4,y-5],[x+2,y-6],[x+6,y-3],[x+7,y+3],[x+4,y+9],[x-4,y+8],[x-6,y+5]],m0);
- a.poly([[x-4,y-3],[x+2,y-5],[x+5,y-2],[x+4,y+2],[x-5,y+2]],m2);
- a.line([x-3,y-3],[x+1,y-4],m3,1);
- if(!back){a.rect(x+(side?0:-4),y+2,side?6:8,2,ink);a.rect(x+(side?3:-3),y+2,side?2:6,1,g);a.poly([[x-3,y+5],[x+5,y+5],[x+3,y+8],[x-3,y+7]],m1);}
- else a.line([x,y-3],[x,y+6],m1,2);
- let hr=[x+8,y+19],hl=[x-8,y+18],tip=[Math.min(43,x+13),39];
- switch(pose){
-  case 'cut1':hr=[x+10,y+11];hl=[x-9,y+18];tip=[43,y+4];break;
-  case 'cut2':hr=[x+7,y+17];hl=[x+1,y+19];tip=[44,y+17];break;
-  case 'cleave':hr=[x-10,y+13];hl=[x-2,y+16];tip=[4,y+4];break;
-  case 'lunge':hr=[x+11,y+15];hl=[x+2,y+15];tip=[44,y+13];break;
-  case 'ward':hr=[x+3,y+15];hl=[x-6,y+14];tip=[x+3,3];break;
-  case 'oath':hr=[x+1,y+8];hl=[x-4,y+11];tip=[x+1,2];break;
-  case 'attack':hr=[x+10,y+13];tip=[43,y+6];break;
-  case 'guard':hr=[x+5,y+13];tip=[x+5,3];break;
-  case 'dash':hr=[x+7,y+16];tip=[x-3,Math.min(40,y+24)];break;
-  case 'stepA':hl=[x-6,y+20];break;
-  case 'stepB':hr=[x+7,y+20];break;
+ const a=new Art(96,96), side=dir===2, back=dir===1;
+ const edge='#25251f', c0='#34382d',c1='#444a3a',c2='#555d48',c3='#6f7359',
+       l0='#382e28',l1='#544136',l2='#735943',l3='#987b57',
+       m0='#424943',m1='#626d66',m2='#86918a',m3='#adb2a0',
+       skin0='#795a45',skin1='#aa8260',skin2='#c9a27b',hair='#46382f', brass='#ad9465', blade0='#697875',blade1='#b9c0b2';
+ const run=pose==='stepA'||pose==='stepB', step=pose==='stepA'?1:-1, dash=pose==='dash',lunge=pose==='lunge',bowing=pose==='guard'||pose==='ward',attack=['cut1','cut2','cleave','lunge','attack'].includes(pose);
+ const x=48+(side&&(dash||lunge)?3:0), y=16+(dash?7:lunge?4:bowing?2:run?1:0);
+ const torso=side?10:13,hip=side?7:10,tail=side?(dash?-15:lunge?-8:run?-6:attack?-5:0):0;
+ const feet=side?[x-5-(dash?15:lunge?10:run?step*8:0),x+4+(dash?5:lunge?8:run?step*7:0)]:[x-8-(dash?3:0),x+8+(dash?3:0)];
+ const floor=[85-(run&&step===1?6:0),85-(run&&step===-1?6:0)];
+ const part=(points,col)=>a.part(points,col,edge);
+ const L=(p,q,col,w=1)=>a.line(p,q,col,w);
+ // Wool cloak behind the body, draped rather than plated.
+ part([[x-torso,y+21],[x+torso-1,y+19],[x+torso+3+tail,65],[x+11+tail,75],[x+1+tail,72],[x-5+tail,76],[x-15+tail,73],[x-16,y+37]],c0);
+ a.poly([[x-11,y+23],[x-2,y+24],[x-5+tail,69],[x-13+tail,72],[x-12,y+40]],c2);
+ a.poly([[x+4,y+24],[x+12,y+25],[x+11+tail,70],[x+4+tail,68]],c1);
+ L([x-6,y+28],[x-10+tail,63],c3,2);
+ L([x-10+tail,64],[x-12+tail,71],c2);
+ L([x+4,y+32],[x+1+tail,64],edge,2);
+ // Boot and leg shapes, clearly separated at contact.
+ function leg(i,col){
+  const fx=feet[i],fy=floor[i],sx=x+(i?hip-3:-hip+3),knee=[Math.round((sx+fx)/2),fy-14];
+  a.path([[sx,y+42],knee,[fx,fy-7]],edge,10);a.path([[sx,y+42],knee,[fx,fy-7]],col,7);
+  L([knee[0]-2,knee[1]-2],[fx-2,fy-10],l2,2);
+  part([[fx-4,fy-11],[fx+3,fy-11],[fx+4,fy-4],[fx+(side?8:5),fy-2],[fx+(side?9:5),fy],[fx-5,fy]],i?l1:l0);
+  L([fx-3,fy-2],[fx+(side?6:3),fy-2],l3);L([fx-3,fy-8],[fx+2,fy-8],l2,2);
  }
- limb(a,[[x-7,y+12],[x-9,y+16],hl],m0,4,true);
- limb(a,[[x+7,y+12],[x+9,y+15],hr],m1,4,true);
- // Angular shoulder armor with bright beveled edges.
- for(const k of [-1,1]){a.part([[x+k*5,y+8],[x+k*10,y+10],[x+k*11,y+14],[x+k*6,y+15]],m1);a.line([x+k*6,y+10],[x+k*9,y+11],m3);}
- blade(a,hr,tip,'#c1d0ce');
- a.rect(hr[0]-1,hr[1]-1,3,3,g);
+ leg(0,l0);leg(1,l1);
+ // A tapered gambeson and old breastplate contrast with soft cloth.
+ part([[x-torso,y+22],[x-6,y+17],[x+6,y+17],[x+torso,y+23],[x+torso-2,y+38],[x+hip,y+48],[x-hip,y+48],[x-torso+2,y+38]],l1);
+ if(back){
+  part([[x-torso,y+22],[x-6,y+17],[x+7,y+17],[x+torso,y+22],[x+hip+4,y+49],[x+4,y+53],[x-hip-4,y+49]],c1);
+  a.poly([[x-8,y+22],[x-3,y+20],[x-4,y+48],[x-10,y+46]],c2);
+  a.poly([[x+4,y+23],[x+9,y+22],[x+9,y+47],[x+3,y+49]],c0);
+  L([x-1,y+24],[x-2,y+49],c3,1);L([x+5,y+28],[x+3,y+45],c0,2);
+  L([x-torso+3,y+22],[x+torso-4,y+22],l2,3);
+ }else{
+  const q=side?2:0;
+  part([[x-torso+2,y+24],[x-5,y+20],[x+6+q,y+21],[x+torso-2,y+25],[x+torso-3,y+35],[x+6,y+40],[x-6,y+39],[x-torso+2,y+35]],m1);
+  a.poly([[x-torso+4,y+25],[x-5,y+22],[x+3,y+23],[x+1,y+32],[x-7,y+35],[x-torso+3,y+33]],m2);
+  L([x-torso+5,y+25],[x-3,y+23],m3,2);
+  L([x+3,y+28],[x+5,y+34],m0,2);
+  L([x-7,y+32],[x-3,y+30],m3);L([x-4,y+37],[x+5,y+37],m0);
+  // Asymmetric brown baldric, brass clasp and loose cloth hem.
+  L([x+8,y+22],[x-7,y+39],edge,6);L([x+8,y+22],[x-7,y+39],l2,4);
+  L([x+7,y+22],[x-8,y+38],l3);a.rect(x+3,y+27,4,4,brass);a.rect(x+4,y+28,2,2,l0);
+  part([[x-hip,y+41],[x+hip,y+41],[x+hip+1,y+48],[x+3,y+51],[x-hip-1,y+48]],c0);
+  a.poly([[x-6,y+44],[x,y+44],[x-1,y+50],[x-7,y+48]],c2);
+  // Worn longer split tabard follows the stride rather than covering the boots.
+  part([[x-hip,y+44],[x-3,y+44],[feet[0]+1,floor[0]-20],[feet[0]-4,floor[0]-13],[feet[0]-7,floor[0]-18]],c1);
+  a.poly([[x-hip+2,y+46],[x-4,y+46],[feet[0]-4,floor[0]-15],[feet[0]-5,floor[0]-19]],c2);
+  part([[x+2,y+44],[x+hip,y+44],[feet[1]+6,floor[1]-18],[feet[1]+3,floor[1]-12],[feet[1]-1,floor[1]-22]],c0);
+  L([x+hip-2,y+46],[feet[1]+3,floor[1]-16],c2);
+
+ }
+ part([[x-hip-1,y+40],[x+hip+1,y+40],[x+hip+1,y+44],[x-hip-1,y+44]],l0);
+ a.rect(x-2,y+40,5,4,brass);a.rect(x-1,y+41,3,2,l1);a.rect(x+hip-3,y+45,3,5,l2);
+ // Hood; face has skin, eyebrow, nose and short beard rather than a visor.
+ part([[x-9,y+5],[x-5,y-1],[x+2,y-3],[x+8,y+1],[x+10,y+7],[x+9,y+14],[x+5,y+20],[x-6,y+20],[x-11,y+13]],c0);
+ a.poly([[x-8,y+5],[x-4,y+1],[x+1,y-1],[x+6,y+1],[x+3,y+5],[x-6,y+10]],c2);
+ L([x-7,y+4],[x-4,y+2],c3,2);L([x-8,y+6],[x-9,y+11],c1,2);
+ if(back){
+  a.poly([[x-3,y+2],[x+4,y+2],[x+7,y+10],[x+5,y+17],[x,y+18],[x-4,y+15]],c1);
+  L([x+2,y+2],[x+4,y+9],c2,2);L([x+4,y+10],[x+2,y+16],c2);
+  L([x-7,y+17],[x+6,y+18],c3);
+ }else{
+  const f=x+(side?4:0);
+  part([[f-6,y+6],[f+4,y+5],[f+6,y+9],[f+(side?7:5),y+12],[f+3,y+16],[f-4,y+16],[f-6,y+13]],skin0);
+  a.poly([[f-4,y+7],[f+3,y+6],[f+4,y+10],[f+2,y+13],[f-3,y+12]],skin1);
+  a.rect(f+(side?1:-2),y+10,2,2,skin2);
+  L([f-4,y+8],[f+4,y+8],hair,2);
+  a.dot(f+(side?3:-3),y+9,edge);if(!side)a.dot(f+3,y+9,edge);
+  L([f-3,y+13],[f+4,y+13],hair);a.poly([[f-3,y+14],[f+3,y+14],[f+1,y+17],[f-2,y+16]],hair);
+  L([f-1,y+14],[f+1,y+14],skin0);
+  L([x-7,y+6],[x-8,y+14],c1,3);
+ }
+ // Arms with separate leather sleeves, steel forearm guards and skin fingers.
+ let hr=[x+torso+3,y+37],hl=[x-torso-2,y+38],tip=[x+torso+14,78];
+ if(side){hr=[x+12,y+39];hl=[x-12,y+36];tip=[x+20,78];}
+ if(back){hr=[x+torso+2,y+37];tip=[x+torso+11,76];}
+ switch(pose){
+  case 'cut1':hr=[x+17,y+25];hl=[x-torso-4,y+35];tip=[83,y+6];break;
+  case 'cut2':hr=[x+15,y+31];hl=[x+3,y+34];tip=[88,y+30];break;
+  case 'cleave':hr=[x-20,y+24];hl=[x-6,y+31];tip=[10,y+9];break;
+  case 'lunge':hr=[x+20,y+30];hl=[x+4,y+32];tip=[90,y+25];break;
+  case 'ward':hr=[x+5,y+30];hl=[x-9,y+28];tip=[x+6,7];break;
+  case 'oath':hr=[x+1,y+17];hl=[x-7,y+24];tip=[x+1,4];break;
+  case 'attack':hr=[x+20,y+26];tip=[85,y+14];break;
+  case 'guard':hr=[x+10,y+27];tip=[x+10,7];break;
+  case 'dash':hr=[x+14,y+30];tip=[x-8,Math.min(79,y+49)];break;
+  case 'stepA':hl=[x-torso+1,y+40];hr=[x+torso+2,y+35];break;
+  case 'stepB':hr=[x+torso+1,y+40];hl=[x-torso-1,y+35];break;
+ }
+ function arm(k,hand){
+  const sh=[x+k*(torso-2),y+25],el=[x+k*(torso+2),y+32];
+  if(hand[0]>x&&k===-1)el[0]+=3;
+  a.path([sh,el,hand],edge,10);a.path([sh,el,hand],k===1?l2:l1,7);
+  L(sh,el,k===1?l3:l2,2);
+  let v=[Math.round((el[0]+hand[0])/2),Math.round((el[1]+hand[1])/2)];
+  L(v,hand,m0,7);L(v,hand,m1,5);L([v[0]-1,v[1]-1],[hand[0]-1,hand[1]-1],m2,2);
+  a.rect(hand[0]-2,hand[1]-2,5,5,l0);a.rect(hand[0]-1,hand[1]-1,3,3,skin1);
+  // low, rounded pauldron — no bulky robot shoulders.
+  part([[sh[0]-4,sh[1]-5],[sh[0]+3,sh[1]-5],[sh[0]+5,sh[1]-1],[sh[0]+3,sh[1]+3],[sh[0]-4,sh[1]+3]],m0);
+  L([sh[0]-3,sh[1]-4],[sh[0]+2,sh[1]-4],m2,2);
+ }
+ arm(-1,hl);arm(1,hr);
+ // Hand-forged sword, two-tone blade and quiet brass crossguard.
+ let [hx,hy]=hr,[tx,ty]=tip,dx=tx-hx,dy=ty-hy,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ const V=(t,w)=>[Math.round(hx+dx*t+nx*w),Math.round(hy+dy*t+ny*w)];
+ part([V(.16,-2),V(.82,-2),V(1,0),V(.82,3),V(.16,3)],blade0);
+ L(V(.24,0),V(.92,0),blade1,2);L(V(.24,1),V(.76,1),m2);
+ L(V(.13,-5),V(.13,5),edge,4);L(V(.13,-4),V(.13,4),brass,2);
+ L(V(-.12,0),V(.10,0),l0,4);L(V(-.10,-1),V(.06,-1),l3);a.rect(hx-1,hy-1,3,3,skin1);
+ // A few wear pixels, not procedural noise; all detail follows materials.
  a.outline();return a;
 }
 function hero(id,dir,pose){

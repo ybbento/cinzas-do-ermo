@@ -39,6 +39,7 @@ func run_tests():
 		for tex in Data.enemy_animation[id]:
 			if tex!=null and tex.get_size()==Vector2(Data.pixel_cell_size,Data.pixel_cell_size):unique[hash(tex.get_image().get_data())]=true
 		check(unique.size()==5,"idle / two strides / preparation / attack "+id)
+	check(Data.hero_portraits.has("edrik") and Data.hero_portraits.edrik.get_size()==Vector2(1024,1536),"Edrik original character splash available at full portrait resolution")
 	var all_actor_frames=Data.pixel_actor_frames.duplicate()
 	for frames in Data.edrik_kit.values():all_actor_frames.append_array(frames)
 	check(Data.edrik_kit.size()==6 and all_actor_frames.size()==331,"18 exclusive Edrik keyframes")

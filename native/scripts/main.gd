@@ -208,7 +208,7 @@ func panel(parent:Node,fill:Color=PANEL) -> VBoxContainer:
 func texture(parent:Node,tex:Texture2D,size:Vector2,cover:bool=false) -> TextureRect:
 	var r=TextureRect.new()
 	r.texture=tex
-	if tex!=null and tex.get_size()==Vector2(48,48):r.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	if tex!=null and tex.get_size() in [Vector2(48,48),Vector2(96,96)]:r.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	r.custom_minimum_size=size
 	r.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -504,7 +504,11 @@ func heroes_page():
 	for id in Data.HERO_ORDER:
 		var d=Data.catalog.heroes[id]
 		var v=panel(g,Color("#26362b") if id==Save.profile.character else PANEL)
-		texture(v,Data.hero_texture(id),Vector2(0,155))
+		if Data.hero_portraits.has(id):
+			var portrait=texture(v,Data.hero_portraits[id],Vector2(0,240))
+			portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		else:
+			texture(v,Data.hero_texture(id),Vector2(0,155))
 		text_line(v,d.name,26,GOLD,true)
 		text_line(v,d.title+" · "+d.role,16,MUTED)
 		text_line(v,d.passive,15)

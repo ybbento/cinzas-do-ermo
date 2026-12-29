@@ -14,11 +14,11 @@
       },
       "starting": {},
       "visual": {
-        "cape": "#43596c",
-        "trim": "#d1ac66",
-        "armor": "#829ba7",
-        "hood": "#46535f",
-        "glow": "#f2d294",
+        "cape": "#444a3a",
+        "trim": "#ad9465",
+        "armor": "#626d66",
+        "hood": "#34382d",
+        "glow": "#d1bc8e",
         "style": "sword"
       }
     },

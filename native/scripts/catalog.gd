@@ -7,6 +7,7 @@ const GOLD = Color("#d9b77b")
 var catalog: Dictionary
 var hero_frames: Dictionary = {}
 var edrik_kit: Dictionary = {}
+var hero_portraits: Dictionary = {}
 var enemy_frames: Dictionary = {}
 var hero_motion: Dictionary = {}
 var hero_combat: Dictionary = {}
@@ -105,6 +106,7 @@ func _load_art():
 			hero_frames[id].append(poses[0])
 			hero_motion[id].append([poses[1],poses[2]])
 			hero_combat[id].append([poses[3],poses[4],poses[5]])
+	hero_portraits["edrik"]=load("res://assets/portraits/edrik.webp")
 	img=load("res://assets/v208/edrik-kit.png").get_image()
 	var edrik_poses=["cut1","cut2","cleave","lunge","ward","oath"]
 	for index in range(edrik_poses.size()):
