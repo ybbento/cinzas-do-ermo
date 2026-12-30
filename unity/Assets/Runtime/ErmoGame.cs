@@ -7,9 +7,9 @@ namespace Ermo.Production {
     public sealed class ErmoGame : MonoBehaviour {
         private enum ScreenPage { Home, Talents, Bestiary, Codex, Run, Pause, Result }
         private ScreenPage page; private Content data; private Run run; private Camera cam; private ProfileStore profile; private string receipt; private bool abandoned;
-        private Sprite[] sprites; private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond; private SpriteRenderer heroBody,heroShadow,heroRing;
-        private SpriteRenderer[] bodies,shadows,warnings,ground,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays;
-        private readonly Dictionary<string,int> propFrames=new Dictionary<string,int>(); private int groundX=int.MinValue,groundY=int.MinValue;
+        private Sprite[] sprites; private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
+        private SpriteRenderer[] bodies,shadows,warnings,ground,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,lights,mist;
+        private readonly Dictionary<string,int> propFrames=new Dictionary<string,int>(),propVariants=new Dictionary<string,int>(); private bool detailed=true; private Point cameraPoint;
         private Texture2D portrait,freixo,white;
         private GUIStyle heading,body,muted,small; private readonly Color gold=C("#d9bc82"),cream=C("#e8e0cf"),ink=C("#0e1816"),green=C("#5d8c63");
         private readonly Color panel=C("#172620"),border=C("#485f50"); private int focus,bestiaryPage,runNumber;
@@ -23,25 +23,27 @@ namespace Ermo.Production {
             smoke=!Application.isEditor&&Array.IndexOf(System.Environment.GetCommandLineArgs(),"-ermoSmoke")>=0;
             try{
                 data=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("ErmoContent/slice").text);
-                if(data==null||data.version!="2.1-unity.2"||data.enemies.Length!=7)throw new InvalidOperationException("Conteúdo de produção inválido.");
+                if(data==null||data.version!="2.1-unity.3"||data.frames.Length!=VisualArt.FrameCount||data.enemies.Length!=7)throw new InvalidOperationException("Conteúdo de produção inválido.");
                 string profileFile=smoke?Path.Combine(Application.temporaryCachePath,"ErmoSmoke-"+Guid.NewGuid().ToString("N")+".ermo-profile"):Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v1.ermo-profile");
                 profile=new ProfileStore(profileFile,data,p=>JsonUtility.ToJson(p),json=>JsonUtility.FromJson<ProfileData>(json));
+                detailed=smoke||PlayerPrefs.GetInt("Ermo.Unity21.ArtDetail",1)==1;
                 Application.targetFrameRate=60;QualitySettings.vSyncCount=0;
                 var existing=Camera.main;if(existing!=null)existing.gameObject.SetActive(false);
                 cam=new GameObject("Ermo Camera").AddComponent<Camera>();cam.orthographic=true;cam.orthographicSize=360;cam.backgroundColor=C("#293c2b");cam.allowHDR=false;cam.allowMSAA=false;
                 cam.transform.position=new Vector3(0,0,-100);cam.clearFlags=CameraClearFlags.SolidColor;
-                var textures=new Dictionary<string,Texture2D>();foreach(var name in new[]{"vigias","criaturas","edrik-kit","terreno","objetos"}){
+                var textures=new Dictionary<string,Texture2D>();foreach(var name in new[]{"edrik-v3","creatures-v3","props-v3","vale-ground"}){
                     var t=Resources.Load<Texture2D>("ErmoContent/"+name);if(t==null)throw new InvalidOperationException("Atlas ausente: "+name);
                     t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;textures[name]=t;
                 }
                 sprites=new Sprite[data.frames.Length];for(int i=0;i<sprites.Length;i++){var f=data.frames[i];var t=textures[f.sheet];sprites[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}
                 portrait=Resources.Load<Texture2D>("ErmoContent/edrik-portrait");freixo=Resources.Load<Texture2D>("ErmoContent/freixo");white=Texture2D.whiteTexture;
-                foreach(var p in data.props)propFrames[p.id]=p.frame;
-                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);
-                ground=Pool(15*9,sprites[data.terrainFrame],-300,"Terreno");props=Pool(112,sprites[data.props[0].frame],1000,"Cenário");propShadows=Pool(112,shadow,-110,"Sombra do cenário");marks=Pool(Run.Cap,diamond,19000,"Marca");ghosts=Pool(6,sprites[0],9000,"Rastro");bodies=Pool(Run.Cap,sprites[36],100,"Criatura");shadows=Pool(Run.Cap,shadow,-100,"Sombra");warnings=Pool(Run.Cap,ring,-200,"Aviso");
-                pickups=Pool(400,dot,-80,"Éter");shots=Pool(128,dot,20000,"Orbe");hazards=Pool(64,ring,-190,"Zona");effects=Pool(32,ring,20001,"Habilidade");
+                foreach(var p in data.props){propFrames[p.id]=p.frame;if(p.variantFrame>=0)propVariants[p.id]=p.variantFrame;}
+                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);
+                foreach(int radius in new[]{60,82,125,190})annuli[radius]=AnnulusSprite(radius);
+                ground=Pool(1,sprites[data.terrainFrame],-300,"Mapa contínuo");lights=Pool(6,glow,-270,"Luz ambiental");mist=Pool(6,glow,-265,"Bruma baixa");props=Pool(112,sprites[data.props[0].frame],1000,"Cenário");propShadows=Pool(112,shadow,-110,"Sombra do cenário");marks=Pool(Run.Cap,diamond,19000,"Marca");ghosts=Pool(6,sprites[0],9000,"Rastro");bodies=Pool(Run.Cap,sprites[45],100,"Criatura");shadows=Pool(Run.Cap,shadow,-100,"Sombra");warnings=Pool(Run.Cap,ring,17500,"Aviso");
+                pickups=Pool(400,dot,-80,"Éter");shots=Pool(128,dot,20000,"Orbe");hazards=Pool(64,ring,17400,"Zona");effects=Pool(32,ring,20001,"Habilidade");
                 heroBody=NewSprite(sprites[0],100,"Edrik");heroShadow=NewSprite(shadow,-100,"Sombra de Edrik");heroRing=NewSprite(ring,-95,"Identificador");
-                siteBodies=Pool(4,sprites[data.props[0].frame],1000,"Marco");siteShadows=Pool(4,shadow,-105,"Sombra do marco");siteRings=Pool(4,ring,-190,"Alcance do marco");secretRays=Pool(6,beam,-199,"Raios do Cervo");
+                siteBodies=Pool(4,sprites[data.props[0].frame],1000,"Marco");siteShadows=Pool(4,shadow,-105,"Sombra do marco");siteRings=Pool(4,ring,-190,"Alcance do marco");secretRays=Pool(6,beam,17501,"Raios do Cervo");
                 HideWorld();
                 if(smoke){StartRun();run.Defense=.75f;run.Regen=100;}
             }catch(Exception ex){error=ex.Message;Debug.LogException(ex);if(smoke)Application.Quit(2);}
@@ -51,7 +53,7 @@ namespace Ermo.Production {
             var a=new Color32[size*size];for(int y=0;y<size;y++)for(int x=0;x<size;x++){int dx=2*x+1-size,dy=2*y+1-size,d=dx*dx+dy*dy;
                 float u=dx/(float)size,v=dy/(float)size,len=Mathf.Sqrt(u*u+v*v);
                 int alpha=0;
-                if(kind==0)alpha=d<=1900?120:d<=3969?50:0;
+                if(kind==0)alpha=d<=1600?170:d<=2850?105:d<=3969?38:0;
                 else if(kind==1)alpha=d>=3300&&d<=3969?220:d<=3969?18:0;
                 else if(kind==2)alpha=d<=size*size?255:0;
                 else if(kind==3)alpha=len<=1?(len>.88f?200:((x+y)%7==0?75:35)):0;
@@ -60,47 +62,68 @@ namespace Ermo.Production {
                     if(len<=1&&u>=cosine*len){alpha=len>.90f?230:len>.68f?125:((x+y)%13<2?62:15);}}
                 else if(kind==8)alpha=(Mathf.Abs(dx)<3||Mathf.Abs(dy)<3||Mathf.Abs(Mathf.Abs(dx)-Mathf.Abs(dy))<2)&&len<.95f?235:0;
                 else if(kind==9)alpha=Mathf.Abs(u)+Mathf.Abs(v)<.86f?255:0;
+                else if(kind==10)alpha=(int)(Mathf.Pow(Mathf.Clamp01(1-len),2)*255);
                 a[x+y*size]=new Color32(255,255,255,(byte)alpha);}
             t.SetPixels32(a);t.Apply(false,true);return Sprite.Create(t,new Rect(0,0,size,size),new Vector2(.5f,.5f),1,0,SpriteMeshType.FullRect);
         }
+        private Sprite AnnulusSprite(int radius){
+            const int size=96;var t=new Texture2D(size,size,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            var a=new Color32[size*size];float inner=VisualArt.AnnulusInner(radius);
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){float dx=(2*x+1-size)/(float)size,dy=(2*y+1-size)/(float)size,r=Mathf.Sqrt(dx*dx+dy*dy);
+                byte alpha=(byte)(r>1||r<inner?0:r> .965f||r<inner+.035f?216:((x+y)%9==0?100:43));a[x+y*size]=new Color32(255,255,255,alpha);}
+            t.SetPixels32(a);t.Apply(false,true);return Sprite.Create(t,new Rect(0,0,size,size),new Vector2(.5f,.5f),1,0,SpriteMeshType.FullRect);
+        }
+        private void HazardRing(SpriteRenderer renderer,Point center,float radius,Color tint){
+            int key=Mathf.RoundToInt(radius);if(!annuli.TryGetValue(key,out Sprite s)){s=AnnulusSprite(key);annuli[key]=s;}
+            renderer.sprite=s;float size=(radius+22)*2/96f;Place(renderer,center,size,size,tint);
+        }
         private SpriteRenderer NewSprite(Sprite s,int order,string name){var go=new GameObject(name);go.transform.SetParent(transform,false);var r=go.AddComponent<SpriteRenderer>();r.sprite=s;r.sortingOrder=order;r.enabled=false;return r;}
         private SpriteRenderer[] Pool(int count,Sprite s,int order,string name){var rs=new SpriteRenderer[count];for(int i=0;i<count;i++)rs[i]=NewSprite(s,order,name);return rs;}
-        private void HideWorld(){foreach(var pool in new[]{ground,bodies,shadows,warnings,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays})foreach(var r in pool)r.enabled=false;heroBody.enabled=heroShadow.enabled=heroRing.enabled=false;}
+        private void HideWorld(){foreach(var pool in new[]{ground,bodies,shadows,warnings,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,lights,mist})foreach(var r in pool)r.enabled=false;heroBody.enabled=heroShadow.enabled=heroRing.enabled=false;}
         private void Place(SpriteRenderer r,Point p,float sx,float sy,Color color){r.enabled=true;r.transform.position=new Vector3(p.X,-p.Y,0);r.transform.localScale=new Vector3(sx,sy,1);r.transform.localRotation=Quaternion.identity;r.color=color;}
-        private void Actor(SpriteRenderer bodyRenderer,SpriteRenderer sh,int f,Point p,float height,bool flip,Color tint){
+        private void Actor(SpriteRenderer bodyRenderer,SpriteRenderer sh,int f,Point p,float height,bool flip,Color tint,float shadowWidth=0){
             var frame=data.frames[f];if(bodyRenderer.sprite!=sprites[f])bodyRenderer.sprite=sprites[f];bodyRenderer.flipX=flip;
             // Pivot and shadow share the same floor contact, even after flip and animation.
             bodyRenderer.sortingOrder=10000+Mathf.RoundToInt(p.Y*4);
-            Place(bodyRenderer,p,height/frame.h,height/frame.h,tint);Place(sh,p,Mathf.Max(12,frame.cw*height*1.9f)/64f,8f/64f,C("#0a1212"));
+            float grade=VisualArt.Light(p,detailed);float warm=detailed?VisualArt.Warm(p,new Point(-320,-210),235)*.09f:0;
+            tint=new Color(Mathf.Min(1,tint.r*grade+warm),tint.g*grade,tint.b*grade,tint.a);
+            Place(bodyRenderer,p,height/frame.h,height/frame.h,tint);
+            Place(sh,p,(shadowWidth>0?shadowWidth:Mathf.Max(16,height*.37f))/64f,Mathf.Max(7,height*.105f)/64f,C("#0a1212"));
         }
         private void Aim(SpriteRenderer r,Point direction){r.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-direction.Y,direction.X)*Mathf.Rad2Deg);}
         private void Corridor(SpriteRenderer r,Point start,Point end,float radius,Color tint){
             r.sprite=beam;Point d=end-start;Place(r,start+d*.5f,Mathf.Max(1,d.Len+radius*2)/64f,radius/32f,tint);Aim(r,d);
         }
         private void Environment(){
-            float tile=160;int gx=Mathf.FloorToInt(cam.transform.position.x/tile),gy=Mathf.FloorToInt(-cam.transform.position.y/tile);
-            if(gx!=groundX||gy!=groundY){groundX=gx;groundY=gy;
-                for(int i=0;i<ground.Length;i++){
-                    int x=gx+i%15-7,y=gy+i/15-4;Point p=new Point(x*tile,y*tile);bool road=ForestMap.Trail(p);
-                    var r=ground[i];r.sprite=sprites[road?data.trailFrame:data.terrainFrame];r.flipX=((x*13+y*7)&1)==0;r.flipY=((x*3-y*11)&2)==0;
-                    float shade=.90f+.025f*((x*7+y*13)&3);
-                    Place(r,p,tile/80,tile/80,road?new Color(.93f,.91f,.81f):new Color(shade,shade,shade));
-                }
+            Place(ground[0],new Point(0,0),2,2,Color.white);
+            for(int i=0;i<lights.Length;i++){
+                lights[i].enabled=detailed;if(!detailed)continue;
+                Point p=i==0?run.Pos:i==1?new Point(-320,-210):i-2<run.Sites.Count?run.Sites[i-2].Pos:run.Pos;
+                if(i>=2&&(i-2>=run.Sites.Count||run.Sites[i-2].Used)){lights[i].enabled=false;continue;}
+                Color c=i==0?new Color(.55f,.73f,.68f,.20f):i==1?new Color(.98f,.72f,.35f,.38f):new Color(.79f,.72f,.42f,.25f);
+                float size=i==0?6:i==1?7:4.5f;Place(lights[i],p,size,size*.75f,c);
+            }
+            for(int i=0;i<mist.Length;i++){
+                mist[i].enabled=detailed;if(!detailed)continue;
+                Place(mist[i],VisualArt.Fog(i,run.Tick,cameraPoint),12,2.6f,new Color(.58f,.70f,.65f,.115f));
             }
             for(int i=0;i<props.Length;i++){
                 bool active=i<run.Map.Props.Count;props[i].enabled=propShadows[i].enabled=active;if(!active)continue;
-                var prop=run.Map.Props[i];if(!propFrames.TryGetValue(prop.Id,out int frame)){props[i].enabled=propShadows[i].enabled=false;continue;}
-                // Use a common foot pivot and a narrow physical collision footprint.
-                Actor(props[i],propShadows[i],frame,prop.Pos,prop.Height,(prop.Variant&1)==1,Color.white);
+                var prop=run.Map.Props[i];
+                if(!VisualArt.Visible(prop.Pos,cameraPoint,360*cam.aspect,360,prop.Height+36)||!propFrames.TryGetValue(prop.Id,out int frame)){props[i].enabled=propShadows[i].enabled=false;continue;}
+                if((prop.Variant&2)!=0&&propVariants.TryGetValue(prop.Id,out int alternate))frame=alternate;
+                Actor(props[i],propShadows[i],frame,prop.Pos,prop.Height,(prop.Variant&1)==1,Color.white,VisualArt.ShadowWidth(prop.Radius));
                 if(prop.Radius==0)propShadows[i].enabled=false;
-                if(prop.Id=="pine"||prop.Id=="deadTree"){float d=(run.Pos-prop.Pos).Len;if(d<90&&run.Pos.Y<prop.Pos.Y)props[i].color=new Color(1,1,1,.52f);}
+                if(prop.Id=="pine"||prop.Id=="deadTree"||prop.Id=="ruin"){
+                    Point delta=run.Pos-prop.Pos;if(Mathf.Abs(delta.X)<prop.Height*.46f&&delta.Y<0&&delta.Y> -prop.Height){Color c=props[i].color;c.a=.42f;props[i].color=c;}
+                }
                 if(prop.Id=="bones")props[i].sortingOrder=-90;
             }
         }
         private void Visuals(){
             if(run==null)return;
             float halfW=Mathf.Min(1510,360*cam.aspect);float x=Mathf.Clamp(run.Pos.X,-ForestMap.HalfWidth+halfW,ForestMap.HalfWidth-halfW),y=Mathf.Clamp(run.Pos.Y,-ForestMap.HalfHeight+360,ForestMap.HalfHeight-360);
-            cam.transform.position=new Vector3(x,-y,-100);Environment();foreach(var ray in secretRays)ray.enabled=false;
+            cameraPoint=new Point(x,y);cam.transform.position=new Vector3(x,-y,-100);Environment();foreach(var ray in secretRays)ray.enabled=false;
             for(int i=0;i<siteBodies.Length;i++){
                 bool active=i<run.Sites.Count;siteBodies[i].enabled=siteShadows[i].enabled=siteRings[i].enabled=active;if(!active)continue;
                 var site=run.Sites[i];string id=site.Kind=="story"?"shrine":site.Kind=="chest"?(site.Used?"openChest":"chest"):"altar";
@@ -109,37 +132,37 @@ namespace Ermo.Production {
             }
             for(int i=0;i<bodies.Length;i++){
                 bool active=i<run.Enemies.Count;bodies[i].enabled=shadows[i].enabled=active;warnings[i].enabled=marks[i].enabled=false;if(!active)continue;var e=run.Enemies[i];
-                int f=e.Def.frame+(e.Wind>0?3:e.StrikeLeft>0?4:e.Stagger>0?0:(e.Pos-e.Previous).Len2>.001f?1+(int)(e.StepDistance/16)%2:0);
+                int f=VisualArt.EnemyFrame(e);
                 float height=e.Def.radius*(e.Boss?2.65f:2.45f);Color tint=e.Flash>0?C("#ffd7b5"):e.Stagger>0?C("#eee0b5"):Color.white;
-                Actor(bodies[i],shadows[i],f,e.Pos,height,(e.Wind>0?e.Aim.X:run.Pos.X-e.Pos.X)<0,tint);
+                Actor(bodies[i],shadows[i],f,e.Pos,height,(e.Wind>0||e.StrikeLeft>0?e.Aim.X:run.Pos.X-e.Pos.X)<0,tint,VisualArt.ShadowWidth(e.Def.radius));
                 if(e.Mark>0){marks[i].sprite=diamond;Place(marks[i],e.Pos+new Point(0,-height*.82f),.6f,.6f,C("#d7a956"));}
                 if(e.Wind>0){
                     float progress=1-e.Wind/Mathf.Max(.001f,e.WindTotal);var color=new Color(.97f,.48f,.29f,.35f+.55f*progress);
                     if(e.Secret){int n=e.Phase==3?6:4;for(int j=0;j<n;j++){Point aim=e.Aim.Rotate(j*6.2831853f/n);Corridor(secretRays[j],e.Pos,e.Pos+aim*527,10,color);}
-                        if(e.Phase>=2){warnings[i].sprite=ring;Place(warnings[i],e.Target,82f/32,82f/32,color);}}
+                        if(e.Phase>=2)HazardRing(warnings[i],e.Target,82,color);}
                     else if(e.Def.attack=="pounce"){Point end=run.Map.Move(e.Pos,e.Target-e.Pos,e.Def.radius*.65f);Corridor(warnings[i],e.Pos,end,e.AttackRadius,color);}
                     else if(e.Def.attack=="orb"||(e.Boss&&e.Pattern==0)){Corridor(warnings[i],e.Pos,e.Pos+e.Aim*300,11,color);}
-                    else {warnings[i].sprite=e.Boss&&e.Pattern==1?ring:disc;float radius=e.Boss&&e.Pattern==1?60:e.AttackRadius;Place(warnings[i],e.Target,radius/32,radius/32,color);}
+                    else if(e.Boss&&e.Pattern==1)HazardRing(warnings[i],e.Target,60,color);
+                    else {warnings[i].sprite=disc;Place(warnings[i],e.Target,e.AttackRadius/32,e.AttackRadius/32,color);}
                 }
             }
             Point dir=run.Animation>0&&run.DashLeft<=0?run.AttackDirection:run.Direction;
-            int face=Mathf.Abs(dir.X)>Mathf.Abs(dir.Y)?2:dir.Y<0?1:0;
-            int fhero=face*6+(run.DashLeft>0?5:run.Moving?1+(int)(run.StepDistance/17)%2:0);
-            if(run.Animation>0&&run.DashLeft<=0&&run.ActionPose>=0){float phase=run.AttackPhase;fhero=phase<.22f?face*6+3:phase<.74f?18+face*6+run.ActionPose:face*6+4;}
+            int face=VisualArt.Face(dir);
+            int fhero=VisualArt.HeroFrame(dir,run.DashLeft>0,run.Moving,run.StepDistance,run.Tick,run.Animation>0?run.ActionPose:-1,run.Anticipating,run.ImpactVisualLeft);
             Color heroTint=run.DashLeft>0?C("#c8e9ff"):run.PlayerFlash>0?C("#ffc2ac"):Color.white;
-            Actor(heroBody,heroShadow,fhero,run.Pos,96,dir.X<0&&face==2,heroTint);
+            Actor(heroBody,heroShadow,fhero,run.Pos,96,dir.X<0&&face==2,heroTint,VisualArt.ShadowWidth(18,true));
             heroRing.sprite=ring;Place(heroRing,run.Pos,44f/64,25f/64,run.Shield>0?C("#f1db9c"):C("#9cccac"));
             for(int i=0;i<ghosts.Length;i++){
-                ghosts[i].enabled=i<run.Trails.Count;if(!ghosts[i].enabled)continue;
-                var g=run.Trails[i];int f=g.Aim.Y<0?1:0;if(Mathf.Abs(g.Aim.X)>Mathf.Abs(g.Aim.Y))f=2;ghosts[i].sprite=sprites[f*6+5];ghosts[i].flipX=g.Aim.X<0&&f==2;
+                ghosts[i].enabled=detailed&&i<run.Trails.Count;if(!ghosts[i].enabled)continue;
+                var g=run.Trails[i];int f=g.Aim.Y<0?1:0;if(Mathf.Abs(g.Aim.X)>Mathf.Abs(g.Aim.Y))f=2;ghosts[i].sprite=sprites[f*VisualArt.HeroStride+8];ghosts[i].flipX=g.Aim.X<0&&f==2;
                 ghosts[i].sortingOrder=9990+Mathf.RoundToInt(g.Pos.Y*4);Place(ghosts[i],g.Pos,1,1,new Color(.63f,.81f,.82f,g.Left/.28f*.40f));
             }
             for(int i=0;i<pickups.Length;i++){pickups[i].enabled=i<run.Pickups.Count;if(pickups[i].enabled){pickups[i].sprite=diamond;Place(pickups[i],run.Pickups[i].Pos,.65f,.65f,C("#91c5bd"));}}
             for(int i=0;i<shots.Length;i++){shots[i].enabled=i<run.Shots.Count;if(shots[i].enabled){shots[i].sprite=dot;Place(shots[i],run.Shots[i].Pos,1.4f,.65f,C("#cbb9ed"));Aim(shots[i],run.Shots[i].Vel);}}
-            for(int i=0;i<hazards.Length;i++){hazards[i].enabled=i<run.Hazards.Count;if(hazards[i].enabled){var h=run.Hazards[i];var tint=new Color(.86f,.57f,.8f,.45f+.55f*(1-h.Left/Mathf.Max(.001f,h.Total)));hazards[i].sprite=h.Annulus?ring:disc;Place(hazards[i],h.Pos,h.Radius/32,h.Radius/32,tint);}}
+            for(int i=0;i<hazards.Length;i++){hazards[i].enabled=i<run.Hazards.Count;if(hazards[i].enabled){var h=run.Hazards[i];var tint=new Color(.86f,.57f,.8f,.45f+.55f*(1-h.Left/Mathf.Max(.001f,h.Total)));if(h.Annulus)HazardRing(hazards[i],h.Pos,h.Radius,tint);else{hazards[i].sprite=disc;Place(hazards[i],h.Pos,h.Radius/32,h.Radius/32,tint);}}}
             for(int i=0;i<effects.Length;i++){
                 effects[i].enabled=i<run.Effects.Count;if(!effects[i].enabled)continue;var e=run.Effects[i];float progress=1-e.Left/e.Total;
-                var tint=e.Kind=="heal"?green:e.Kind=="salt"?C("#f7ebcc"):e.Kind=="dash"||e.Kind=="reflex"?C("#b1e1d6"):gold;tint.a=Mathf.Clamp01(e.Left/e.Total);
+                var tint=e.Kind=="heal"?green:e.Kind=="salt"?C("#f7ebcc"):e.Kind=="dash"||e.Kind=="reflex"?C("#b1e1d6"):gold;tint.a=Mathf.Clamp01(e.Left/e.Total)*(detailed?.76f:.45f);
                 Sprite fx=e.Kind=="slash"?slash:e.Kind=="thrust"?thrust:e.Kind=="lunge"?lunge:e.Kind=="impact"?spark:ring;effects[i].sprite=fx;
                 float r=e.Radius/(fx==spark?16:32);Place(effects[i],e.Pos,r,r,tint);if(fx==slash||fx==thrust||fx==lunge)Aim(effects[i],e.Aim);
             }
@@ -154,7 +177,7 @@ namespace Ermo.Production {
         private void SetPage(ScreenPage p){page=p;focus=0;nextNav=Time.unscaledTime+.22f;}
         private void StartRun(){
             run=new Run(data,1313+ ++runNumber,profile.State.nodes,profile.State.pilgrimChoice);
-            receipt=Guid.NewGuid().ToString("N");groundX=groundY=int.MinValue;accumulator=0;dashQueued=false;settled=false;abandoned=false;SetPage(ScreenPage.Run);Visuals();
+            receipt=Guid.NewGuid().ToString("N");accumulator=0;dashQueued=false;settled=false;abandoned=false;SetPage(ScreenPage.Run);Visuals();
         }
         private void Camp(){HideWorld();run=null;SetPage(ScreenPage.Home);}
         private void Settle(){
@@ -167,7 +190,7 @@ namespace Ermo.Production {
         }
         private int Count(){
             if(page==ScreenPage.Home)return 4;if(page==ScreenPage.Talents)return 8;if(page==ScreenPage.Bestiary)return 3;if(page==ScreenPage.Codex)return 1;
-            if(page==ScreenPage.Pause)return 2;if(page==ScreenPage.Result)return 2;
+            if(page==ScreenPage.Pause)return 3;if(page==ScreenPage.Result)return 2;
             if(page==ScreenPage.Run){if(run.State==RunState.Upgrade)return run.Choices.Count;if(run.State==RunState.Story)return 3;if(run.State==RunState.Secret)return 2;}return 0;
         }
         private void Act(int i){
@@ -176,7 +199,7 @@ namespace Ermo.Production {
                 case ScreenPage.Talents:if(i<6){if(Ready(i))profile.Learn(i);}else if(i==6)profile.Respec();else SetPage(ScreenPage.Home);break;
                 case ScreenPage.Bestiary:if(i==0)bestiaryPage=Math.Max(0,bestiaryPage-1);else if(i==1)bestiaryPage=Math.Min((data.bestiary.Length-1)/6,bestiaryPage+1);else SetPage(ScreenPage.Home);break;
                 case ScreenPage.Codex:SetPage(ScreenPage.Home);break;
-                case ScreenPage.Pause:if(i==0)SetPage(ScreenPage.Run);else {abandoned=true;Settle();}break;
+                case ScreenPage.Pause:if(i==0)SetPage(ScreenPage.Run);else if(i==1)ToggleArt();else {abandoned=true;Settle();}break;
                 case ScreenPage.Result:
                     if(!settled){if(i==0)Settle();else Camp();}else if(i==0)Camp();else StartRun();break;
                 case ScreenPage.Run:
@@ -189,6 +212,10 @@ namespace Ermo.Production {
                     break;
             }
         }
+        private void ToggleArt(){
+            detailed=!detailed;if(!smoke){PlayerPrefs.SetInt("Ermo.Unity21.ArtDetail",detailed?1:0);PlayerPrefs.Save();}
+            if(run!=null)Visuals();
+        }
         private void Smoke(){
             try{
                 smokeFrames++;
@@ -198,7 +225,7 @@ namespace Ermo.Production {
                 Visuals();
                 if(run.State==RunState.Lost||run.State==RunState.Won)throw new InvalidOperationException("Smoke terminou antes do previsto.");
                 if(run.Tick>=720&&smokeFrames>=90){
-                    if(!heroBody.enabled||run.Map.Props.Count<50||!props[0].enabled||sprites.Length!=86||!run.Map.Free(run.Pos,18))throw new InvalidOperationException("Validação visual estrutural falhou.");
+                    if(!heroBody.enabled||run.Map.Props.Count<50||!Array.Exists(props,p=>p.enabled)||sprites.Length!=VisualArt.FrameCount||ground.Length!=1||!ground[0].enabled||heroShadow.transform.position!=heroBody.transform.position||!run.Map.Free(run.Pos,18))throw new InvalidOperationException("Validação visual estrutural falhou.");
                     Debug.Log("ERMO_SMOKE_PASS: tick="+run.Tick+" frames="+smokeFrames+" props="+run.Map.Props.Count);Application.Quit(0);
                 }
             }catch(Exception e){Debug.LogException(e);Application.Quit(2);}
@@ -207,6 +234,7 @@ namespace Ermo.Production {
             if(error!=null||data==null)return;if(smoke){Smoke();return;}if(click>=0){int selected=click;click=-1;Act(selected);return;}
             if(page==ScreenPage.Run&&run.State==RunState.Running){
                 if(Back()){SetPage(ScreenPage.Pause);return;}
+                if(Input.GetKeyDown(KeyCode.F)||Input.GetKeyDown(KeyCode.JoystickButton3))ToggleArt();
                 dashQueued|=Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.JoystickButton0);
                 accumulator=Mathf.Min(accumulator+Time.unscaledDeltaTime,.1f);Point move=Move();
                 while(accumulator>=Run.Dt&&run.State==RunState.Running){run.Step(move,dashQueued);dashQueued=false;accumulator-=Run.Dt;}
@@ -282,7 +310,7 @@ namespace Ermo.Production {
             foreach(var e in run.Enemies)if(e.Boss){Label(420,96,450,28,e.Def.name+" · fase "+e.Phase,body);Bar(420,129,440,12,e.Hp/e.MaxHp,C("#ac6960"));break;}
             MiniMap();
             if(run.NoticeTime>0){Box(new Rect(290,626,700,51),new Color(.035f,.065f,.055f,.92f));Label(306,633,668,39,run.ExplorationNotice,muted);}
-            Box(new Rect(0,686,1280,34),new Color(.035f,.065f,.055f,.75f));Label(18,689,1250,28,"WASD / setas / analógico · Espaço / A: esquiva · Esc / B: pausa · aproxima-te dos marcos",small);
+            Box(new Rect(0,686,1280,34),new Color(.035f,.065f,.055f,.75f));Label(18,689,1250,28,"WASD / setas / analógico · Espaço / A: esquiva · Esc / B: pausa · F / Y: visual · aproxima-te dos marcos",small);
         }
         private void MiniMap(){
             const float x=1024,y=507,w=230,h=142;
@@ -324,8 +352,14 @@ namespace Ermo.Production {
                 Label(300,225,680,112,$"{run.Kills} abates · {Mathf.FloorToInt(run.Time)} s · {run.Reflexes} esquivas perfeitas\n{run.OpenedChests}/2 baús · {run.SecretWins} guardião oculto derrotado\n{(settled?"Relato registrado · "+profile.State.FreePoints(data)+" pontos livres":"Falha ao gravar · progresso ainda não aplicado")}",body);
                 if(run.StoryOutcome!="")Label(300,340,680,56,run.StoryOutcome,muted);
             }
-            Btn(300,414,680,55,pause?"Continuar":settled?"Voltar a Pedra do Freixo":"Tentar gravar novamente",0);
-            Btn(300,484,680,55,pause?"Abandonar contrato":settled?"Jogar novamente":"Voltar sem gravar o relato",1);
+            if(pause){
+                Btn(300,350,680,55,"Continuar",0);
+                Btn(300,415,680,55,"Visual · "+(detailed?"Detalhado":"Leve")+" (alternar)",1);
+                Btn(300,480,680,55,"Abandonar contrato",2);
+            }else{
+                Btn(300,414,680,55,settled?"Voltar a Pedra do Freixo":"Tentar gravar novamente",0);
+                Btn(300,484,680,55,settled?"Jogar novamente":"Voltar sem gravar o relato",1);
+            }
         }
     }
 }

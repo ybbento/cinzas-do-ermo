@@ -1,32 +1,60 @@
-"""Static validation only. Actual Unity build + smoke need the licensed editor."""
+"""Validates authored pixel assets and source/build contracts, not an actual Unity render."""
 from pathlib import Path
-import json, hashlib, re
+import json, hashlib, math
 from PIL import Image
 root=Path(__file__).resolve().parents[1]
 assets=root/'Assets/Resources/ErmoContent'
 data=json.loads((assets/'slice.json').read_text(encoding='utf-8'))
+layout=json.loads((assets/'art-layout.json').read_text())
 m=json.loads((root/'Packages/manifest.json').read_text())
 assert set(m['dependencies'])=={'com.unity.modules.imgui','com.unity.modules.jsonserialize','com.unity.modules.imageconversion','com.unity.modules.physics2d','com.unity.modules.uielements','com.unity.modules.screencapture'}
 assert all(v=='1.0.0' for v in m['dependencies'].values())
 assert '6000.3.30f1' in (root/'ProjectSettings/ProjectVersion.txt').read_text()
-sizes={p.stem:Image.open(p).size for p in assets.glob('*.png')}
-for f in data['frames']:
-    w,h=sizes[f['sheet']]
+images={f['sheet']:Image.open(assets/(f['sheet']+'.png')).convert('RGBA') for f in data['frames']}
+hashes=set()
+for i,f in enumerate(data['frames']):
+    im=images[f['sheet']];w,h=im.size
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
-assert data['version']=='2.1-unity.2' and len(data['frames'])==86 and len(data['enemies'])==7
+    if f['sheet']=='vale-ground':continue
+    cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
+    assert b and min(b[:2])>0 and max(b[2:])<96,(i,b)
+    assert set(a.getdata())=={0,255},i
+    assert f['cx']==.5 and f['cy']*96>=b[3]-.001 and f['cy']*96-b[3]<=5,(i,b,f)
+    digest=hashlib.sha256(cell.tobytes()).hexdigest();assert digest not in hashes,i;hashes.add(digest)
+    # 8-connected silhouette: no stray AI-like pixels or disconnected remnants.
+    pts={(x,y) for y in range(96) for x in range(96) if a.getpixel((x,y))}
+    assert len(pts)>200,i
+    todo=[pts.pop()]
+    while todo:
+        x,y=todo.pop()
+        for dy in [-1,0,1]:
+            for dx in [-1,0,1]:
+                q=(x+dx,y+dy)
+                if q in pts:pts.remove(q);todo.append(q)
+    assert not pts,(i,len(pts))
+assert data['version']=='2.1-unity.3' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
+assert len(layout['heroPoses'])==15 and len(layout['enemyPoses'])==8
 assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
-assert data['frames'][data['terrainFrame']]['sheet']=='terreno'
-assert data['frames'][data['trailFrame']]['sheet']=='terreno'
+assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(1550,1000)
+ground=images['vale-ground'];assert ground.getchannel('A').getextrema()==(255,255)
+# Main trail is not a random visual corridor: sample its centre at 80 points.
+trail_colors={(79,81,69),(84,84,71),(89,87,74),(95,90,75),(100,94,79)}
+samples=[]
+for x in range(25,1525,19):
+    wx=x*2-1550; y=int((1000+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
+    samples.append(ground.getpixel((x,y))[:3] in trail_colors)
+assert sum(samples)/len(samples)>.9
 assert len(data['props'])==13 and len({f['id'] for f in data['props']})==13
-assert all(data['frames'][p['frame']]['sheet']=='objetos' for p in data['props'])
+assert all(data['frames'][p['frame']]['sheet']=='props-v3' for p in data['props'])
+assert len([p for p in data['props'] if p['variantFrame']>=0])==3
+assert all(data['frames'][p['frame']]['cy']==data['frames'][p['variantFrame']]['cy'] for p in data['props'] if p['variantFrame']>=0)
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
 assert 'CinzasDoErmo_Data' in cmd and 'build_%RANDOM%_%RANDOM%' in cmd
 assert 'password' not in cmd.lower() and 'license.ulf' not in cmd.lower()
-# Verify all input source hashes exactly in a checkout.
 native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print(f'STATIC PASS: 86 frame bounds, pivots, scenery registry, pinned UPM manifest, source hashes (checkout), Windows builder contract')
+print('STATIC PASS: 117 unique connected pixel sprites, fixed pivots, 118 frames, 13 props + 3 variants, continuous trail, manifest and build contract')

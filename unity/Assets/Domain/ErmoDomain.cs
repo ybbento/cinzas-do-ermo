@@ -9,7 +9,7 @@ namespace Ermo.Production {
     [Serializable] public class TalentStats { public float damage,edrikFinish,range,skillAmp,maxhp,edrikWard,defense,edrikWardCut,killHeal; }
     [Serializable] public class Talent : Named { public TalentStats stats; }
     [Serializable] public class Frame { public string sheet; public int x,y,w,h; public float cx,cy,cw; }
-    [Serializable] public class PropFrame { public string id; public int frame; }
+    [Serializable] public class PropFrame { public string id; public int frame,variantFrame=-1; }
     [Serializable] public class Content {
         public string version,heroId,heroName,heroTitle,heroDesc,regionId,regionName,regionDesc,bossId,eliteId;
         public float heroDamage,skillCd,duration; public int reward,terrainFrame,trailFrame; public PropFrame[] props; public StoryDef story; public SecretDef secret;
@@ -48,6 +48,7 @@ namespace Ermo.Production {
         public float Hp=100,MaxHp=100,Damage=29,Speed=200,Range=106,Interval=.8f,Magnet=113,Defense,Regen,Crit=.07f,Finish,Amp,WardExtra,WardCut,KillHeal,RunePower=68;
         public float DashLeft,DashClock,Shield,Animation,Time,XP,XPNeed=18,StepDistance,PlayerFlash;
         public float AttackPhase=>animationTotal<=0?0:1-Animation/animationTotal;
+        public bool Anticipating=>pendingAction>=0; public float ImpactVisualLeft{get;private set;}
         public float WardCooldown=>wardClock; public float HeavyCooldown=>heavyClock; public float OathCooldown=>skillClock;
         public int Tick,Combo,Bravery,Kills,Level=1,Potions=2,Reflexes,Breaks,ActionPose=-1;
         public bool Moving,EliteDefeated,SecretActive,EclipseDiscovered; public int OpenedChests,SecretWins;
@@ -160,11 +161,11 @@ namespace Ermo.Production {
             Fx(kind,Pos,radius,.45f,AttackDirection);
         }
         private void Begin(int p,Point aim,float total,float windup,bool riposte=false){
-            ActionPose=p;Animation=total;animationTotal=total;actionClock=total;AttackDirection=aim;pendingAction=p;impactLeft=windup;pendingRiposte=riposte;
+            ActionPose=p;ImpactVisualLeft=0;Animation=total;animationTotal=total;actionClock=total;AttackDirection=aim;pendingAction=p;impactLeft=windup;pendingRiposte=riposte;
         }
-        private void CancelAction(){pendingAction=-1;impactLeft=0;Animation=0;actionClock=0;}
+        private void CancelAction(){pendingAction=-1;impactLeft=0;Animation=0;actionClock=0;ImpactVisualLeft=0;}
         private void Impact(){
-            int p=pendingAction;pendingAction=-1;
+            int p=pendingAction;pendingAction=-1;ImpactVisualLeft=.14f;
             if(p<3)Basic(p+1,AttackDirection);else if(p==3)Heavy(AttackDirection,pendingRiposte);else if(p==4)Ward();else Oath();
         }
         private void Basic(int form,Point aim){
@@ -247,7 +248,7 @@ namespace Ermo.Production {
             Choices.Clear();State=RunState.Running;return true;
         }
         public void Step(Point move,bool dash){
-            if(State!=RunState.Running)return;Tick++;Time=Tick*Dt;PlayerFlash=Down(PlayerFlash);NoticeTime=Down(NoticeTime);
+            if(State!=RunState.Running)return;Tick++;Time=Tick*Dt;ImpactVisualLeft=Down(ImpactVisualLeft);PlayerFlash=Down(PlayerFlash);NoticeTime=Down(NoticeTime);
             DashClock=Down(DashClock);DashLeft=Down(DashLeft);inv=Down(inv);Shield=Down(Shield);counter=Down(counter);Animation=Down(Animation);comboLeft=Down(comboLeft);actionClock=Down(actionClock);autoClock=Down(autoClock);heavyClock=Down(heavyClock);wardClock=Down(wardClock);skillClock=Down(skillClock);
             if(Shield<=0)wardCharge=false;
             if(echo>0){echo=Down(echo);if(echo<=0)Pulse(180,Damage*.6f*(1+Amp),false,27,"oath");}

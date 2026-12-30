@@ -1,8 +1,8 @@
-name: Unity production domain and content
+name: Unity production domain and art
 on:
   push:
     branches: ['production/unity']
-    paths: ['unity/**', 'native/data/**', 'native/assets/**', 'native/design/**', '.github/workflows/unity-production.yml']
+    paths: ['unity/**', 'native/data/**', 'native/assets/**', 'native/design/**', 'native/tools/pixel-art.cjs', '.github/workflows/unity-production.yml']
   workflow_dispatch:
 jobs:
   verify-source:
@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -32,9 +35,9 @@ jobs:
           mkdir -p package/Cinzas_do_Ermo_Unity
           cp -R unity/Assets unity/Packages unity/ProjectSettings unity/README.md unity/Gerar_Executavel_Windows.cmd package/Cinzas_do_Ermo_Unity/
           cd package
-          zip -qr Cinzas_do_Ermo_2.1-unity.2_Projeto.zip Cinzas_do_Ermo_Unity
+          zip -qr Cinzas_do_Ermo_2.1-unity.3_Projeto.zip Cinzas_do_Ermo_Unity
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
           name: cinzas-do-ermo-unity-production-source
-          path: package/Cinzas_do_Ermo_2.1-unity.2_Projeto.zip
+          path: package/Cinzas_do_Ermo_2.1-unity.3_Projeto.zip

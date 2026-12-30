@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.2
+# Cinzas do Ermo · 2.1-unity.3
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.1 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.2 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -14,7 +14,15 @@ Continuação de 2.1-unity.1 na branch `production/unity`, sem substituir native
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
 
-## Mudanças em 2.1-unity.2
+## Mudanças em 2.1-unity.3 — arte do Vale das Brumas
+- Arte original do projeto, executada por código raster com pontos, polígonos e paletas desenhados; fork dedicado dos primitives/poses do gerador native.13. Nenhum asset de franquias externas. 45 poses Edrik (15 × 3 vistas), 56 poses de sete inimigos (8 por criatura), 13 objetos redesenhados + três variantes, terreno contínuo de 1550 × 1000 pixels lógicos (3100 × 2000 unidades). Total 118 entradas, incluindo o piso. Retrato/splash anterior preservado nesta rodada; não houve redesenho integral de todos os vigias.
+- Quatro passos por ciclo baseados na distância percorrida, idle alternado, preparação real (pendingAction), impacto no tick da aplicação de dano, recuperação e esquiva com prioridade. Fases dos inimigos seguem Wind/StrikeLeft, não cronômetro cosmético. A simulação e seus números permanecem os mesmos.
+- Âncora de piso X/Y fixa por ator, pivôs inteiros, sombra oval com largura independente da pose e da inversão. Ordenação por profundidade; árvores/ruínas à frente do jogador ficam transparentes se o encobrirem. Culling de objetos fora da câmera e um único sprite de terreno substitui 135 tiles da versão antiga.
+- Luz **simulada em 2D**, sem URP: brilho local do vigia/brasas/marcos, bruma baixa abaixo de atores e avisos, modulação de valor moderada. Ameaças têm contorno/textura e são renderizadas acima do cenário. Anéis de perigo usam faixa correspondente a ±22 unidades da colisão; projéteis e avisos continuam visíveis no modo leve. F / Y ou menu de pausa alternam Detalhado/Leve, opção local independente do save. Leve retira névoa, glow e rastros de esquiva, reduz opacidade dos VFX do jogador, sem mudar alcance, dano, timing ou RNG. Sem flashes de tela inteira.
+- Arte gerada determinística em `tools/art-v3.cjs`, com manifesto de layout e validação de borda, alpha binário, componentes, unicidade e pivôs. Comparação offline do renderer de assets não substitui captura real no Unity. Performance ainda não medida na Unity.
+- Critério do manual §§19–21 aplicado à fatia Edrik/Vale: material/silhueta, terreno de baixo contraste, trilha do mapa original, ameaças sempre legíveis, nenhuma nova história, nenhuma alteração de save, perfil ou dificuldade. Próximo: testar build e inspeção visual/controle em 960×540, 1280×720, 1920×1080 e ultrawide.
+
+## Preservado de 2.1-unity.2
 - Perfil Unity independente, checksum SHA-256, schema 1, substituição atômica, cópia de segurança, recuperação preservando a versão corrompida, bloqueio contra instância desatualizada e confirmação antes de aplicar decisões. Talentos, contadores, marcas, escolhas, descobertas, relatório e recibos de conclusão persistentes. Não importa/escreve Godot, web ou Firebase.
 - História do peregrino com texto e duas escolhas do catálogo: amparar (+8 vitalidade) ou negociar (+3 dano), efeito apenas nas caçadas futuras. Escolha salva uma vez; se gravação falhar, encontro fica disponível.
 - Dois baús determinísticos e Pedra do Eclipse após decisão. Quatro marcas por baú, guardião Cervo do Eclipse com ataques radiais e anel a partir da fase 2, cadência por fase, recompensa de 14 marcas ao derrotá-lo; contrato principal continua, guardião normal aguarda final do secreto. Recuperação de vida/elixir de acordo com a regra original. Relíquia `dusk` registrada no códice, **não equipamento utilizável ainda**; loot de equipamentos e inventário completos pendentes.
@@ -23,6 +31,6 @@ WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter
 - Persistência: `Application.persistentDataPath/UnityPreview21/profile-v1.ermo-profile`; use o mesmo product/company do builder. Backup `.bak`. Se inválido sem backup, jogo não sobrescreve perfil; progressão bloqueada, usuário pode jogar sem gravar ou corrigir manualmente com backup. Nunca copiar por cima de saves antigos.
 
 ## Desenvolvimento e testes
-No clone: `python -m pip install Pillow==11.3.0`; `python unity/tools/prepare.py`; `dotnet run --project unity/tests/Ermo.Domain.Tests.csproj -- unity/Assets/Resources/ErmoContent/slice.json`; `python unity/tools/validate.py`.
-O preparo usa dados e arte da native.13 e hashes SHA-256. Recursos gerados estão no ZIP e não duplicados no Git. Testes .NET Windows/Linux, parser Roslyn para sintaxe C# runtime/editor (sem referências Unity), validação estática; simulação 60Hz com cap de 160. Smoke da build real não grava perfil do usuário e valida recursos, cena e simulação, não FPS ou qualidade visual.
+No clone (Node 22, Python 3.12, .NET SDK 8): `python -m pip install Pillow==11.3.0`; `python unity/tools/prepare.py`; entre em `unity` e rode `dotnet run --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json`; volte à raiz e rode `python unity/tools/validate.py`.
+O preparo usa dados e fonte da direção artística native.13 e gera os atlas Unity v3; manifesto contém hashes SHA-256 dos insumos. Recursos gerados estão no ZIP e não duplicados no Git. Testes .NET Windows/Linux, parser Roslyn para sintaxe C# runtime/editor (sem referências Unity), validação estática; simulação 60Hz com cap de 160. Smoke da build real não grava perfil do usuário e valida recursos, cena e simulação, não FPS ou qualidade visual.
 Antes de publicar: importação/compilação real e teste visual/controle físico; inspeção do perfil Unity e fallback; FPS/p95/p99 no Windows standalone; aprimorar arte, animações, áudio, equilíbrio e sincronização de todos os outros sistemas; migração de saves opt-in com backup/verificação. Main/native.13 continua fallback.

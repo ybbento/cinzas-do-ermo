@@ -7,7 +7,7 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==39,"full catalog index");
-Check(data.frames.Length==86&&data.props.Length==13&&data.enemies.Length==7&&data.talents.Length==6&&data.upgrades.Length==11,"slice content coverage");
+Check(data.frames.Length==118&&data.props.Length==13&&data.enemies.Length==7&&data.talents.Length==6&&data.upgrades.Length==11,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
@@ -58,6 +58,7 @@ Check(cancel.Trails.Count>0&&cancel.Trails.Count<=6,"dash trail bounded");
 var props=new HashSet<string>(data.props.Select(p=>p.id));Check(map.Props.All(p=>props.Contains(p.Id)),"all scenery uses canonical frames");
 string Sim(int seed){var x=new Run(data,seed,enableExploration:false){Defense=.75f,Regen=100};for(int i=0;i<60*230;i++){if(x.State==RunState.Upgrade)x.Choose(x.Choices[0].id);if(x.State!=RunState.Running)break;x.Step(new Point((float)Math.Cos(i*.008),(float)Math.Sin(i*.008)),i%240==0);}return $"{x.Tick}:{x.State}:{x.Kills}:{x.Enemies.Count}:{x.Hp:R}:{x.Pos.X:R}:{x.Pos.Y:R}";}
 var a=Sim(1313);Check(a==Sim(1313),"deterministic 230-second scenario");Console.WriteLine(a);
+Check(a=="13800:Running:236:158:120:727.0126:154.02357","same 230-second simulation trace as 2.1-unity.2 (both CI systems)");
 var timeline=new Run(data,2,enableExploration:false){Defense=.75f,Regen=100};for(int i=0;i<60*211;i++){if(timeline.State==RunState.Upgrade)timeline.Choose(timeline.Choices[0].id);if(timeline.State!=RunState.Running)break;timeline.Step(new Point((float)Math.Cos(i*.01),(float)Math.Sin(i*.01)),i%180==0);}
 Check(timeline.Time>=210||timeline.State==RunState.Won,"reach contract boss time");
 Check(timeline.Enemies.Any(x=>x.Boss)||timeline.State==RunState.Won,"boss spawned at canonical time");
@@ -119,6 +120,41 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
+Check(data.version=="2.1-unity.3"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
+Check(data.enemies.Select((e,i)=>e.frame==45+i*8&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"seven creature roots fixed across poses");
+Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
+foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
+    int b=VisualArt.Face(facing)*15;
+    Check(new[]{0f,9f,18f,27f}.Select(d=>VisualArt.HeroFrame(facing,false,true,d,0,-1,false,0)).SequenceEqual(new[]{b+2,b+3,b+4,b+5}),"four stride frames "+b);
+    Check(VisualArt.HeroFrame(facing,false,false,0,0,-1,false,0)==b&&VisualArt.HeroFrame(facing,false,false,0,30,-1,false,0)==b+1,"idle variation "+b);
+    for(int action=0;action<6;action++){
+        Check(VisualArt.HeroFrame(facing,false,true,50,23,action,true,0)==b+6&&VisualArt.HeroFrame(facing,false,true,50,24,action,false,.1f)==b+9+action&&VisualArt.HeroFrame(facing,false,false,50,30,action,false,0)==b+7,"action phase "+b+":"+action);
+    }
+    Check(VisualArt.HeroFrame(facing,true,true,100,20,4,true,.1f)==b+8,"dash overrides action "+b);
+}
+foreach(var def in data.enemies){
+    var e=new Enemy{Def=def,Pos=new Point(0,0),Previous=new Point(0,0)};
+    Check(VisualArt.EnemyFrame(e)==def.frame,"idle "+def.id);
+    e.Previous=new Point(-1,0);Check(new[]{0f,9f,18f,27f}.Select(d=>{e.StepDistance=d;return VisualArt.EnemyFrame(e);}).SequenceEqual(Enumerable.Range(def.frame+1,4)),"enemy gait "+def.id);
+    e.Wind=.2f;Check(VisualArt.EnemyFrame(e)==def.frame+5,"enemy wind "+def.id);
+    e.Wind=0;e.StrikeLeft=.2f;Check(VisualArt.EnemyFrame(e)==def.frame+6,"enemy impact "+def.id);
+    e.StrikeLeft=.06f;Check(VisualArt.EnemyFrame(e)==def.frame+7,"enemy recovery "+def.id);
+}
+var anim=new Run(data,133);var dummy=anim.Spawn("husk",new Point(40,0));dummy.Hp=100000;dummy.MaxHp=100000;dummy.Recover=100;
+anim.Step(new Point(0,0),false);Check(anim.Anticipating&&anim.ImpactVisualLeft==0&&dummy.Hp==100000,"visual wind begins before damage");
+for(int i=0;i<25&&anim.Anticipating;i++)anim.Step(new Point(0,0),false);
+Check(!anim.Anticipating&&anim.ImpactVisualLeft>0&&dummy.Hp<100000,"impact marker aligned with actual damage");
+anim.Step(new Point(1,0),true);Check(anim.ImpactVisualLeft==0&&!anim.Anticipating&&anim.Animation==0,"dash cancels attack visual");
+Check(VisualArt.ShadowWidth(18,true)==35&&VisualArt.ShadowWidth(15)<VisualArt.ShadowWidth(42),"stable shadow width scales with body");
+Check(VisualArt.Light(new Point(300,200),false)==1&&Enumerable.Range(-10,21).All(i=>VisualArt.Light(new Point(i*280,i*90),true)>=.90f),"light grade never darkens actor below safe floor");
+Check(VisualArt.Warm(new Point(0,0),new Point(0,0),100)==1&&VisualArt.Warm(new Point(200,0),new Point(0,0),100)==0,"local glow falloff");
+Check(VisualArt.Visible(new Point(500,0),new Point(0,0),480,360,40)&&!VisualArt.Visible(new Point(550,0),new Point(0,0),480,360,40),"prop culling margin");
+Check(VisualArt.Fog(5,600,new Point(40,-20)).X>=-680&&VisualArt.Fog(5,600,new Point(40,-20)).X<=760,"bounded purely visual fog");
+foreach(int radius in new[]{60,82,125,190})Check(Math.Abs(VisualArt.AnnulusInner(radius)*(radius+22)-(radius-22))<.0001f,"annulus matches domain thickness "+radius);
+foreach(int seed in Enumerable.Range(1,100)){
+    var fm=new ForestMap(seed); Check(fm.Free(new Point(0,0),18)&&fm.Free(new Point(-125,0),18)&&fm.Free(new Point(280,280),18)&&fm.Free(new Point(420,-260),18)&&fm.Free(new Point(650,350),18),"seed landmarks accessible "+seed);
+}
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 
 var unityRoot=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(args[0]),"../../.."));
