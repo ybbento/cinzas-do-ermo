@@ -530,7 +530,7 @@ foreach(var wk in new[]{"frostling","snowhound","shade"}){var wfoe=winterFight.S
 for(int wi=0;wi<28;wi++){if(winterFight.State==RunState.Upgrade)winterFight.Choose(winterFight.Choices[0].id);winterFight.Step(new Point(0,0),false);}
 Check(winterFight.Kills==3&&winterFight.WinterKills==2&&winterFight.Loot.Gear.All(g=>WinterRules.LootPool.Contains(g.template)),"only target glass creatures count in actual combat");
 var winterBossRun=new Run(winterContent,91,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};var winterBoss=winterBossRun.Spawn("frostboss",new Point(150,0));
-winterBoss.Phase=3;winterBoss.BreakLock=100;winterBoss.Recover=0;winterBoss.NextPattern=0;
+winterBoss.Phase=3;winterBoss.Hp=winterBoss.MaxHp*.2f;winterBoss.BreakLock=100;winterBoss.Recover=0;winterBoss.NextPattern=0;
 winterBossRun.Step(new Point(0,0),false);
 Check(winterBoss.Boss&&winterBoss.Wind>0&&winterBoss.Pattern==0&&Run.BossVolleyCount(winterBoss)==9&&Run.BossProjectileReach(winterBoss)==696,"frost boss phase three volley telegraph");
 for(int wi=0;wi<90&&winterBoss.Wind>0;wi++)winterBossRun.Step(new Point(0,0),false);
@@ -562,6 +562,21 @@ try{
     Check(winterJournal.Settle("again",true,false,20,250,0,0,false,"",region:"frost",winterKills:20,winterCache:true)&&winterJournal.State.marks==100&&winterJournal.State.campaign.winterWins==2&&winterJournal.State.campaign.winterKills==14,"subsequent victory gives contract only");
     Check(WinterRules.Stage(WinterOpen(winterNewPath).State.campaign)==3&&File.ReadAllBytes(winterOldPath).SequenceEqual(winterLegacyBytes),"persistent winter progression and byte-exact v4");
 }finally{Directory.Delete(winterTestDir,true);}
+// Whole-run natural smoke: real gear and faction bonuses, no boosted defense or damage.
+foreach(int winterSeed in new[]{17,47}){
+    var winterP=new ProfileData();winterP.campaign.clues=data.clues.Select(x=>x.id).ToArray();winterP.campaign.faction="ash";winterP.campaign.reputation=10;winterP.campaign.vigilProven=true;winterP.campaign.buildings=new[]{new BuildingLevel{id="forge",level=1}};
+    var winterNatural=new Run(winterContent,winterSeed,equipped:winterP,enableCampaign:true);
+    bool winterBounded=true;int nextUpgrade=0;
+    for(int frame9=0;frame9<60*300&&winterNatural.State!=RunState.Won&&winterNatural.State!=RunState.Lost;frame9++){
+        if(winterNatural.State==RunState.Upgrade){var take=winterNatural.Choices.FirstOrDefault(u=>u.id=="regen"||u.id=="vigor")??winterNatural.Choices[nextUpgrade++%winterNatural.Choices.Count];winterNatural.Choose(take.id);}
+        if(winterNatural.State==RunState.Evidence){winterNatural.ConfirmClue(winterNatural.PendingClue.id);}
+        if(winterNatural.State==RunState.Encounter)winterNatural.DismissSite();
+        float angle9=frame9*.012f;winterNatural.Step(new Point((float)Math.Cos(angle9),(float)Math.Sin(angle9)),frame9%180==0);
+        if(frame9%120==0)winterBounded&=winterNatural.Map.Free(winterNatural.Pos,18)&&winterNatural.Enemies.Count<=Run.Cap&&winterNatural.Shots.Count<=128&&winterNatural.Hazards.Count<=64;
+    }
+    Check(winterBounded&&winterNatural.Tick>60&&winterNatural.WinterKills<=winterNatural.Kills,"winter natural run bounds seed "+winterSeed);
+    Console.WriteLine($"WINTER TRACE seed={winterSeed} state={winterNatural.State} seconds={winterNatural.Time:F2} kills={winterNatural.Kills} glass={winterNatural.WinterKills} hp={winterNatural.Hp:F2}");
+}
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 
 var unityRoot=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(args[0]),"../../.."));
