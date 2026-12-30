@@ -5,11 +5,11 @@ from PIL import Image
 root=Path(__file__).resolve().parents[1]
 assets=root/'Assets/Resources/ErmoContent'
 data=json.loads((assets/'slice.json').read_text(encoding='utf-8'))
-layout=json.loads((assets/'art-layout.json').read_text())
-m=json.loads((root/'Packages/manifest.json').read_text())
+layout=json.loads((assets/'art-layout.json').read_text(encoding='utf-8'))
+m=json.loads((root/'Packages/manifest.json').read_text(encoding='utf-8'))
 assert set(m['dependencies'])=={'com.unity.modules.imgui','com.unity.modules.jsonserialize','com.unity.modules.imageconversion','com.unity.modules.physics2d','com.unity.modules.uielements','com.unity.modules.screencapture','com.unity.modules.audio'}
 assert all(v=='1.0.0' for v in m['dependencies'].values())
-assert '6000.3.30f1' in (root/'ProjectSettings/ProjectVersion.txt').read_text()
+assert '6000.3.30f1' in (root/'ProjectSettings/ProjectVersion.txt').read_text(encoding='utf-8')
 images={f['sheet']:Image.open(assets/(f['sheet']+'.png')).convert('RGBA') for f in data['frames']}
 hashes=set()
 for i,f in enumerate(data['frames']):
@@ -58,7 +58,7 @@ assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
 assert data['version']=='2.1-unity.11' and len(data['frames'])==237 and len(data['enemies'])==18 and len(hashes)==233
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.11"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text(encoding='utf-8') and 'bundleVersion="2.1.11"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text(encoding='utf-8')
 assert [f['id'] for f in data['factions']]==['iron','ash','veil'] and len(data['buildings'])==5
 assert data['chronicle']['id']=='lament' and data['chronicle']['tracksReward']==7 and len(data['clues'])==3
 assert len(data['gear'])==19 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
@@ -112,13 +112,13 @@ with wave.open(str(assets/'bell-warning.wav'),'rb') as sound:
     assert sound.getnchannels()==1 and sound.getframerate()==22050 and sound.getsampwidth()==2 and sound.getnframes()==23152
     samples=struct.unpack('<'+'h'*sound.getnframes(),sound.readframes(sound.getnframes()))
     assert 1000<max(map(abs,samples))<32767 and samples[0]==0 and abs(samples[-1])<1000
-imports=(root/'Assets/Editor/PixelImports.cs').read_text();assert 'maxTextureSize=4096' in imports and 'TextureImporterNPOTScale.None' in imports and 'TextureImporterCompression.Uncompressed' in imports
-cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
+imports=(root/'Assets/Editor/PixelImports.cs').read_text(encoding='utf-8');assert 'maxTextureSize=4096' in imports and 'TextureImporterNPOTScale.None' in imports and 'TextureImporterCompression.Uncompressed' in imports
+cmd=(root/'Gerar_Executavel_Windows.cmd').read_text(encoding='utf-8')
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
 assert 'CinzasDoErmo_Data' in cmd and 'build_%RANDOM%_%RANDOM%' in cmd
 assert 'password' not in cmd.lower() and 'license.ulf' not in cmd.lower()
 native=root.parent/'native'
 if native.is_dir():
-    for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
+    for rel,expected in json.loads((assets/'source-manifest.json').read_text(encoding='utf-8')).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
 print('STATIC PASS: 233 base + 270 variant pixel sprites, fixed pivots, 237 frames, 41 props + 3 variants, four terrains, ice/crypt/ruins footprints and bell cue, manifest and build contract')
