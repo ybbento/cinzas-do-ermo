@@ -363,7 +363,7 @@ unlocked.specialization="vanguard";var vanguard=new Run(data,31,equipped:unlocke
 Check(duel.Damage==vanilla.Damage+6&&Math.Abs(duel.Amp-vanilla.Amp-.35f)<.001&&vanguard.MaxHp==vanilla.MaxHp+20&&Math.Abs(vanguard.WardExtra-vanilla.WardExtra-.6f)<.001,"Edrik specialization applies real attributes");
 foreach(string oilId in new[]{"fire","salt","venom"}){
     var oily=new Run(data,31,equipped:new ProfileData(),enableExploration:false,supplies:new RunSupplies{Oil=oilId}){Crit=0,Regen=100,Defense=.75f};
-    var foe=Training(oily,"brute",new Point(60,0));foe.Def.fire=1.5f;foe.Def.venom=.7f;foe.Def.salt=1.2f;Advance(oily,42);
+    var oilTarget=Training(oily,"brute",new Point(60,0));oilTarget.Def.fire=1.5f;oilTarget.Def.venom=.7f;oilTarget.Def.salt=1.2f;Advance(oily,42);
     string name=data.recipes.Single(r=>r.id==oilId).name;Check(oily.DamageBySkill.TryGetValue(name,out var oilDamage)&&oilDamage>0&&oily.MasteryXP>0&&oily.MasteryXP<=30,"elemental oil damage and actual mastery "+oilId);
     float weaponDamage=oily.DamageBySkill.Where(k=>new[]{"Talho","Estocada","Ceifa","Golpe forte","Contra-ataque"}.Contains(k.Key)).Sum(k=>k.Value);
     Check(Math.Abs(oilDamage/weaponDamage-.45f*(oilId=="fire"?1.5f:oilId=="venom"?.7f:1.2f))<.005,"oil weakness applied to weapon contact "+oilId);

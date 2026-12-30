@@ -54,6 +54,7 @@ for i in range(45):
                     q=(x+dx,y+dy)
                     if q in pts:pts.remove(q);todo.append(q)
         assert not pts,(weapon,i,len(pts))
+assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
 assert data['version']=='2.1-unity.6' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117

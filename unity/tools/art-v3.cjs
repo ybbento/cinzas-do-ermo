@@ -139,6 +139,35 @@ function edrik(dir,pose,weapon="blade"){
   case 'stepA':hl=[x-torso+1,y+40];hr=[x+torso+2,y+35];break;
   case 'stepB':hr=[x+torso+1,y+40];hl=[x-torso-1,y+35];break;
  }
+ // Weapon-specific hand paths in combat: the same stance/cape/boots preserve the contact anchor.
+ if(weapon!=="blade"){
+  if(weapon==="spear"){
+   if(pose==="guard"){hr=[x+9,y+38];hl=[x+1,y+29];tip=[x+26,y+12];}
+   if(pose==="cut1"||pose==="cut2"||pose==="lunge"){hr=[x+15,y+31];hl=[x+4,y+35];tip=[89,y+27];}
+   if(pose==="cleave"){hr=[x-13,y+27];hl=[x-3,y+34];tip=[7,y+26];}
+  }else if(weapon==="greatsword"){
+   if(pose==="guard"){hr=[x+7,y+21];hl=[x+2,y+26];tip=[x+2,5];}
+   if(pose==="cut1"){hr=[x+16,y+18];hl=[x+8,y+24];tip=[83,y+4];}
+   if(pose==="cut2"||pose==="lunge"){hr=[x+18,y+30];hl=[x+9,y+33];tip=[87,y+22];}
+   if(pose==="cleave"){hr=[x-17,y+25];hl=[x-8,y+30];tip=[8,y+15];}
+  }else if(weapon==="runeaxe"){
+   if(pose==="guard"){hr=[x+9,y+18];hl=[x+4,y+26];tip=[x+23,8];}
+   if(pose==="cut1"||pose==="lunge"){hr=[x+18,y+24];hl=[x+8,y+31];tip=[85,y+12];}
+   if(pose==="cleave"){hr=[x-17,y+31];hl=[x-5,y+34];tip=[12,y+20];}
+  }else if(weapon==="mace"){
+   if(pose==="guard"){hr=[x+14,y+17];tip=[x+27,9];}
+   if(pose==="cut1"){hr=[x+17,y+23];tip=[86,y+12];}
+   if(pose==="cut2"||pose==="lunge"){hr=[x+16,y+34];tip=[88,y+42];}
+  }else if(weapon==="fang"){
+   if(pose==="guard"){hr=[x+9,y+32];tip=[x+18,y+17];}
+   if(pose==="cut1"||pose==="cut2"){hr=[x+14,y+28];tip=[x+29,y+17];}
+   if(pose==="cleave"){hr=[x-14,y+29];tip=[x-30,y+21];}
+  }else if(weapon==="sabre"){
+   if(pose==="guard"){hr=[x+11,y+25];tip=[x+25,y+8];}
+   if(pose==="cut1"){hr=[x+18,y+23];tip=[84,y+5];}
+   if(pose==="cut2"){hr=[x+14,y+35];tip=[86,y+48];}
+  }
+ }
  function arm(k,hand){
   const sh=[x+k*(torso-2),y+25],el=[x+k*(torso+2),y+32];
   if(hand[0]>x&&k===-1)el[0]+=3;
@@ -398,6 +427,15 @@ const propVariants=['pine','rock','shrub'];
 const propFrames=props.map(id=>scenery(id)).concat(propVariants.map(id=>scenery(id,1)));
 atlas(heroFrames,'edrik-v3.png',15);
 for(const weapon of ['sabre','runeaxe','fang','spear','greatsword','mace'])atlas([0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p,weapon))),'edrik-'+weapon+'.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
+// Dedicated arsenal icons for the three previously text-only weapon categories.
+function weaponIcon(id){
+ const a=new Art(96,96),L=(p,q,c,w=1)=>a.line(p,q,c,w),golden="#c2a368",metal="#7a9499",hi="#e0dfce";
+ if(id==="spear"){L([24,81],[65,29],ink,8);L([24,81],[65,29],leatherLight,5);a.part([[56,31],[78,12],[75,39],[67,32]],metal);L([63,30],[75,16],hi,2);L([57,35],[70,45],golden,4);}
+ else if(id==="greatsword"){L([23,77],[40,58],ink,11);L([23,77],[40,58],leatherLight,7);a.part([[36,56],[65,17],[83,10],[81,27],[50,67]],metal);L([44,55],[77,15],hi,3);L([36,47],[58,66],ink,9);L([36,47],[58,66],golden,5);}
+ else {L([27,77],[62,37],ink,12);L([27,77],[62,37],leatherLight,7);a.part([[49,33],[62,16],[80,22],[86,39],[75,53],[57,49]],metal);L([58,25],[77,31],hi,4);L([65,20],[77,48],golden,3);}
+ a.outline();return a;
+}
+atlas(["spear","greatsword","mace"].map(weaponIcon),"weapon-icons.png",3);
 function hash(x,y,seed=0){let n=Math.imul(x+13001,374761393)^Math.imul(y+17003,668265263)^Math.imul(seed+97,1274126177);n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;}
 const ground=new Art(1550,1000);
 function noise(x,y,size,seed){const i=Math.floor(x/size),j=Math.floor(y/size),sx=x/size-i,sy=y/size-j;
