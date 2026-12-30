@@ -24,7 +24,10 @@ var foe=combat.Spawn("brute",new Point(65,0));foe.Hp=100000;foe.MaxHp=100000;foe
 var poses=new HashSet<int>();bool marked=false,wind=false,echo=false;
 for(int i=0;i<2500;i++){if(combat.State==RunState.Upgrade)combat.Choose(combat.Choices[0].id);combat.Step(new Point(0,0),false);if(combat.Animation>0)poses.Add(combat.ActionPose);marked|=foe.Mark>0;wind|=foe.Wind>0;echo|=combat.Effects.Any(x=>x.Kind=="oath");}
 Check(poses.Contains(0)&&poses.Contains(1)&&poses.Contains(2)&&poses.Contains(3)&&poses.Contains(4)&&poses.Contains(5),"all six Edrik action poses exercised");
-Check(marked&&wind&&echo&&foe.Hp<100000,"marks, telegraph, oath and damage");
+Check(marked&&echo&&foe.Hp<100000,"marks, oath and damage");
+var telegraph=new Run(data,17);var shade=telegraph.Spawn("shade",new Point(215,0));bool sawWind=false,sawShot=false;
+for(int i=0;i<200;i++){telegraph.Step(new Point(0,0),false);sawWind|=shade.Wind>0;sawShot|=telegraph.Shots.Count>0;}
+Check(sawWind&&sawShot,"ranged enemy telegraphs before firing");
 var cap=new Run(data,1);for(int i=0;i<Run.Cap+10;i++)cap.Spawn("husk",new Point(1000,1000));Check(cap.Enemies.Count==Run.Cap,"enemy cap");
 var loss=new Run(data,1);loss.Hit(1000);Check(loss.State==RunState.Lost,"defeat");tick=loss.Tick;loss.Step(new Point(0,0),false);Check(loss.Tick==tick,"terminal simulation frozen");
 var win=new Run(data,1);var boss=win.Spawn("boss",new Point(35,0));boss.Hp=1;win.Step(new Point(0,0),false);Check(win.State==RunState.Won,"boss defeat -> victory");
