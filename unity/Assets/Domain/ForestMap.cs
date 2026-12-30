@@ -23,14 +23,15 @@ namespace Ermo.Production {
         public readonly List<Prop> Props=new List<Prop>();
         private readonly List<Prop> solids=new List<Prop>();
         private uint rng;
-        public readonly string Region;public Point[] EventClearings=>Region=="frost"?WinterRules.Clearings:Clearings;
-        public float RouteY(float x)=>Region=="frost"?WinterRules.TrailY(x):TrailY(x);
-        public string Zone(Point p)=>Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
+        public readonly string Region;public Point[] EventClearings=>Region=="ruins"?RuinsRules.Clearings:Region=="frost"?WinterRules.Clearings:Clearings;
+        public float RouteY(float x)=>Region=="ruins"?RuinsRules.TrailY(x):Region=="frost"?WinterRules.TrailY(x):TrailY(x);
+        public string Zone(Point p)=>Region=="ruins"?RuinsRules.Sector(p):Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
         public ForestMap(int seed,string region="forest"){
             Region=region;
             rng=(uint)(seed==0?1:seed)^0x9e3779b9u;if(rng==0)rng=1;
             if(region=="frost"){BuildWinter();return;}
             if(region=="crypt"){BuildCrypt();return;}
+            if(region=="ruins"){BuildRuins();return;}
             // Authored landmarks from the original forest props: no additional lore.
             Add("shrine",-380,-255,23,96);Add("column",-430,-280,24,103);Add("column",-330,-285,24,95);
             Add("ruin",465,310,46,103);Add("rock",540,263,26,70);Add("stump",-560,190,16,53);
@@ -75,6 +76,17 @@ namespace Ermo.Production {
                 float radius=id=="iceSpire"?28:id=="snowRuin"?44:id=="snowBoulder"?30:id=="frozenPine"?21:0;
                 if(radius>0&&solids.Count>=58)continue;
                 Add(id,x,y,radius,id=="frozenPine"?128+Rand()*22:id=="snowRuin"?108:id=="iceSpire"?100+Rand()*22:id=="snowBoulder"?72:44,(int)(Rand()*4));
+            }
+        }
+        private void BuildRuins(){
+            foreach(var b in RuinsRules.Bells){Add("ruinBell",b.X,b.Y,0,88);Add("ruinArch",b.X-290,b.Y+120,32,106);}
+            for(int i=0;i<850&&Props.Count<140;i++){
+                float x=-1960+Rand()*3920,y=-1210+Rand()*2420;var q=new Point(x,y);
+                if(q.Len<260||Math.Abs(y-RouteY(x))<145||Array.Exists(EventClearings,c=>(q-c).Len<260)||Array.Exists(RuinsRules.Bells,c=>(q-c).Len<290)||(q-RuinsRules.StoryPos).Len<200||Props.Exists(p=>(p.Pos-q).Len<88))continue;
+                float r=Rand();string id=r<.26f?"ruinArch":r<.47f?"ruinColumn":r<.65f?"ruinRubble":r<.82f?"ruinCenser":"ruinStandard";
+                float radius=id=="ruinArch"?32:id=="ruinColumn"?23:id=="ruinRubble"?27:0;
+                if(radius>0&&solids.Count>=56)continue;
+                Add(id,x,y,radius,id=="ruinArch"?113:id=="ruinColumn"?105:id=="ruinRubble"?51:id=="ruinCenser"?48:78);
             }
         }
         private void BuildCrypt(){

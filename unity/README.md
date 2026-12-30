@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.10
+# Cinzas do Ermo · 2.1-unity.11
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.9 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.10 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -14,6 +14,13 @@ Continuação de 2.1-unity.9 na branch `production/unity`, sem substituir native
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
 
+## 2.1-unity.11 — O Juramento das Brasas
+- Ruínas do Sino, quarto contrato jogável, aberto após concluir o Arquivo dos Mortos. Nave dos Juramentos, Claustro dos Silêncios, Torre Partida e Pátios de Cinza: terreno autoral de 2050 × 1300 px (4100 × 2600 unidades), 140 props no máximo e 56 sólidos. Quatro clareiras de evento e três praças de ressonância; caminho central sempre livre. Contrato canônico de 225 s, 13 marcas; quatro ondas originais complementadas pelo Cântico de Bronze (anel anunciado, mantém distância) aos 36 s e Juramentado de Cinza (investida anunciada) aos 75 s. Sineiro Sem Rosto: 1490 HP, três fases, leque, anéis, esmagamento e três badaladas escalonadas na fase 3. Veneno e runa favorecidos.
+- Três sinos rachados: dentro de 280 unidades disparam três anéis de 72/148/224 unidades, faixa ±22, detonação após 1,10/1,55/2,00 s, 18 dano arcano, recarga 9 s. Centro e intervalos são seguros; esquiva e obstruções funcionam. SFX de bronze original, não musical, volume moderado, alternável no menu de pausa; indicação visual permanece idêntica sem áudio. Cântico e terceira fase do chefe também anunciam a badalada. O efeito sonoro é apenas uma pista, não aplica dano.
+- Segundo arco canônico: O metal que canta contabiliza 12 Guardiões Carcomidos/Umbrais em resultados não abandonados (+7 marcas). Uma vitória e a missão liberam o registro do Juramento e Coração da Badalada lendário uma vez (a ordem dos dois objetivos é livre). Próxima missão: Relíquias entre as cinzas, nos Ermos de Cinábrio, ainda não jogável. O último toque: silenciar (+0,18 HP/s) ou fazer soar a memória (+8 poder rúnico), escolha exclusiva confirmada no retorno, inclusive derrota; só beneficia futuras caçadas, não altera a história do peregrino.
+- Loot regional de sete modelos, dois novos: Manto das Brasas (lendário + talento Bastião vigilante + Voto da Guarda: contra-ataque confirmado gera pulso de aço de 35% poder rúnico e escudo mínimo 1,6 s) e Coração da Badalada (lendário + Machado Rúnico + Runa 2 + Corrente Rúnica: primeiro salto libera pulso de sal de 30% poder rúnico). Ambos limitados a 1 proc por 3 s, sem recursão. Não requer nova tecla manual.
+- Migração de perfil v6 para v7 independente preserva todos os registros anteriores; retorno e recibo atômico consolidam a missão, decisão e loot, abandono não concede progresso. Quatro regiões no menu, diário do segundo arco, minimapa dos sinos e HUD dos abates. 237 frames: 233 sprites base + 270 variantes, 41 props + 3 variações, quatro terrenos. 24 poses novas, seis objetos e dois ícones; 206 frames e todos os PNGs anteriores preservados byte a byte. Smoke local abrange quatro mapas. Sem executável previamente compilado: Unity 6.3 LTS e playtest real continuam necessários.
+ 
 ## 2.1-unity.10 — O Arquivo dos Mortos
 - Catacumbas do Lamento (terceiro contrato jogável), desbloqueadas ao concluir O coração congelado. Sete câmaras ligadas por corredores com colisão de paredes e linha de visão; planta autoral fixa e decoração determinística variada por seed. Sem cronômetro de chefe: aproxima-te de cada selo, enfrenta seis guardiões e abre o Arquivo dos Ossos após os três selos; aproxima-te da última câmara para invocar o Arquivista (1060 HP, três fases, 19 marcas por vitória). Exército de sala finito, não a horda temporal dos mapas anteriores. Dois inimigos originais: Escriba Sepulcral (maldição arcana de raio 64 anunciada, recua), Carrasco de Ossos (bote de martelo). O chefe usa rajadas, anéis, esmagamento e três runas ósseas alternadas na terceira fase. Sal favorecido.
 - Quatro placas de armadilha: raio 65 de ativação, círculo de perigo 82 de raio, aviso 0,95 s, 25 dano de aço, recarga 8 s. Esquiva/invulnerabilidade e paredes obedecidas. Câmara secreta no ramo oeste, omitida do minimapa até descoberta; um nicho de registro recupera os nomes apagados e concede 5 marcas + Veste do Inventário épica uma vez no retorno. Não é porta invisível nem andar procedural adicional.

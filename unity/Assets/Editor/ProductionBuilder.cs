@@ -16,7 +16,7 @@ namespace Ermo.Production {
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/ErmoProduction.unity",true)};
             PlayerSettings.companyName="Ermo";
             PlayerSettings.productName="Cinzas do Ermo Unity Preview";
-            PlayerSettings.bundleVersion="2.1.10";
+            PlayerSettings.bundleVersion="2.1.11";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.colorSpace=ColorSpace.Gamma;

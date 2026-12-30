@@ -17,7 +17,7 @@ assert c['stories']['pilgrim']['contract']=='forest' and c['secretBosses']['ecli
 subprocess.run(['node',str(Path(__file__).with_name('art-v3.cjs')),str(n.resolve()),str(out.resolve())],check=True)
 layout=read(out/'art-layout.json')
 assert layout['enemyIds']==ids and layout['cell']==96
-sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('edrik-v3','creatures-v3','props-v3','vale-ground','ecos-props','narrative-props','winter-creatures','winter-props','frost-ground','crypt-creatures','crypt-props','crypt-ground')}
+sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('edrik-v3','creatures-v3','props-v3','vale-ground','ecos-props','narrative-props','winter-creatures','winter-props','frost-ground','crypt-creatures','crypt-props','crypt-ground','ruins-creatures','ruins-props','ruins-ground')}
 def frame(sheet,index,cols,anchor=None):
     w=96;x=index%cols*w;y=index//cols*w
     alpha=sheets[sheet].crop((x,y,x+w,y+w)).getchannel('A')
@@ -84,10 +84,25 @@ for i,key in enumerate(layout['cryptProps']):
     props.append(dict(id=key,frame=len(frames),variantFrame=-1))
     frames.append(frame('crypt-props',i,8))
 ids+=layout['cryptEnemyIds']
+# Fourth region extends the canonical ruins roster with authored resonance threats.
+c['monsters'].update({
+ 'chime':dict(name='Cântico de Bronze',desc='Sineiro menor que anuncia um anel rúnico em posição prevista.',hp=72,speed=59,r=18,damage=18,xp=13,attack='chime',drop='essence',weak=dict(arcane=1.45,venom=1.3,steel=.8)),
+ 'cinderbound':dict(name='Juramentado de Cinza',desc='Guarda de armadura oxidada que investe em linha anunciada.',hp=120,speed=79,r=23,damage=23,xp=20,attack='pounce',drop='salt',weak=dict(arcane=1.3,venom=1.5,steel=.8))
+})
+for j,key in enumerate(layout['ruinsEnemyIds']):
+    enemy_frames[key]=len(frames)
+    y=anchor('ruins-creatures',j*8,8,8)
+    frames.extend(frame('ruins-creatures',j*8+i,8,y) for i in range(8))
+ruinsTerrain=len(frames)
+frames.append(dict(sheet='ruins-ground',x=0,y=0,w=2050,h=1300,cx=.5,cy=.5,cw=1))
+for i,key in enumerate(layout['ruinsProps']):
+    props.append(dict(id=key,frame=len(frames),variantFrame=-1))
+    frames.append(frame('ruins-props',i,6))
+ids+=layout['ruinsEnemyIds']
 # Exact catalog names/IDs; weak-element factors, attack/roster stats stay canonical.
 def named(d):return [dict(id=k,name=v['name'],desc=v.get('desc','')) for k,v in d.items()]
 upids={'blade','tempo','reach','vigor','swift','magnet','rune','crit','regen','heavy','potion','chain','vow','rift','voidseal','stormcrown','revenge'}
-data=dict(version='2.1-unity.10',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
+data=dict(version='2.1-unity.11',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
     enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),fire=c['monsters'][k]['weak'].get('fire',1),venom=c['monsters'][k]['weak'].get('venom',1),frame=enemy_frames[k]) for i,k in enumerate(ids)],
     waves=[dict(id=k,at=t,weight=w) for k,t,w in r['roster']]+[dict(id='spider',at=65,weight=1.2),dict(id='knight',at=110,weight=.85)],
     upgrades=[dict(u,max=u.get("max") if u.get("max") is not None else 2147483647,req=[dict(id=k,rank=v) for k,v in u.get("req",{}).items()],desc=u["desc"].replace("Q libera", "O Bastião libera")) for u in c['upgrades'] if u['id'] in upids],talents=[t for branch in c['talents']['edrik'] for t in branch],heroes=named(c['heroes']),regions=named(c['contracts']),bestiary=named(c['monsters']),frames=frames,terrainFrame=terrainFrame,trailFrame=trailFrame,props=props,story=dict(id='pilgrim',**c['stories']['pilgrim']),secret=dict(id='eclipse',**c['secretBosses']['eclipse']))
@@ -103,6 +118,10 @@ data['winterCache']=dict(id='winterCache',name='Abrigo dos ausentes',prop='burie
 f=c['contracts']['crypt']
 data['crypt']=dict(id='crypt',name=f['name'],desc=f['desc'],difficulty=f['difficulty'],recommend=f['recommend'],bossId=f['boss'],eliteId=f['elite'],duration=f['time'],reward=f['reward'],terrainFrame=cryptTerrain,waves=[dict(id=k,at=t,weight=w) for k,t,w in f['roster']])
 data['archiveCache']=dict(id='archiveCache',name='Nicho dos esquecidos',prop='archiveChest',source='Registro enterrado atrás das lápides',desc='O inventário lista cada ração enviada pela cordilheira, mas os nomes foram trocados por números. O último escriba guardou uma cópia no nicho, fora do mapa dos guardiões. A vila poderá enfim devolver os nomes às famílias.',x=-1160)
+r4=c['contracts']['ruins']; cinder=next(ch for ch in c['chains'] if ch['id']=='cinder')
+data['ruins']=dict(id='ruins',name=r4['name'],desc=r4['desc'],difficulty=r4['difficulty'],recommend=r4['recommend'],bossId=r4['boss'],eliteId=r4['elite'],duration=r4['time'],reward=r4['reward'],terrainFrame=ruinsTerrain,waves=[dict(id=k,at=t,weight=w) for k,t,w in r4['roster']]+[dict(id='chime',at=36,weight=1.65),dict(id='cinderbound',at=75,weight=1.25)])
+data['bellStory']=dict(id='bellstory',**c['stories']['bellstory'])
+data['cinder']=dict(id='cinder',name=cinder['name'],desc=cinder['desc'],quest=cinder['quests'][0]['name'],goal=cinder['quests'][0]['goal'],reward=cinder['quests'][0]['marks'],nextName=cinder['quests'][1]['name'],nextObjective=cinder['quests'][1]['objective'])
 data['clues']=[
  dict(id='ledger',name='Caderno dos viajantes',prop='wayLedger',x=-590,source='Registro de provisões na trilha oeste',desc='Três nomes foram riscados, mas suas rações não. A última anotação menciona um marco de pedra e uma remessa destinada à cordilheira. Ninguém assinou a entrega.'),
  dict(id='seal',name='Inscrição fraturada',prop='brokenSeal',x=845,source='Marco quebrado na trilha leste',desc='Sob a fuligem, repetem-se o sinal da remessa e uma linha coberta por gelo desenhado. A fratura é recente; alguém arrancou a metade que indicava o destino.'),
@@ -132,6 +151,10 @@ data['gear'] += [
  dict(id='archiveVest',name='Veste do Inventário',slot='armor',desc='Tecido de registro ritual, encontrado no nicho secreto da cripta.',stats=dict(maxhp=8,resArcane=.11,defense=.018),icon=-2,legendName='Voto do Inventário',legendDesc='Com Maça e Bastião vigilante, contra-ataque confirmado libera sal (30% poder rúnico) e escudo mínimo de 1,4 s.'),
  dict(id='archiveSeal',name='Selo do Arquivista',slot='charm',desc='Inscrição resgatada do último epitáfio; une marcas e runas.',stats=dict(runePower=6,crit=.012,abilityCut=.018),icon=-3,legendName='Memória encadeada',legendDesc='Estocada que consome marca com Corrente Rúnica reduz sua recarga em 1 s (1,8 s com Ferro Serrilhado), uma vez por 2,5 s.')
 ]
+data['gear'] += [
+ dict(id='cinderMantle',name='Manto das Brasas',slot='armor',desc='Tecido ritual com fios de bronze, adquirido nas ruínas.',stats=dict(maxhp=10,defense=.025,resArcane=.07),icon=-4,legendName='Vigília das Brasas',legendDesc='Bastião vigilante + Voto da Guarda: contra-ataque com acerto gera pulso (35% poder rúnico) e escudo de 1,6 s, a cada 3 s.'),
+ dict(id='cinderHeart',name='Coração da Badalada',slot='charm',desc='Fragmento do sino que retém a memória dos juramentos.',stats=dict(runePower=7,crit=.01,abilityCut=.025),icon=-5,legendName='Eco da badalada',legendDesc='Machado Rúnico + Runa nível 2 + Corrente Rúnica: primeiro salto libera pulso de sal (30% poder rúnico), a cada 3 s.')
+]
 # Explicit defaults for Unity JsonUtility (does not rely on field initializers).
 for g in data['gear']:
     for k,v in dict(attackPower=1,attackInterval=1,pressure=1,heavyPower=1,reachBonus=0,heavyRange=60,behavior='').items():g.setdefault(k,v)
@@ -158,7 +181,7 @@ Image.open(n/'assets/portraits/edrik.webp').convert('RGBA').save(out/'edrik-port
 (out/'slice.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
 manifest={str(f.relative_to(n)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [n/'data/catalog.json',n/'data/pixel-art.json',n/'design/world-inventory.json',n/'assets/portraits/edrik.webp',n/'tools/pixel-art.cjs']}
 (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-assert len(frames)==206 and len(data['upgrades'])==17 and len(data['talents'])==6
+assert len(frames)==237 and len(data['upgrades'])==17 and len(data['talents'])==6
 for old in ('vigias','criaturas','edrik-kit','terreno','objetos'):
     (out/(old+'.png')).unlink(missing_ok=True)
 print(f"Content PASS: {len(c['heroes'])} heroes, {len(c['monsters'])} enemies, {len(c['contracts'])} regions, {len(frames)} frames, {len(data['upgrades'])} upgrades")
@@ -166,3 +189,15 @@ Image.open(n/'assets/pedra-do-freixo.png').convert('RGB').resize((1280,720),Imag
 manifest['assets/art/gear.webp']=hashlib.sha256((n/'assets/art/gear.webp').read_bytes()).hexdigest()
 manifest['assets/pedra-do-freixo.png']=hashlib.sha256((n/'assets/pedra-do-freixo.png').read_bytes()).hexdigest()
 (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+
+import wave, struct, math
+# Inharmonic bronze decay, short attack envelope and no tune.
+rate=22050
+with wave.open(str(out/'bell-warning.wav'),'wb') as wav:
+    wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(rate)
+    values=[]
+    for i in range(int(rate*1.05)):
+        t=i/rate
+        v=min(1,t/.008)*sum(a*math.exp(-decay*t)*math.sin(2*math.pi*freq*t) for a,decay,freq in [(.36,5,193),(.23,4,467),(.14,7,803),(.09,11,1327),(.05,14,2053)])
+        values.append(struct.pack('<h',int(v*25000)))
+    wav.writeframes(b''.join(values))

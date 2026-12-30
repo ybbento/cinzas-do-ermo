@@ -678,5 +678,62 @@ for(let y=0;y<cryptGround.h;y++)for(let x=0;x<cryptGround.w;x++){
  cryptGround.rawDot(x,y,col);
 }
 png(cryptGround,path.join(out,'crypt-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ground:[2050,1300]},null,2)+'\n');
+// Ruins: oxidised bronze, damaged ceremonial armour and warm cinders.
+const ruinsEnemyIds=['chime','cinderbound','bell'],ruinsProps=['ruinBell','ruinArch','ruinColumn','ruinRubble','ruinCenser','ruinStandard'];
+function bellShape(a,x,y,w,h){
+ a.part([[x-w+2,y+h],[x-w,y+h-3],[x-w+3,y+3],[x-3,y],[x+3,y],[x+w-3,y+3],[x+w,y+h-3],[x+w-2,y+h]],'#806347');
+ a.poly([[x-w+4,y+h-4],[x-w+5,y+4],[x-2,y+2],[x-1,y+h-3]],'#c2a16b');
+ a.line([x-w+1,y+h-2],[x+w-1,y+h-2],'#d6b378',2);a.line([x+1,y+3],[x-2,y+h-4],'#39484a',2);a.rect(x-2,y+h-1,4,4,'#a68152');
+}
+function ruinActor(id,pose){
+ const a=new Art(48,48,2),walk=pose.startsWith('step'),pass=pose==='stepC'||pose==='stepD',step=pose==='stepA'||pose==='stepC'?1:-1,wind=pose==='wind',atk=pose==='attack',rec=pose==='recover';
+ const boss=id==='bell',chanter=id==='chime',x=24+(walk?step*(pass?1:2):atk?2:0),y=wind?12:atk?14:rec?15:walk&&pass?14:13;
+ const dark='#344447',iron='#647776',hi='#a5b3a2',bronze='#987950',ember='#e2a36b',cloth='#684b43';
+ if(chanter){
+   a.part([[x-6,y+4],[x+6,y+4],[x+11,y+21],[x+8,42],[x+2,40],[x-2,43],[x-11,41],[x-8,y+21]],cloth);
+   a.poly([[x-5,y+8],[x-1,y+11],[x-4,39],[x-8,40]],'#95715a');
+   a.part([[x-6,y+4],[x-7,y-3],[x,y-9],[x+7,y-2],[x+6,y+5]],dark);a.rect(x-4,y-3,8,5,bronze);a.rect(x-3,y-2,6,2,'#202f32');a.dot(x,y-1,ember);
+   let hx=x+10,hy=y+(wind?5:atk?7:16);limb(a,[[x+5,y+8],[x+9,y+11],[hx,hy]],iron,4);bellShape(a,hx,hy-5,5,9);
+   limb(a,[[x-5,y+8],[x-8,y+12],[x-11,y+(atk?9:18)]],cloth,4);
+ }else{
+   const w=boss?11:8;
+   for(let side of [-1,1]){let fx=x+side*(w+(walk?step*side*2:0)),fy=42-(walk&&step===side?3:0);limb(a,[[x+side*5,y+19],[x+side*(w-1),y+25],[fx,fy]],dark,boss?6:5);a.rect(fx-3,fy-2,6,2,iron);}
+   a.part([[x-w-3,y+3],[x-5,y],[x+5,y],[x+w+3,y+3],[x+w,y+20],[x,y+25],[x-w,y+20]],dark);
+   a.poly([[x-w-1,y+4],[x-2,y+2],[x-2,y+18],[x-w,y+17]],iron);
+   a.poly([[x+2,y+2],[x+w+1,y+4],[x+w,y+17],[x+2,y+18]],bronze);
+   a.part([[x-7,y-4],[x-4,y-8],[x+5,y-8],[x+7,y-4],[x+5,y+4],[x-5,y+4]],iron);
+   a.rect(x-4,y-4,8,5,dark);a.line([x-4,y-4],[x+3,y-4],hi,1);a.rect(x-1,y-3,2,2,ember);
+   if(boss){bellShape(a,x,y+4,9,15);a.part([[x-12,y+3],[x-16,y+4],[x-16,y+12],[x-9,y+14],[x-7,y+7]],bronze);a.part([[x+8,y+2],[x+15,y+4],[x+15,y+11],[x+9,y+14]],bronze);}
+   else {a.line([x-6,y+5],[x+6,y+17],ember,2);a.line([x+5,y+5],[x-3,y+18],bronze,2);}
+   for(let side of [-1,1]){let hx=Math.max(11,Math.min(36,x+side*(boss?14:atk?14:11))),hy=y+(wind?6:atk?10:rec?22:18+side*(walk?step*2:0));limb(a,[[x+side*w,y+5],[x+side*(w+1),y+12],[hx,hy]],iron,boss?5:4);if(side===1)hammer(a,[hx,hy],[hx,hy-(wind?5:4)],bronze);else if(!boss)shield(a,hx,hy,bronze,ember);}
+ }
+ a.outline();try{return anchorFeet(a);}catch(e){console.error(id,pose);throw e;}
+}
+function ruinProp(id){
+ const a=new Art(48,48,2),stone='#56635f',mid='#778078',hi='#a7a99a',base='#343e3e',br='#aa845b';
+ if(id==='ruinBell'){a.part([[5,43],[6,12],[12,5],[36,5],[42,12],[43,43],[35,43],[35,14],[13,14],[13,43]],stone);a.line([8,12],[12,8],hi,2);a.line([13,11],[34,11],base,2);a.line([24,12],[24,18],br,3);bellShape(a,24,18,10,15);}
+ else if(id==='ruinArch'){a.part([[5,43],[6,19],[12,11],[19,7],[24,9],[25,15],[15,20],[14,43]],stone);a.part([[34,43],[33,28],[31,22],[38,17],[42,26],[43,43]],stone);a.line([8,25],[11,41],hi,2);a.line([17,13],[22,11],hi,2);a.rect(36,29,4,10,mid);a.rect(12,40,22,3,base);}
+ else if(id==='ruinColumn'){a.part([[13,44],[10,38],[15,33],[15,12],[12,8],[16,5],[32,6],[36,10],[31,14],[32,34],[37,38],[34,44]],stone);a.rect(19,14,4,20,hi);a.line([27,15],[27,33],base,2);a.rect(13,38,23,3,mid);}
+ else if(id==='ruinRubble'){a.part([[4,42],[7,31],[16,27],[21,33],[28,25],[39,29],[44,40],[38,44],[10,44]],base);a.poly([[7,32],[16,29],[20,35],[11,39]],mid);a.poly([[24,35],[29,28],[38,31],[40,38],[28,41]],stone);a.line([30,29],[37,32],hi,2);}
+ else if(id==='ruinCenser'){a.part([[15,43],[20,27],[12,23],[10,18],[38,18],[36,25],[28,28],[33,43]],base);a.oval(24,18,14,5,br);a.part([[15,18],[20,13],[21,7],[26,13],[30,8],[33,18],[25,21]],'#a96e48');a.poly([[20,18],[24,12],[28,18]],'#eed0a0');a.rect(19,39,10,3,mid);}
+ else{a.part([[13,43],[20,39],[20,7],[24,4],[28,7],[28,39],[35,43]],base);a.part([[24,10],[37,10],[35,28],[30,25],[25,30]],'#735443');a.line([29,13],[29,23],br,2);a.rect(19,39,10,3,hi);}
+ a.outline();return a;
+}
+atlas(ruinsEnemyIds.flatMap(id=>enemyPoses.map(p=>ruinActor(id,p))),'ruins-creatures.png',8);
+atlas(ruinsProps.map(ruinProp),'ruins-props.png',6);
+const ruinsIcons=[new Art(48,48,2),new Art(48,48,2)];
+ruinsIcons[0].part([[6,12],[17,6],[24,12],[31,6],[42,12],[36,28],[31,24],[34,43],[14,43],[17,24],[12,28]],'#7a5148');ruinsIcons[0].line([24,12],[24,39],'#b28b57',3);ruinsIcons[0].poly([[18,25],[24,16],[29,25],[24,32]],'#d9b27a');ruinsIcons[0].outline();
+ruinsIcons[1].oval(24,24,19,19,'#475454');ruinsIcons[1].oval(24,24,15,15,'#8b7754');bellShape(ruinsIcons[1],24,12,10,18);ruinsIcons[1].outline();
+atlas(ruinsIcons,'ruins-icons.png',2);
+const ruinsGround=new Art(2050,1300), ruinBells=[[-780,-420],[810,390],[1500,-700]],rPal=['#333f3d','#374440','#3c4843','#414b45','#454e48'],pPal=['#62665a','#67695d','#6c6c60','#707167','#76766b'];
+for(let y=0;y<ruinsGround.h;y++)for(let x=0;x<ruinsGround.w;x++){
+ const wx=x*2-2050,wy=y*2-1300,road=Math.abs(wy-(85*Math.sin(wx/420)-65*Math.sin(wx/250)))<110,plaza=ruinBells.some(([a,b])=>Math.hypot(wx-a,wy-b)<282);
+ const ix=hash(Math.floor((x+(Math.floor(y/24)%2)*12)/24),Math.floor(y/24),155)%5;
+ let col=road||plaza?(x%24===0||y%24===0?'#4c514a':pPal[ix]):rPal[hash(x>>3,y>>3,166)%5];
+ if(ruinBells.some(([a,b])=>Math.abs(Math.hypot(wx-a,wy-b)-280)<3))col='#897d5d';
+ ruinsGround.rawDot(x,y,col);
+}
+for(let y=8;y<ruinsGround.h-8;y+=15)for(let x=8;x<ruinsGround.w-8;x+=15){const r=hash(x,y,169);if(r%7===0)ruinsGround.path([[x-3,y],[x,y+1],[x+3,y-2]],'#53594d');}
+png(ruinsGround,path.join(out,'ruins-ground.png'));
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ruinsEnemyIds,ruinsProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);
