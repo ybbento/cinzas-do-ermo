@@ -5,6 +5,10 @@ const BACKUP = "user://perfil-nativo.backup.json"
 var profile: Dictionary = {}
 var save_error = ""
 var test_mode = false
+var recovery_notice = ""
+# Only tests can redirect writes; the shipped profile path never changes.
+var test_storage: Dictionary = {}
+const MAX_PROFILE_BYTES = 8 * 1024 * 1024
 
 func _ready():
 	test_mode = "--native-test" in OS.get_cmdline_user_args() or "--native-smoke" in OS.get_cmdline_user_args()
@@ -147,6 +151,12 @@ func normalize(raw: Variant) -> Dictionary:
 		p.depths.familiar=null
 	if not p.night.ritual is String or not Data.catalog.nightRites.has(p.night.ritual):
 		p.night.ritual=null
+	if not p.night.seal is String or not p.night.seal in ["martyr","fang","veil"] or not p.night.seals[p.night.seal].unlocked:
+		p.night.seal=null
+	if not p.endgame.ancestor is String or not Data.catalog.ancestors.has(p.endgame.ancestor):
+		p.endgame.ancestor=null
+	if not p.loadout.oil is String or not p.loadout.oil in ["salt","fire","venom"]:
+		p.loadout.oil=null
 	for ch in Data.catalog.chains:
 		var q=p.campaign[ch.id]
 		q.step=safe_num(q.step,ch.quests.size())
@@ -195,48 +205,81 @@ func decode(text: String) -> Variant:
 	var json=JSON.new()
 	return json.data if json.parse(text)==OK else null
 
+# Read with a size bound, retaining unknown fields via normalize().
+func read_profile(path: String) -> Dictionary:
+	var file = FileAccess.open(path,FileAccess.READ)
+	if file == null or file.get_length() > MAX_PROFILE_BYTES:
+		return {}
+	return normalize(decode(file.get_as_text()))
+
 func load_disk(primary: String=PATH,backup: String=BACKUP):
-	for path in [primary,backup]:
+	save_error=""
+	recovery_notice=""
+	# A temporary file is only a last-resort recovery, not a committed save.
+	for path in [primary,backup,primary+".tmp"]:
 		if FileAccess.file_exists(path):
-			var restored = normalize(decode(FileAccess.get_file_as_string(path)))
+			var restored=read_profile(path)
 			if not restored.is_empty():
-				profile = restored
+				profile=restored
 				refresh()
+				if path!=primary:
+					recovery_notice="Perfil recuperado da cópia de segurança. Confere teu progresso." if path==backup else "Perfil recuperado de gravação interrompida. Confere teu progresso."
+				save_error=""
 				return
-			save_error = "Perfil inválido. Tenta importar uma cópia."
+			save_error="Perfil inválido. Os arquivos serão preservados; importa uma cópia se necessário."
 	refresh()
 
 func persist() -> bool:
 	if test_mode:
-		return true
+		return true if test_storage.is_empty() else persist_to(test_storage.primary,test_storage.backup)
 	return persist_to(PATH,BACKUP)
 
+func fail_save(message:String,rejected_tmp:String="") -> bool:
+	if not rejected_tmp.is_empty():DirAccess.remove_absolute(rejected_tmp)
+	save_error=message
+	return false
+
 func persist_to(primary: String,backup: String) -> bool:
-	save_error = ""
-	var tmp = primary+".tmp"
-	var file = FileAccess.open(tmp,FileAccess.WRITE)
-	if file == null:
-		save_error = "Não foi possível abrir o perfil para escrita."
-		return false
-	file.store_string(JSON.stringify(profile,"\t"))
+	save_error=""
+	var tmp=primary+".tmp"
+	var backup_tmp=backup+".tmp"
+	var payload=JSON.stringify(profile,"\t")
+	if payload.to_utf8_buffer().size()>MAX_PROFILE_BYTES:
+		return fail_save("Perfil excede o limite de gravação. Teu progresso ainda está nesta sessão.")
+	# Never replace an existing valid temporary recovery with a partially written file.
+	# The new staging file is verified before it takes the conventional .tmp path.
+	var staging=primary+".writing"
+	var file=FileAccess.open(staging,FileAccess.WRITE)
+	if file==null:
+		return fail_save("Não foi possível abrir o perfil para escrita.")
+	file.store_string(payload)
 	file.flush()
+	var error=file.get_error()
 	file.close()
+	if error!=OK or FileAccess.get_file_as_string(staging)!=payload or read_profile(staging).is_empty():
+		return fail_save("A gravação temporária não passou pela verificação.")
+	if DirAccess.rename_absolute(staging,tmp)!=OK:
+		return fail_save("Não foi possível preparar a gravação do perfil.")
 	if FileAccess.file_exists(primary):
-		# Keep the known-good backup if the primary was corrupted.
-		if not normalize(decode(FileAccess.get_file_as_string(primary))).is_empty():
-			if FileAccess.file_exists(backup):
-				DirAccess.remove_absolute(backup)
-			if DirAccess.rename_absolute(primary,backup)!=OK:
-				save_error="Não foi possível criar a cópia de segurança."
-				return false
-		elif DirAccess.remove_absolute(primary)!=OK:
-			save_error = "Não foi possível criar a cópia de segurança."
-			return false
-	if DirAccess.rename_absolute(tmp,primary) != OK:
-		if FileAccess.file_exists(backup) and not FileAccess.file_exists(primary):
-			DirAccess.copy_absolute(backup,primary)
-		save_error = "Falha ao gravar o perfil."
-		return false
+		if not read_profile(primary).is_empty():
+			# Copy/validate before replacing the backup. The current primary
+			# remains intact even if copying or rotating the backup fails.
+			if DirAccess.dir_exists_absolute(backup_tmp) or DirAccess.copy_absolute(primary,backup_tmp)!=OK or read_profile(backup_tmp).is_empty():
+				return fail_save("Não foi possível verificar a cópia de segurança.",tmp)
+			if DirAccess.rename_absolute(backup_tmp,backup)!=OK:
+				return fail_save("Não foi possível atualizar a cópia de segurança.",tmp)
+		else:
+			# Preserve the first invalid original for manual recovery. Never
+			# rotate a corrupt primary into the known-good backup.
+			var invalid=primary+".invalid"
+			if not FileAccess.file_exists(invalid) and DirAccess.copy_absolute(primary,invalid)!=OK:
+				return fail_save("Não foi possível preservar o perfil inválido.",tmp)
+	# Rename over the existing file (Godot handles file replacement on Windows).
+	# On reported failure reject the uncommitted candidate; on interruption
+	# the verified .tmp can serve as a last-resort recovery.
+	if DirAccess.rename_absolute(tmp,primary)!=OK:
+		return fail_save("Falha ao substituir o perfil. A cópia anterior foi preservada.",tmp)
+	recovery_notice=""
 	return true
 
 func import_web(path: String) -> bool:
@@ -478,18 +521,24 @@ func seal_ending(id: String) -> bool:
 	if not Data.catalog.endings.has(id) or profile.settlement.ending!=null or false in chronicle():return false
 	profile.settlement.ending=id
 	profile.marks+=20
-	persist()
+	if not persist():
+		profile.settlement.ending=null
+		profile.marks-=20
+		return false
 	return true
 
 func prestige() -> bool:
 	var s=profile.settlement
 	if s.ending==null or not s.cycle.endgame or s.rank>=10:return false
+	var previous=profile.duplicate(true)
 	s.history.append(s.ending)
 	s.ending=null
 	s.rank+=1
 	s.cycle={"regions":[],"event":false,"boss":false,"dungeon":false,"endgame":false}
 	refresh()
-	persist()
+	if not persist():
+		profile=previous
+		return false
 	return true
 
 func post_cost(id: String) -> Dictionary:
@@ -604,5 +653,7 @@ func choose_story(id:String,choice:String) -> bool:
 	if not Data.catalog.stories.has(id) or profile.legacy.choices.has(id):return false
 	if not Data.catalog.stories[id].choices.any(func(c):return c.id==choice):return false
 	profile.legacy.choices[id]=choice
-	persist()
+	if not persist():
+		profile.legacy.choices.erase(id)
+		return false
 	return true

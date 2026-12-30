@@ -32,6 +32,12 @@ var title_font: SystemFont
 var status = ""
 var card_grids: Array[GridContainer] = []
 var reduced_fx=false
+var show_diagnostics=false
+var diagnostics_clock=0.0
+var diagnostic_last_us=0
+var hud_clock=0.0
+var frame_stats=preload("res://scripts/frame_stats.gd").new()
+var diagnostic_label:Label
 # Menu navigation state is session-only; existing profile schema is unchanged.
 const GROUPS=[["Caçada",["contracts","endgame","night","war","oaths"]],["Vigia",["heroes","talents","gear","weapons"]],["Acampamento",["village","alchemy","trade"]],["Códice",["bestiary","stories","challenges","legacy"]]]
 var group_tabs:Array[Button]=[]
@@ -219,6 +225,7 @@ func _ready():
 	var options=ConfigFile.new()
 	if not Save.test_mode and options.load("user://visual-options.cfg")==OK:
 		reduced_fx=bool(options.get_value("visual","reduced_fx",false))
+		show_diagnostics=bool(options.get_value("visual","diagnostics",false))
 	setup_inputs()
 	create_theme()
 	music = AudioStreamPlayer.new()
@@ -311,6 +318,7 @@ func clear_ui():
 	nav_latch=Vector2.ZERO
 	nav_axis=Vector2.ZERO
 	footer_hint=null
+	diagnostic_label=null
 	retire(ui)
 	card_grids.clear()
 	ui=Control.new()
@@ -509,10 +517,13 @@ func show_title():
 	decorate_button(button(left,"CONTROLES E OPÇÕES",show_settings),"gear:shield",27)
 	decorate_button(button(left,"CONTA GOOGLE E NUVEM",show_cloud),"reagent:prism",27)
 	decorate_button(button(left,"IMPORTAR PERFIL WEB (.JSON)",import_dialog),"settlement:map",27)
-	decorate_button(button(left,"SAIR",func():confirm_choice("Sair do jogo?","O progresso salvo será mantido.",func():get_tree().quit())),"gear:moon",27)
+	decorate_button(button(left,"SAIR",func():confirm_choice("Sair do jogo?","O progresso salvo será mantido." if Save.save_error.is_empty() else "O progresso desta sessão pode ser perdido. Tenta salvar novamente antes de sair.",func():get_tree().quit())),"gear:moon",27)
 	text_line(left,"%d vitórias · %d abates · %d marcas"%[Save.profile.wins,Save.profile.kills,Save.profile.marks],15,MUTED)
 	if not status.is_empty():text_line(left,status,15,GOLD)
-	if not Save.save_error.is_empty():text_line(left,Save.save_error,15,Color("#e79a75"))
+	if not Save.save_error.is_empty():
+		text_line(left,Save.save_error,15,Color("#e79a75"))
+		button(left,"Tentar salvar novamente",func():Save.persist();show_title())
+	elif not Save.recovery_notice.is_empty():text_line(left,Save.recovery_notice,15,GOLD)
 	var filler=Control.new()
 	filler.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	h.add_child(filler)
@@ -551,14 +562,25 @@ func show_settings():
 		show_settings())
 	button(v,"Efeitos de combate: "+("reduzidos" if reduced_fx else "completos"),func():
 		reduced_fx=not reduced_fx
-		if not Save.test_mode:
-			var options=ConfigFile.new()
-			options.set_value("visual","reduced_fx",reduced_fx)
-			options.save("user://visual-options.cfg")
+		save_visual_options()
 		show_settings())
+	button(v,"Diagnóstico de desempenho: "+("ligado" if show_diagnostics else "desligado"),func():
+		show_diagnostics=not show_diagnostics
+		save_visual_options()
+		show_settings())
+	text_line(v,"Diagnóstico local: média e p95 do tempo de frame, FPS aproximado e inimigos ativos. Sem envio de dados.",15,MUTED)
 	text_line(v,"A edição nativa funciona offline. A importação copia o perfil v7 sem alterar o navegador. A nuvem é opcional e exige confirmação.",16,MUTED)
 	text_line(root,"Esc / B · Voltar ao menu",15,MUTED)
 	back.grab_focus()
+
+func save_visual_options():
+	if Save.test_mode:return
+	var options=ConfigFile.new()
+	options.load("user://visual-options.cfg")
+	options.set_value("visual","reduced_fx",reduced_fx)
+	options.set_value("visual","diagnostics",show_diagnostics)
+	var error=options.save("user://visual-options.cfg")
+	if error!=OK:status="Não foi possível gravar as opções visuais."
 
 func import_dialog():
 	var chooser=FileDialog.new()
@@ -645,6 +667,10 @@ func show_camp(tab:String="contracts"):
 	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	h.add_child(body)
 	text_line(body,NAV[tab],27,CREAM,true)
+	if not Save.save_error.is_empty():
+		text_line(body,"Progresso ainda não salvo · "+Save.save_error,15,Color("#e79a75"))
+		button(body,"Tentar salvar novamente",func():Save.persist();show_camp(tab))
+	elif not Save.recovery_notice.is_empty():text_line(body,Save.recovery_notice,15,GOLD)
 	var scroll=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -1277,6 +1303,10 @@ func begin_run(finale:bool=false):
 		show_camp("trade")
 		return
 	mode="playing"
+	frame_stats.reset()
+	diagnostics_clock=0.0
+	diagnostic_last_us=0
+	hud_clock=0.0
 	clear_ui()
 	arena=Arena.new()
 	arena.fx.reduced=reduced_fx
@@ -1358,6 +1388,9 @@ func build_hud():
 	var bottom=add_hud_panel(outer,"",Vector2(0,90))
 	hud.progress=bar(bottom,Color("#83a986"))
 	hud.stats=text_line(bottom,"",16)
+	if show_diagnostics:
+		diagnostic_label=text_line(bottom,"Diagnóstico · coletando frames…",13,MUTED)
+		diagnostic_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var dock=HBoxContainer.new()
 	dock.add_theme_constant_override("separation",5)
 	bottom.add_child(dock)
@@ -1404,9 +1437,12 @@ func update_hud():
 	for key in states:
 		var entry=hud.actions[key]
 		var ready=states[key]=="pronto" or key=="interact" or (key=="potion" and a.p.potions>0)
-		entry.label.text=states[key]
-		entry.label.add_theme_color_override("font_color",GOLD if ready else MUTED)
-		entry.art.modulate=Color.WHITE if ready else Color(0.64,0.64,0.64)
+		if entry.label.text!=states[key]:entry.label.text=states[key]
+		# Theme changes trigger layout invalidation; update only on readiness transition.
+		if entry.get("ready")!=ready:
+			entry.ready=ready
+			entry.label.add_theme_color_override("font_color",GOLD if ready else MUTED)
+			entry.art.modulate=Color.WHITE if ready else Color(0.64,0.64,0.64)
 	var found={}
 	for e in a.enemies:
 		if e.boss and not e.dead:
@@ -1497,6 +1533,10 @@ func resume_run():
 	overlay=null
 	mode="playing"
 	arena.paused=false
+	hud_clock=0.0
+	# UI input resumes in a new frame: do not count paused/menu intervals.
+	diagnostics_clock=0.0
+	diagnostic_last_us=0
 
 func show_result(summary:Dictionary):
 	mode="result"
@@ -1509,6 +1549,16 @@ func show_result(summary:Dictionary):
 	for note in summary.get("notes",[]):text_line(v,note,16,GOLD)
 	if not summary.gear.is_empty():
 		text_line(v,"%d equipamentos obtidos"%summary.gear.size(),17)
+	if not summary.get("saved",true):
+		var msg=text_line(v,"Progresso ainda não salvo · "+Save.save_error,16,Color("#e79a75"))
+		button(v,"Tentar salvar novamente",func():
+			if Save.persist():
+				last_result.saved=true
+				show_result(last_result)
+			else:msg.text="Progresso ainda não salvo · "+Save.save_error)
+	if show_diagnostics:
+		var stats=frame_stats.snapshot()
+		if stats.frames>0:text_line(v,"Últimos %d frames ativos · média %.1f ms · p95 %.1f ms · pico %.1f ms"%[stats.frames,stats.mean,stats.p95,stats.max],15,MUTED)
 	button(v,"VOLTAR AO ACAMPAMENTO",return_from_result).grab_focus()
 	button(v,"MENU PRINCIPAL",show_title)
 
@@ -1534,7 +1584,21 @@ func _process(dt):
 			navigate_menu(nav_latch)
 			nav_repeat=0.14
 	if mode=="playing":
-		update_hud()
+		# Bars and cooldown text update at 20 Hz, without rebuilding layout at
+		# refresh rates above 60 Hz. Gameplay remains fixed-step.
+		hud_clock-=dt
+		if hud_clock<=0:
+			update_hud()
+			hud_clock=0.05
+		if show_diagnostics and is_instance_valid(diagnostic_label):
+			var now=Time.get_ticks_usec()
+			if diagnostic_last_us>0:frame_stats.record((now-diagnostic_last_us)/1000000.0)
+			diagnostic_last_us=now
+			diagnostics_clock-=dt
+			if diagnostics_clock<=0 and not frame_stats.samples.is_empty():
+				var stats=frame_stats.snapshot()
+				diagnostic_label.text="~%d FPS · %.1f ms méd. · p95 %.1f ms · %d inimigos"%[roundi(1000.0/maxf(stats.mean,0.01)),stats.mean,stats.p95,arena.enemies.size()]
+				diagnostics_clock=0.5
 		if DisplayServer.get_name()!="headless" and not Save.test_mode and is_instance_valid(arena) and arena.move_axis.length()>0.2:
 			step_sound_clock-=dt
 			if step_sound_clock<=0:
@@ -1630,8 +1694,12 @@ func show_story(id:String):
 		var card=panel(v)
 		text_line(card,c.title+" · "+c.effect,20,GOLD,true)
 		text_line(card,c.text,16)
-		button(card,"Confirmar escolha permanente",func():arena.story_choose(c.id);resume_run())
-	button(v,"Voltar sem decidir",func():arena.story_site={};resume_run())
+		button(card,"Confirmar escolha permanente",func():
+			if arena.story_choose(c.id):resume_run()
+			else:
+				show_story(id))
+	if not Save.save_error.is_empty():text_line(v,"Escolha não salva · "+Save.save_error,16,Color("#e79a75"))
+	button(v,"Voltar sem decidir",func():arena.story_site={};resume_run()).grab_focus()
 
 func oaths_page():
 	var active=Save.profile.oaths.active

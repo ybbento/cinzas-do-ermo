@@ -2,6 +2,10 @@
 
 Roguelite original de ação, sobrevivência e exploração em fantasia sombria. Browser-first, 2D Canvas; modo visitante sem dependências externas. O modo de conta Google é opcional e depende de Firebase configurado pelo proprietário.
 
+## Desenvolvimento nativo — 2.0-native.13
+
+Estabilidade de gravação, decisões permanentes, diagnóstico local opcional e [fundação de mundo](native/design/native13-world-foundation.md). A release abaixo continua identificada pela versão efetivamente publicada até o novo QA Windows/OpenGL.
+
 ## Edição desktop nativa — prévia 2.0-native.12
 
 Caderno dos Vigias: menu inicial e acampamento reorganizados em Caçada, Vigia, Acampamento e Códice; navegação por direcional/analógico ou WASD/setas, Q/E e LB/RB, confirmação e foco restaurado. Seleção de mapas, vigias, árvores e bestiário redesenhados. QA: 173/173 regressão, 558/558 UI, 94/94 gameplay, 85/85 render OpenGL, smoke do EXE aprovado. [CI](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52629444002) · [Publicação](https://github.com/ybbento/cinzas-do-ermo/actions/runs/52629803546).

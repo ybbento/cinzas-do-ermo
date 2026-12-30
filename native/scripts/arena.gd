@@ -1525,7 +1525,9 @@ func step(dt: float, move: Vector2, actions: Dictionary = {}):
 		hazard.life-=dt
 		if hazard.life<=0 and line_of_sight(p.pos,hazard.pos):
 			var d=p.pos.distance_to(hazard.pos)
-			if (absf(d-hazard.r)<22 if hazard.get("annulus",false) else d<hazard.r):hit(hazard.damage,hazard.pos)
+			if (absf(d-hazard.r)<22 if hazard.get("annulus",false) else d<hazard.r):
+				hit(hazard.damage,hazard.pos)
+				if run_done:return
 	hazards=hazards.filter(func(h):return h.life>0)
 	p.hp=minf(p.maxhp,p.hp+p.heal*dt)
 	if dungeon():
@@ -1893,8 +1895,8 @@ func finish(win: bool):
 				var n={"kills":kills,"sites":opened,"reflexes":reflexes,"wins":int(win)}
 				rec.progress=mini(int(g.goal),int(rec.progress)+int(n.get(g.metric,0)))
 	Save.refresh()
-	Save.persist()
-	completed.emit({"win":win,"time":time,"kills":kills,"level":level,"marks":reward,"loot":loot.duplicate(),"gear":gear_loot.duplicate(),"reflexes":reflexes,"floor":floor_num,"contract":contract.name,"notes":run_notes.duplicate(),"kind":mode_kind})
+	var saved=Save.persist()
+	completed.emit({"saved":saved,"win":win,"time":time,"kills":kills,"level":level,"marks":reward,"loot":loot.duplicate(),"gear":gear_loot.duplicate(),"reflexes":reflexes,"floor":floor_num,"contract":contract.name,"notes":run_notes.duplicate(),"kind":mode_kind})
 
 func sprite_at(tex: Texture2D,pos: Vector2,height: float,tint: Color=Color.WHITE,flip: bool=false):
 	if tex==null:
@@ -2329,17 +2331,19 @@ func place_secret():
 			add_special_site("chest",Vector2(280,280))
 			add_special_site("chest",Vector2(420,-260))
 
-func story_choose(id:String):
-	if story_site.is_empty():return
-	if Save.choose_story(story_site.id,id):
-		story_site.used=true
-		opened+=1
-		explored+=1
-		frontier_count+=1
-		run_notes.append(Data.catalog.stories[story_site.id].title+" · decisão registrada")
-		place_secret()
+func story_choose(id:String) -> bool:
+	if story_site.is_empty():return false
+	if not Save.choose_story(story_site.id,id):
+		return false
+	story_site.used=true
+	opened+=1
+	explored+=1
+	frontier_count+=1
+	run_notes.append(Data.catalog.stories[story_site.id].title+" · decisão registrada")
+	place_secret()
 	story_site={}
 	paused=false
+	return true
 
 func activate_secret(site:Dictionary):
 	if boss_spawned or secret_active!="" or not active_event.is_empty() or not frontier_event.is_empty():

@@ -211,6 +211,9 @@ func test_gamepad_and_keyboard():
 	check(focused()=="CONTROLES E OPÇÕES","D-pad down from play")
 	await press_pad(JOY_BUTTON_A)
 	check(view.mode=="settings","A confirms settings")
+	check(await click(find_button(view.ui,"Diagnóstico de desempenho: desligado")) and view.show_diagnostics,"enable local diagnostic setting")
+	check(await click(find_button(view.ui,"Diagnóstico de desempenho: ligado")) and not view.show_diagnostics,"disable local diagnostic setting")
+	check(await click(find_button(view.ui,"Diagnóstico de desempenho: desligado")) and view.show_diagnostics,"restore enabled setting for HUD validation")
 	await press_pad(JOY_BUTTON_B)
 	check(view.mode=="title","B returns title")
 	await press_key(KEY_ENTER)
@@ -313,9 +316,28 @@ func run():
 	check(grid.columns==3,"cards reflow on live resize")
 	viewport.size=Vector2i(960,540)
 	await settle()
+	Save.profile.selected="forest"
 	check(await click(find_button(view.ui,"INICIAR CAÇADA")) and view.mode=="playing","start hunt by GUI")
 	view.arena.auto_sim=true
 	check(view.hud.actions.size()==7,"seven illustrated combat slots")
+	await settle()
+	check(is_instance_valid(view.diagnostic_label) and view.diagnostic_label.is_visible_in_tree() and view.frame_stats.samples.size()>0,"opt-in active frame diagnostics")
+	check(Rect2(Vector2.ZERO,Vector2(viewport.size)).encloses(view.diagnostic_label.get_global_rect()),"diagnostic label in compact HUD")
+	var site=view.arena.sites.filter(func(item):return item.type=="story")[0]
+	view.arena.p.pos=site.pos
+	view.arena.interact()
+	await settle()
+	check(view.mode=="story" and view.arena.paused and focused()=="Voltar sem decidir","story defaults to cancel on gamepad")
+	await press_pad(JOY_BUTTON_A)
+	check(view.mode=="playing" and not Save.profile.legacy.choices.has("pilgrim") and not site.used,"default A cancels without permanent choice")
+	view.arena.interact()
+	await settle()
+	await press_pad(JOY_BUTTON_B)
+	check(view.mode=="playing" and not Save.profile.legacy.choices.has("pilgrim"),"B cancels story without saving")
+	view.arena.interact()
+	await settle()
+	var confirm=find_button(view.overlay,"Confirmar escolha permanente")
+	check(await click(confirm) and view.mode=="playing" and Save.profile.legacy.choices.pilgrim=="mercy","explicit click commits narrative choice")
 	for key in view.hud.actions:
 		var entry=view.hud.actions[key]
 		var rect=entry.art.get_global_rect()

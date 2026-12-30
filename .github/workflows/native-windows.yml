@@ -39,6 +39,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $log = Get-Content "$env:RUNNER_TEMP/native-tests.log" -Raw
           if ($log -match "SCRIPT ERROR:|FAIL " -or $log -notmatch "RESULT \d+/\d+ checks passed") { throw "Native regression failure" }
+      - name: Save recovery, permanent choices and frame diagnostics (Windows)
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path native res://tests/stability_test.tscn -- --native-test 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/stability.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $log = Get-Content "$env:RUNNER_TEMP/stability.log" -Raw
+          if ($log -match 'SCRIPT ERROR:|FAIL ' -or $log -notmatch 'STABILITY RESULT (\d+)/\1 checks passed') { throw "Stability regression failure" }
+          python native/tools/narrative-inventory.py --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: UI layout and real menu input regression (Windows)
         shell: pwsh
         run: |
@@ -93,6 +102,7 @@ jobs:
           name: native-windows-qa
           path: |
             ${{ runner.temp }}/native-tests.log
+            ${{ runner.temp }}/stability.log
             ${{ runner.temp }}/gameplay.log
             ${{ runner.temp }}/ui-layout.log
             ${{ runner.temp }}/native-smoke.log

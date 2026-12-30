@@ -1,0 +1,669 @@
+{
+  "source": "native/data/catalog.json",
+  "status": "catalogue snapshot; not new canon",
+  "regions": {
+    "forest": {
+      "name": "Vale das Brumas",
+      "biome": "forest",
+      "boss": "boss",
+      "desc": "Rastreia o vigia que tomou as trilhas, entre pinheiros, névoa e velhas pedras.",
+      "palette": {
+        "ground": "#293c2b",
+        "tiles": [
+          "#2b402d",
+          "#2f422d",
+          "#293d2c",
+          "#314332"
+        ],
+        "path": "#a18a5c39",
+        "shadow": "#0a1712",
+        "leaf": [
+          "#1b3024",
+          "#294733",
+          "#3c5839"
+        ],
+        "fog": "#bfd0ba",
+        "accent": "#d5bf8c"
+      },
+      "roster": [
+        [
+          "husk",
+          0,
+          5
+        ],
+        [
+          "wolf",
+          15,
+          2.5
+        ],
+        [
+          "shade",
+          45,
+          2
+        ],
+        [
+          "brute",
+          88,
+          1.4
+        ]
+      ]
+    },
+    "ruins": {
+      "name": "Ruínas do Sino",
+      "biome": "ruins",
+      "boss": "bell",
+      "desc": "Entre arcos quebrados, guardiões de metal e almas sem repouso, o sino voltou a soar.",
+      "palette": {
+        "ground": "#303b3c",
+        "tiles": [
+          "#303d3f",
+          "#364345",
+          "#2b3638",
+          "#394748"
+        ],
+        "path": "#aeb6ae36",
+        "shadow": "#131c20",
+        "leaf": [
+          "#283c3a",
+          "#36524a",
+          "#516654"
+        ],
+        "fog": "#b6c9d6",
+        "accent": "#c2d6d6"
+      },
+      "roster": [
+        [
+          "husk",
+          0,
+          4
+        ],
+        [
+          "knight",
+          7,
+          2.6
+        ],
+        [
+          "shade",
+          22,
+          3
+        ],
+        [
+          "brute",
+          90,
+          1.4
+        ]
+      ]
+    },
+    "mire": {
+      "name": "Charco das Raízes",
+      "biome": "mire",
+      "boss": "mire",
+      "desc": "Água escura, raízes contorcidas e feras venenosas escondem o coração apodrecido do charco.",
+      "palette": {
+        "ground": "#333e2d",
+        "tiles": [
+          "#384b31",
+          "#3a4630",
+          "#303c2b",
+          "#414b32"
+        ],
+        "path": "#b19e5b38",
+        "shadow": "#121900",
+        "leaf": [
+          "#283c23",
+          "#374c27",
+          "#526433"
+        ],
+        "fog": "#b3cb91",
+        "accent": "#d1cf86"
+      },
+      "roster": [
+        [
+          "spider",
+          0,
+          3.4
+        ],
+        [
+          "husk",
+          0,
+          5
+        ],
+        [
+          "wolf",
+          28,
+          2
+        ],
+        [
+          "brute",
+          55,
+          2.8
+        ]
+      ]
+    },
+    "frost": {
+      "name": "Cordilheira do Inverno",
+      "biome": "frost",
+      "boss": "frostboss",
+      "desc": "Passos sob a neve, cristais partidos e uma geleira que pulsa. Rastreia a criatura que congela os caminhos.",
+      "palette": {
+        "ground": "#74858c",
+        "tiles": [
+          "#83959a",
+          "#697e87",
+          "#788d96",
+          "#91a3a6"
+        ],
+        "path": "#c5c8b182",
+        "shadow": "#263944",
+        "leaf": [
+          "#2b4550",
+          "#44606b",
+          "#718792"
+        ],
+        "fog": "#d6e9f3",
+        "accent": "#b9dde4"
+      },
+      "roster": [
+        [
+          "frostling",
+          0,
+          5
+        ],
+        [
+          "snowhound",
+          8,
+          2.9
+        ],
+        [
+          "shade",
+          40,
+          2
+        ],
+        [
+          "knight",
+          90,
+          1.5
+        ]
+      ]
+    },
+    "ash": {
+      "name": "Ermos de Cinábrio",
+      "biome": "ash",
+      "boss": "ashboss",
+      "desc": "Campos de escória, colunas de obsidiana e criaturas que não temem as chamas.",
+      "palette": {
+        "ground": "#46332e",
+        "tiles": [
+          "#4b3733",
+          "#503a30",
+          "#3e2c29",
+          "#493932"
+        ],
+        "path": "#b9794c58",
+        "shadow": "#1f1517",
+        "leaf": [
+          "#372d2a",
+          "#4c3830",
+          "#6d4c38"
+        ],
+        "fog": "#d69a76",
+        "accent": "#e5af78"
+      },
+      "roster": [
+        [
+          "cinder",
+          0,
+          5
+        ],
+        [
+          "ashscorpion",
+          10,
+          2.9
+        ],
+        [
+          "brute",
+          52,
+          2
+        ],
+        [
+          "knight",
+          90,
+          1.7
+        ]
+      ]
+    },
+    "crypt": {
+      "name": "Catacumbas do Lamento",
+      "biome": "crypt",
+      "boss": "cryptwarden",
+      "desc": "Corredores variáveis, câmaras de combate e três selos. O Arquivista aguarda atrás das antigas inscrições.",
+      "palette": {
+        "ground": "#252d31",
+        "tiles": [
+          "#465158",
+          "#3d494c",
+          "#475050",
+          "#414647"
+        ],
+        "path": "#878d8f3c",
+        "shadow": "#12171e",
+        "leaf": [
+          "#303338",
+          "#484c50",
+          "#5c6565"
+        ],
+        "fog": "#9aa9be",
+        "accent": "#ccd3e4"
+      },
+      "roster": [
+        [
+          "husk",
+          0,
+          5
+        ],
+        [
+          "shade",
+          0,
+          3
+        ],
+        [
+          "knight",
+          0,
+          1
+        ]
+      ]
+    },
+    "forge": {
+      "name": "Minas da Forja Profunda",
+      "biome": "forge",
+      "boss": "forgemaw",
+      "desc": "Uma mina ramificada, cheia de escória e guardiões, com três selos para despertar a Mandíbula.",
+      "palette": {
+        "ground": "#312521",
+        "tiles": [
+          "#584035",
+          "#4c3631",
+          "#594439",
+          "#49342e"
+        ],
+        "path": "#a8785144",
+        "shadow": "#190e0d",
+        "leaf": [
+          "#2c2523",
+          "#4d352f",
+          "#64452d"
+        ],
+        "fog": "#cbb096",
+        "accent": "#dfac77"
+      },
+      "roster": [
+        [
+          "cinder",
+          0,
+          5
+        ],
+        [
+          "ashscorpion",
+          0,
+          2
+        ],
+        [
+          "knight",
+          0,
+          1.8
+        ]
+      ]
+    }
+  },
+  "stories": {
+    "pilgrim": {
+      "region": "forest",
+      "title": "O peregrino e a neblina",
+      "speaker": "Peregrino sem nome",
+      "choices": {
+        "mercy": {
+          "effect": "+8 vitalidade nas futuras caçadas",
+          "stats": {
+            "maxhp": 8
+          }
+        },
+        "bargain": {
+          "effect": "+3 dano de espada nas futuras caçadas",
+          "stats": {
+            "damage": 3
+          }
+        }
+      }
+    },
+    "bellstory": {
+      "region": "ruins",
+      "title": "O último toque",
+      "speaker": "Espectro da sineira",
+      "choices": {
+        "silence": {
+          "effect": "+0,18 HP/s de regeneração nas futuras caçadas",
+          "stats": {
+            "heal": 0.18
+          }
+        },
+        "ring": {
+          "effect": "+8 poder rúnico nas futuras caçadas",
+          "stats": {
+            "runePower": 8
+          }
+        }
+      }
+    },
+    "burial": {
+      "region": "crypt",
+      "title": "Nomes sob a pedra",
+      "speaker": "Guardião da sepultura",
+      "choices": {
+        "remember": {
+          "effect": "+3 pontos percentuais de defesa nas futuras caçadas",
+          "stats": {
+            "defense": 0.03
+          }
+        },
+        "inscribe": {
+          "effect": "+4 pontos percentuais de crítico nas futuras caçadas",
+          "stats": {
+            "crit": 0.04
+          }
+        }
+      }
+    },
+    "forgepromise": {
+      "region": "forge",
+      "title": "A corrente e a brasa",
+      "speaker": "Ferreiro sem rosto",
+      "choices": {
+        "release": {
+          "effect": "+10 velocidade nas futuras caçadas",
+          "stats": {
+            "speed": 10
+          }
+        },
+        "bind": {
+          "effect": "+10% dano de fogo e veneno nas futuras caçadas",
+          "stats": {
+            "elementAmp": 0.1
+          }
+        }
+      }
+    }
+  },
+  "secrets": {
+    "eclipse": {
+      "contract": "forest",
+      "story": "pilgrim",
+      "title": "Cervo do Eclipse",
+      "site": "Pedra do Eclipse",
+      "hint": "Após conversar com o peregrino, abre 2 baús ou tesouros e procura a pedra ritual antes do chefe do Vale.",
+      "reward": "dusk"
+    },
+    "mourner": {
+      "contract": "crypt",
+      "story": "burial",
+      "title": "A Pranteadora",
+      "site": "Sepulcro da Pranteadora",
+      "hint": "Lê os nomes na entrada das Catacumbas, rompe pelo menos 2 selos e procura a inscrição oculta na tesouraria antes do Arquivista.",
+      "reward": "mantle"
+    },
+    "slagwyrm": {
+      "contract": "forge",
+      "story": "forgepromise",
+      "title": "Serpe de Escória",
+      "site": "Ninho da Serpe",
+      "hint": "Resolve o pacto na entrada das Minas, rompe pelo menos 2 selos e encontra o santuário na tesouraria antes da Mandíbula.",
+      "reward": "runeaxe"
+    }
+  },
+  "territories": {
+    "forest": {
+      "post": "Aldeia do Lume",
+      "owner": "ash",
+      "corruption": 32,
+      "mat": "herb",
+      "boss": "thornmatron"
+    },
+    "ruins": {
+      "post": "Bastião do Sino",
+      "owner": "iron",
+      "corruption": 46,
+      "mat": "tooth",
+      "boss": "cinderknell"
+    },
+    "mire": {
+      "post": "Povoado das Juncas",
+      "owner": "wild",
+      "corruption": 64,
+      "mat": "fungus",
+      "boss": "thornmatron"
+    },
+    "frost": {
+      "post": "Torre da Geada",
+      "owner": "veil",
+      "corruption": 70,
+      "mat": "salt",
+      "boss": "veilwarden"
+    },
+    "ash": {
+      "post": "Posto de Cinábrio",
+      "owner": "iron",
+      "corruption": 82,
+      "mat": "resin",
+      "boss": "cinderknell"
+    }
+  },
+  "routes": {
+    "forest": {
+      "name": "Caminho do Freixo",
+      "base": 14
+    },
+    "ruins": {
+      "name": "Estrada dos Sinos",
+      "base": 18
+    },
+    "mire": {
+      "name": "Passagem das Juncas",
+      "base": 20
+    },
+    "frost": {
+      "name": "Trilha da Geada",
+      "base": 22
+    },
+    "ash": {
+      "name": "Estrada Rubra",
+      "base": 24
+    }
+  },
+  "factions": {
+    "iron": {
+      "name": "Companhia do Ferro",
+      "desc": "Ferreiros e guardiões. Aço e juramentos protegem os sobreviventes.",
+      "regions": [
+        "ruins",
+        "ash",
+        "forge"
+      ]
+    },
+    "ash": {
+      "name": "Círculo do Freixo",
+      "desc": "Curandeiros, herboristas e batedores das florestas. Preservam a vida entre as cinzas.",
+      "regions": [
+        "forest",
+        "mire"
+      ]
+    },
+    "veil": {
+      "name": "Ordem da Vigília",
+      "desc": "Eruditos e exorcistas. Mantêm fechadas as passagens do outro lado.",
+      "regions": [
+        "frost",
+        "crypt"
+      ]
+    }
+  },
+  "chains": {
+    "lament": {
+      "name": "O Eco sob as Neves",
+      "quests": [
+        {
+          "id": "tracks",
+          "name": "Marcas na trilha",
+          "contract": "forest",
+          "metric": "sites",
+          "goal": 3,
+          "objective": "Explora 3 locais no Vale das Brumas"
+        },
+        {
+          "id": "frozen",
+          "name": "As mandíbulas do inverno",
+          "contract": "frost",
+          "metric": "specific",
+          "goal": 14,
+          "objective": "Abate 14 Estilhaços Vivos ou Cães de Vidro"
+        },
+        {
+          "id": "heart",
+          "name": "O coração congelado",
+          "contract": "frost",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Derrota o Coração da Geleira"
+        },
+        {
+          "id": "archive",
+          "name": "O arquivo dos mortos",
+          "contract": "crypt",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Conclui as Catacumbas do Lamento"
+        }
+      ]
+    },
+    "cinder": {
+      "name": "O Juramento das Brasas",
+      "quests": [
+        {
+          "id": "ruined",
+          "name": "O metal que canta",
+          "contract": "ruins",
+          "metric": "specific",
+          "goal": 12,
+          "objective": "Abate 12 Guardiões Carcomidos ou Umbrais"
+        },
+        {
+          "id": "embers",
+          "name": "Relíquias entre as cinzas",
+          "contract": "ash",
+          "metric": "sites",
+          "goal": 4,
+          "objective": "Explora 4 locais nos Ermos de Cinábrio"
+        },
+        {
+          "id": "tongs",
+          "name": "A fornalha ambulante",
+          "contract": "ash",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Derrota o Caldeireiro Rubro"
+        },
+        {
+          "id": "deep",
+          "name": "A promessa de ferro",
+          "contract": "forge",
+          "metric": "wins",
+          "goal": 1,
+          "objective": "Conclui as Minas da Forja Profunda"
+        }
+      ]
+    }
+  },
+  "heroes": {
+    "edrik": {
+      "name": "Edrik",
+      "title": "O Vigia de Aço",
+      "role": "Espadachim de postura",
+      "skill": "Juramento da Aurora"
+    },
+    "maura": {
+      "name": "Maura",
+      "title": "A Botânica das Cinzas",
+      "role": "Alquimia",
+      "skill": "Caldeira Volátil"
+    },
+    "lys": {
+      "name": "Lys",
+      "title": "A Caçadora da Geada",
+      "role": "Mobilidade",
+      "skill": "Linha de Caça"
+    },
+    "orun": {
+      "name": "Orun",
+      "title": "O Guardião de Ferro",
+      "role": "Defesa",
+      "skill": "Bastião Rúnico"
+    },
+    "naira": {
+      "name": "Naira",
+      "title": "A Exorcista do Limiar",
+      "role": "Sal e controle",
+      "skill": "Liturgia do Silêncio"
+    },
+    "varek": {
+      "name": "Varek",
+      "title": "O Ferreiro da Brasa",
+      "role": "Ruptura e fogo",
+      "skill": "Martelo de Cinábrio"
+    }
+  },
+  "buildings": {
+    "forge": {
+      "name": "Forja da Vigília",
+      "desc": "+3 de dano de espada por nível."
+    },
+    "walls": {
+      "name": "Paliçada",
+      "desc": "+2,5% de defesa por nível."
+    },
+    "chapel": {
+      "name": "Capela das Brasas",
+      "desc": "+6 de poder rúnico por nível."
+    },
+    "infirmary": {
+      "name": "Botica do Freixo",
+      "desc": "+8 de vitalidade por nível; +1 elixir nos níveis 1 e 3."
+    },
+    "tower": {
+      "name": "Torre dos Batedores",
+      "desc": "+12 de coleta por nível."
+    }
+  },
+  "endings": {
+    "iron": {
+      "name": "Aurora de Ferro",
+      "label": "Levantar uma muralha"
+    },
+    "ash": {
+      "name": "Sementes nas Cinzas",
+      "label": "Restaurar a terra"
+    },
+    "veil": {
+      "name": "A Última Vigília",
+      "label": "Selar o limiar"
+    }
+  },
+  "profile_paths": [
+    "legacy.choices",
+    "legacy.discovered",
+    "campaign",
+    "settlement",
+    "war.regions",
+    "trade",
+    "night",
+    "mastery",
+    "bestiary"
+  ]
+}

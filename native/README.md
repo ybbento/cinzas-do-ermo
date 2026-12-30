@@ -1,4 +1,4 @@
-# Cinzas do Ermo — Caderno dos Vigias (2.0-native.12)
+# Cinzas do Ermo — Estabilidade e fundação de mundo (2.0-native.13)
 ## O Legado dos Vigias · edição desktop (prévia de migração)
 
 Portagem em Godot 4.8/GDScript, com renderização 2D nativa OpenGL Compatibility.
@@ -6,6 +6,12 @@ Não é um WebView, Electron, site empacotado ou navegador. O executável export
 contém a engine e o PCK. O HTML/JavaScript em `docs/` continua sendo a edição web 2.0
 e não é carregado pelo aplicativo nativo. Node é necessário somente se um desenvolvedor
 quiser regenerar o catálogo a partir da edição web.
+
+### Mudanças native.13
+- Perfil com gravação verificada e cópia anterior válida, recuperação de primary/backup/temporário e aviso explícito de falha. Escolhas permanentes só se confirmam após persistência; resultado informa falha e permite tentar salvar sem duplicar recompensas.
+- Configuração opcional de diagnóstico local: janela de até 180 frames ativos, tempo médio/p95, FPS aproximado e quantidade de inimigos. Menu/HUD atualizam rótulos de combate a 20 Hz; simulação e balanceamento não mudam. Não é telemetria remota.
+- [Fundação do mundo](design/native13-world-foundation.md) e [inventário rastreável](design/world-inventory.json) preservam os dados canônicos existentes. Nenhuma expansão narrativa nova nesta versão.
+- QA físico GPU/controle e desempenho no PC-alvo continuam necessários; a release pública precisa de CI Windows e render OpenGL bem-sucedidos.
 
 ### Jogar no Windows (64 bits)
 

@@ -96,6 +96,58 @@ func verify_shadow_pixels(world:Node2D,name:String):
 			if not found:stray+=1
 	check(stray==0 and hits.all(func(n):return n>3),name+" framebuffer shadows only at each rendered contact")
 
+# Identical seed, 160 visible actors, five attack patterns; no damage/AI
+# advances during sampling. This measures a virtual software framebuffer
+# workload, not performance of a physical Windows PC.
+func horde_fixture():
+	var world=World.new()
+	add_child(world)
+	world.active=false
+	world.begin("forest","edrik",false,false,1313)
+	world.enemies.clear()
+	world.props.clear()
+	world.prop_grid.clear()
+	world.sites.clear()
+	var ids=["husk","wolf","shade","knight","brute"]
+	for i in range(World.CAP):
+		var pos=Vector2(-540+(i%16)*72,-285+floori(i/16.0)*63)
+		var foe=world.spawn(ids[i%ids.size()],pos)
+		if i in [20,53,100,133]:
+			world.prepare_enemy_attack(foe,(world.p.pos-foe.pos).normalized())
+			foe.wind*=0.48
+	check(world.enemies.size()==World.CAP,"horde fixture at maximum capacity")
+	var warning_full=await take("horde-warnings-full",world)
+	world.fx.reduced=true
+	var warning_reduced=await take("horde-warnings-reduced",world)
+	check(warning_full.get_data()==warning_reduced.get_data(),"reduced effects preserve contact shadows and warnings exactly without cosmetic particles")
+	for foe in world.enemies:
+		if foe.state=="wind":foe.state="recover"
+	var unwarned=await take("horde-no-warnings",world)
+	check(unwarned.get_data()!=warning_reduced.get_data(),"attack telegraphs remain visible in dense reduced-effects arena")
+	for i in [20,53,100,133]:
+		var foe=world.enemies[i]
+		world.prepare_enemy_attack(foe,(world.p.pos-foe.pos).normalized())
+		foe.wind*=0.48
+	for reduced in [false,true]:
+		world.fx.reduced=reduced
+		world.fx.particles.clear()
+		for i in range(15):world.fx.signature(Vector2(-150+i*20,0),"edrik")
+		world.fx.tick(0.12)
+		var name="reduced" if reduced else "full"
+		await take("horde-vfx-"+name,world)
+		var stats=preload("res://scripts/frame_stats.gd").new()
+		for i in range(45):
+			var start=Time.get_ticks_usec()
+			world.queue_redraw()
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			if i>=5:stats.record((Time.get_ticks_usec()-start)/1000000.0)
+		var report=stats.snapshot()
+		print("HORDE FRAME SAMPLE ",name," · virtual OpenGL, static workload, ",report.frames," frames · mean ",snappedf(report.mean,0.01)," ms · p95 ",snappedf(report.p95,0.01)," ms · particles ",world.fx.particles.size())
+		check(report.frames==40 and report.p95>0,"horde frame sample "+name)
+	world.queue_free()
+	await get_tree().process_frame
+
 func run():
 	if DisplayServer.get_name()=="headless":
 		printerr("FAIL RENDER real renderer required")
@@ -185,6 +237,7 @@ func run():
 		await take("pixel-attacks-"+str(group+1),gallery)
 		gallery.queue_free()
 		await get_tree().process_frame
+	await horde_fixture()
 	# Native.12: actual full-resolution menu framebuffer, not a static mockup.
 	var app=load("res://main.tscn").instantiate()
 	add_child(app)
