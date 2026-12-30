@@ -33,7 +33,7 @@ for i,f in enumerate(data['frames']):
                 q=(x+dx,y+dy)
                 if q in pts:pts.remove(q);todo.append(q)
     assert not pts,(i,len(pts))
-assert data['version']=='2.1-unity.3' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
+assert data['version']=='2.1-unity.4' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
 assert len(layout['heroPoses'])==15 and len(layout['enemyPoses'])==8
 assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
 assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(1550,1000)

@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.3
+# Cinzas do Ermo · 2.1-unity.4
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.2 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.3 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,14 @@ Continuação de 2.1-unity.2 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## Mudanças em 2.1-unity.4 — combate, sinergias e IA
+- Talho → Estocada → Ceifa: só avança com acerto, marca dura 4 s, janela de combo 3 s; estocada consome e amplifica marca. Bravura por acerto, esquiva perfeita ou primeira guarda. Guarda abre contra-ataque de 1,4 s; esquiva conserva 0,35 s de imunidade e 0,2 s de janela perfeita. Contra-ataque exige acerto para recompensar. Pressão decai após 1,7 s; chefes têm quebra de 0,38 s e resistência temporária de 3,4 s. Sal e ondas respeitam a linha de visão. Os controles continuam apenas movimento/esquiva durante combate.
+- Corrente Rúnica (até 5 alvos distintos, salto até 155 unidades, perda de 18% por salto, recarga 3,6 s) aplica vulnerabilidade arcana. Voto da Guarda reage à esquiva perfeita e primeira guarda, sem repetição por colisões no mesmo intervalo. Evoluções canônicas, cada uma com nível máximo 1: Fenda do Vigia (golpe forte 3 + alcance 2), Selo do Vazio (runa 4 + ímã 3), Coroa da Tormenta (corrente 3 + runa 2) e Revanche do Vigia (voto 3 + golpe forte 2). Evolução elegível aparece na próxima oferta; não elimina escolhas distintas. Selo usa Bastião automático, não Q. Total 17 melhorias.
+- Lodentos perseguem; lobos flanqueiam e miram o bote em posição prevista e bloqueada durante o aviso; espectros recuam e circulam, antecipando deslocamento até 60 unidades; cascas-ocas mantêm posição durante preparação e recuperação inicial. Vigia do Breu alterna leque → anéis → esmagamento, escala por fase; Cervo mantém padrão exclusivo. Avisos de todos os raios/anéis usam geometria de ataque, e efeitos do jogador ficam abaixo dos avisos. Paredes podem interromper trajetórias.
+- Diretor limitado por custo (1/2/2/3) e créditos progressivos, teto 160, 2 vagas reservadas a ameaças especiais; 4–8 preparações simultâneas comuns conforme tempo, chefes independentes. Tentativas de spawn a pelo menos 360 unidades do jogador, elite aos 55 s e chefe aos 210 s conforme catálogo. Estes são valores de primeira calibração, ainda não balanceados manualmente.
+- HUD mostra etapa do combo, recargas e evolução; relato registra combos, guardas, interrupções, habilidade de maior dano aplicado e última ameaça na derrota. Sem alteração de schema/save.
+- Testes de domínio determinísticos, regressões anteriores (traço mudou intencionalmente), casos de cada evolução, cooldown, combo sem acerto, alvo bloqueado, orçamento e simulações com atributos padrão. A IA é uma máquina de estados e steering local, sem ML; sem benchmark de FPS neste ambiente.
 
 ## Mudanças em 2.1-unity.3 — arte do Vale das Brumas
 - Arte original do projeto, executada por código raster com pontos, polígonos e paletas desenhados; fork dedicado dos primitives/poses do gerador native.13. Nenhum asset de franquias externas. 45 poses Edrik (15 × 3 vistas), 56 poses de sete inimigos (8 por criatura), 13 objetos redesenhados + três variantes, terreno contínuo de 1550 × 1000 pixels lógicos (3100 × 2000 unidades). Total 118 entradas, incluindo o piso. Retrato/splash anterior preservado nesta rodada; não houve redesenho integral de todos os vigias.

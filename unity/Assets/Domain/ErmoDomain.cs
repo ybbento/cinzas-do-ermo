@@ -3,9 +3,10 @@ using System.Collections.Generic;
 
 namespace Ermo.Production {
     [Serializable] public class Named { public string id,name,desc; }
-    [Serializable] public class EnemyDef { public string id,name,attack; public float hp,speed,radius,damage,xp,steel,salt; public int frame; }
+    [Serializable] public class EnemyDef { public string id,name,attack; public float hp,speed,radius,damage,xp,steel,salt; public float arcane=1; public int frame; }
     [Serializable] public class Wave { public string id; public float at,weight; }
-    [Serializable] public class Upgrade : Named { public int max; }
+    [Serializable] public class Requirement { public string id; public int rank; }
+    [Serializable] public class Upgrade : Named { public int max; public string type; public Requirement[] req; }
     [Serializable] public class TalentStats { public float damage,edrikFinish,range,skillAmp,maxhp,edrikWard,defense,edrikWardCut,killHeal; }
     [Serializable] public class Talent : Named { public TalentStats stats; }
     [Serializable] public class Frame { public string sheet; public int x,y,w,h; public float cx,cy,cw; }
@@ -29,13 +30,13 @@ namespace Ermo.Production {
         public Point Rotate(float a)=>new Point(X*(float)Math.Cos(a)-Y*(float)Math.Sin(a),X*(float)Math.Sin(a)+Y*(float)Math.Cos(a));
     }
     public sealed class Enemy {
-        public EnemyDef Def; public Point Pos,Target,Aim; public float Hp,Mark,Wind,Recover,Stagger,Flash,AttackRadius,Pressure; public int Uid,Phase=1,Pattern;
+        public EnemyDef Def; public Point Pos,Target,Aim; public float Hp,Mark,Wind,Recover,Stagger,Flash,AttackRadius,Pressure,PressureHold,BreakLock; public int NextPattern; public int Uid,Phase=1,Pattern;
         public bool Boss,Secret,Dead; public float MaxHp; public float WindTotal,StrikeLeft,StepDistance; public Point Previous;
     }
     public sealed class Trail { public Point Pos,Aim; public float Left; }
     public sealed class Pickup { public Point Pos; public float Value; }
-    public sealed class Shot { public Point Pos,Vel; public float Life,Damage; public int Owner; }
-    public sealed class Hazard { public Point Pos; public float Radius,Left,Damage,Total; public bool Annulus; public int Owner; }
+    public sealed class Shot { public Point Pos,Vel; public float Life,Damage; public int Owner; public string Source; }
+    public sealed class Hazard { public Point Pos; public float Radius,Left,Damage,Total; public bool Annulus; public int Owner; public string Source; }
     public sealed class Effect { public Point Pos,Aim; public float Radius,Left,Total; public string Kind; public float Cosine; }
     public enum RunState { Running,Upgrade,Story,Secret,Won,Lost }
     // Clock and randomness belong only to the simulation. No Unity API or save access.
@@ -43,6 +44,13 @@ namespace Ermo.Production {
         public const int Cap=160; public const float Dt=1f/60;
         public readonly Content Data; public readonly ForestMap Map;
         private uint rng; private int uid; private Point dashAim; private int pendingAction=-1; private float impactLeft,animationTotal; private bool pendingRiposte; private float spawnClock,comboLeft,actionClock,autoClock,heavyClock,wardClock,skillClock,echo,inv,counter;
+        private float chainClock,sealEcho,spawnCredits=1; private string waveQueued; private int activeThreats;
+        public int ThreatLimit=>4+Math.Min(4,(int)(Time/55)); public int ActiveThreats{get{int n=0;foreach(var e in Enemies)if(!e.Dead&&!e.Boss&&e.Wind>0)n++;return n;}}
+        public float ChainCooldown=>chainClock; public float ComboTime=>comboLeft; public Point PlayerVelocity;
+        public int ComboFinishes,MarksConsumed,Parries,Ripostes,Chains,Vows,Interrupts,EvolutionTriggers;
+        public readonly Dictionary<string,float> DamageBySkill=new Dictionary<string,float>();
+        public string LastThreat="";
+        public string TopSkill{get{string key="—";float max=0;foreach(var v in DamageBySkill)if(v.Value>max){key=v.Key;max=v.Value;}return key;}}
         private bool wardCharge,eliteSpawned,bossSpawned; private int clearedSecretOwner=-1; private bool winPending;
         public Point Pos,Direction=new Point(0,1),AttackDirection=new Point(0,1);
         public float Hp=100,MaxHp=100,Damage=29,Speed=200,Range=106,Interval=.8f,Magnet=113,Defense,Regen,Crit=.07f,Finish,Amp,WardExtra,WardCut,KillHeal,RunePower=68;
@@ -130,7 +138,13 @@ namespace Ermo.Production {
             pos=Map.Resolve(pos,def.radius*.65f);var foe=new Enemy{Def=def,Pos=pos,Previous=pos,Hp=def.hp,MaxHp=def.hp,Uid=++uid,Boss=id==Data.bossId||id==Data.secret.id,Secret=id==Data.secret.id,Recover=.3f+Rand()*.7f};
             Enemies.Add(foe);return foe;
         }
-        private void SpawnNear(string id){float a=Rand()*6.283185f;var def=Array.Find(Data.enemies,e=>e.id==id);Spawn(id,Map.SpawnNear(Pos,a,470+Rand()*170,def.radius*.65f));}
+        private bool SpawnNear(string id){
+            if(Enemies.Count>=Cap)return false;float a=Rand()*6.283185f;float distance=470+Rand()*170;
+            var def=Array.Find(Data.enemies,e=>e.id==id);
+            for(int i=0;i<12;i++){Point p=Map.SpawnNear(Pos,a+i*.5235988f,distance,def.radius*.65f);
+                if((p-Pos).Len>=360&&Map.Free(p,def.radius*.65f))return Spawn(id,p)!=null;}return false;
+        }
+        public static int SpawnCost(string id)=>id=="brute"?3:id=="wolf"||id=="shade"?2:1;
         private string PickWave(){
             float total=0;foreach(var w in Data.waves)if(Time>=w.at)total+=w.weight;
             float v=Rand()*total;foreach(var w in Data.waves)if(Time>=w.at){v-=w.weight;if(v<=0)return w.id;}
@@ -145,19 +159,22 @@ namespace Ermo.Production {
             if(Effects.Count>=32)Effects.RemoveAt(0);
             Effects.Add(new Effect{Kind=kind,Pos=pos,Radius=radius,Left=duration,Total=duration,Aim=aim,Cosine=cosine});
         }
-        private void HurtEnemy(Enemy e,float amount,bool salt,float pressure){
-            if(e.Dead)return;float multiplier=salt?e.Def.salt:e.Def.steel;
-            if(!salt&&Rand()<Crit)amount*=1.5f;
-            e.Hp-=amount*multiplier;e.Flash=.12f;Fx("impact",e.Pos,20,.16f,AttackDirection);e.Pressure+=pressure;
-            if(e.Pressure>=100){e.Pressure=0;e.Stagger=.7f;e.Wind=0;Breaks++;}
+        private void HurtEnemy(Enemy e,float amount,bool salt,float pressure,string source="Aço",bool arcane=false){
+            if(e.Dead)return;float multiplier=arcane?e.Def.arcane:salt?e.Def.salt:e.Def.steel;
+            if(!salt&&!arcane&&Rand()<Crit)amount*=1.5f;
+            float applied=Min(e.Hp,amount*multiplier);
+            DamageBySkill[source]=(DamageBySkill.TryGetValue(source,out var previous)?previous:0)+applied;
+            e.Hp-=amount*multiplier;e.Flash=.12f;Fx("impact",e.Pos,20,.16f,AttackDirection);
+            if(e.BreakLock<=0){e.Pressure+=pressure;e.PressureHold=1.7f;}
+            if(e.Pressure>=100&&e.Hp>0){e.Pressure=0;e.Stagger=e.Boss?.38f:.7f;e.BreakLock=e.Boss?3.4f:1.1f;if(e.Wind>0)Interrupts++;e.Wind=0;e.Recover=Max(e.Recover,.65f);Breaks++;Fx("break",e.Pos,e.Def.radius+14,.28f,AttackDirection);}
             if(e.Hp<=0){e.Dead=true;Kills++;Hp=Min(MaxHp,Hp+KillHeal);if(Pickups.Count<400)Pickups.Add(new Pickup{Pos=e.Pos,Value=e.Def.xp});else Pickups[0].Value+=e.Def.xp;
                 if(e.Def.id==Data.eliteId)EliteDefeated=true;
                 if(e.Secret){SecretWins++;SecretActive=false;Hp=Min(MaxHp,Hp+30);Potions++;clearedSecretOwner=e.Uid;Notice(Data.secret.title+" derrotado · caçada principal continua");}
                 else if(e.Boss)winPending=true;}
             else if(e.Boss){int old=e.Phase;e.Phase=e.Hp<e.MaxHp*.34f?3:e.Hp<e.MaxHp*.67f?2:1;if(e.Phase>old){e.Wind=0;e.Recover=1.15f;Fx("phase",e.Pos,126,.65f,AttackDirection);}}
         }
-        private void Pulse(float radius,float power,bool salt,float pressure,string kind){
-            foreach(var foe in Enemies)if(!foe.Dead&&(foe.Pos-Pos).Len<=radius+foe.Def.radius)HurtEnemy(foe,power,salt,pressure);
+        private void Pulse(float radius,float power,bool salt,float pressure,string kind,string source="Bastião"){
+            foreach(var foe in Enemies)if(!foe.Dead&&(foe.Pos-Pos).Len<=radius+foe.Def.radius&&Map.Clear(Pos,foe.Pos))HurtEnemy(foe,power,salt,pressure,source);
             Fx(kind,Pos,radius,.45f,AttackDirection);
         }
         private void Begin(int p,Point aim,float total,float windup,bool riposte=false){
@@ -169,29 +186,51 @@ namespace Ermo.Production {
             if(p<3)Basic(p+1,AttackDirection);else if(p==3)Heavy(AttackDirection,pendingRiposte);else if(p==4)Ward();else Oath();
         }
         private void Basic(int form,Point aim){
-            Combo=form;comboLeft=3;float power=Combo==1?.85f:Combo==2?1.05f:1.65f;float radius=Range+(Combo==3?30:Combo==2?12:0);
+            float power=form==1?.85f:form==2?1.05f:1.65f;float radius=Range+(form==3?30:form==2?12:0);
             bool hit=false;
-            foreach(var foe in Enemies){Point delta=foe.Pos-Pos;if(foe.Dead||!Shape.Sector(foe.Pos,Pos,aim,radius+foe.Def.radius,Combo==3?-1:Combo==2?.60f:-.05f)||!Map.Clear(Pos,foe.Pos))continue;
-                bool mark=foe.Mark>0;HurtEnemy(foe,Damage*power*(Combo==2&&mark?1.28f:1)*(Combo==3?1+Finish:1),false,(Combo==1?15:Combo==2?27:50)+(Combo==2&&mark?18:0));
-                if(Combo==2)foe.Mark=0;else foe.Mark=4;hit=true;
+            foreach(var foe in Enemies){if(foe.Dead||!Shape.Sector(foe.Pos,Pos,aim,radius+foe.Def.radius,form==3?-1:form==2?.60f:-.05f)||!Map.Clear(Pos,foe.Pos))continue;
+                bool mark=foe.Mark>0;HurtEnemy(foe,Damage*power*(form==2&&mark?1.28f:1)*(form==3?1+Finish:1),false,(form==1?15:form==2?27:50)+(form==2&&mark?18:0),form==1?"Talho":form==2?"Estocada":"Ceifa");
+                if(form==2){if(mark)MarksConsumed++;foe.Mark=0;}else foe.Mark=4;hit=true;
             }
-            if(hit)Bravery=Math.Min(6,Bravery+(Combo==3?2:1));
-            Fx(Combo==3?"cleave":Combo==2?"thrust":"slash",Pos,radius,.32f,aim,Combo==3?-1:Combo==2?.60f:-.05f);autoClock=Max(.22f,Interval*(Combo==3?1.05f:.92f));
+            if(hit){if(form==3&&Combo==2&&comboLeft>0)ComboFinishes++;Combo=form;comboLeft=3;Bravery=Math.Min(6,Bravery+(form==3?2:1));}
+            Fx(form==3?"cleave":form==2?"thrust":"slash",Pos,radius,.32f,aim,form==3?-1:form==2?.60f:-.05f);autoClock=Max(.22f,Interval*(form==3?1.05f:.92f));
         }
         private void Heavy(Point aim,bool riposte){
-            counter=0;
-            if(riposte)Bravery=Math.Min(6,Bravery+2);
+            counter=0;bool hit=false;
             heavyClock=Max(.6f,2.65f*(float)Math.Pow(.82,Rank("heavy")));
-            foreach(var foe in Enemies){Point delta=foe.Pos-Pos;if(foe.Dead||!Shape.Sector(foe.Pos,Pos,aim,Range+60+foe.Def.radius,.38f)||!Map.Clear(Pos,foe.Pos))continue;
-                HurtEnemy(foe,Damage*(1.9f+.15f*Rank("heavy"))*(riposte?1.5f:1)*(foe.Mark>0?1.12f:1),false,66+(riposte?20:0)+(foe.Wind>0?12:0));foe.Mark=0;
+            foreach(var foe in Enemies){if(foe.Dead||!Shape.Sector(foe.Pos,Pos,aim,Range+60+foe.Def.radius,.38f)||!Map.Clear(Pos,foe.Pos))continue;
+                HurtEnemy(foe,Damage*(1.9f+.15f*Rank("heavy"))*(riposte?1.5f:1)*(foe.Mark>0?1.12f:1),false,66+(riposte?20:0)+(foe.Wind>0?12:0),riposte?"Contra-ataque":"Golpe forte");foe.Mark=0;hit=true;
             }
             Fx("lunge",Pos,Range+60,.4f,aim,.38f);
+            if(Rank("rift")>0){EvolutionTriggers++;Point end=Pos+aim*(Range+100);
+                foreach(var foe in Enemies)if(!foe.Dead&&Shape.Capsule(foe.Pos,Pos,end,44+foe.Def.radius)&&Map.Clear(Pos,foe.Pos))HurtEnemy(foe,RunePower*.65f,true,26,"Fenda do Vigia");
+                Fx("rift",Pos,(end-Pos).Len,.45f,aim);}
+            if(riposte&&hit){Ripostes++;Bravery=Math.Min(6,Bravery+2);if(Rank("revenge")>0)Vow();}
         }
-        private void Ward(){wardClock=9*(1-WardCut);Shield=Max(Shield,1.2f+WardExtra);wardCharge=true;Pulse(142+17*Rank("rune"),RunePower*(.76f+.22f*Rank("rune")),true,44,"salt");}
+        private void Vow(){
+            if(Rank("vow")==0)return;Vows++;bool evolved=Rank("revenge")>0;
+            if(evolved){EvolutionTriggers++;Shield=Max(Shield,.65f);}
+            Pulse((evolved?128:100)+8*Rank("vow"),Damage*(.62f+.18f*Rank("vow"))*(evolved?1.4f:1),false,30+7*Rank("vow"),"vow",evolved?"Revanche do Vigia":"Voto da Guarda");
+        }
+        private void Chain(){
+            int rank=Rank("chain");if(rank==0||chainClock>0||DashLeft>0)return;
+            var target=Target(220);if(target==null)return;
+            Chains++;bool evolved=Rank("stormcrown")>0;if(evolved)EvolutionTriggers++;
+            chainClock=3.6f;Point origin=Pos;var visited=new HashSet<int>();float power=RunePower*(.48f+.12f*rank)*(evolved?1.35f:1);
+            for(int i=0;i<rank+1+(evolved?2:0)&&target!=null;i++){
+                visited.Add(target.Uid);Point delta=target.Pos-origin;
+                Fx("chain",origin,delta.Len,.38f,delta.Unit);
+                HurtEnemy(target,power,false,24,evolved?"Coroa da Tormenta":"Corrente Rúnica",true);
+                if(evolved&&!target.Boss&&!target.Dead&&target.BreakLock<=0){if(target.Wind>0)Interrupts++;target.Wind=0;target.Stagger=Max(target.Stagger,.28f);target.Recover=Max(target.Recover,.4f);target.BreakLock=1.1f;}
+                origin=target.Pos;power*=.82f;target=null;float best=155;
+                foreach(var foe in Enemies){float d=(foe.Pos-origin).Len;if(!foe.Dead&&!visited.Contains(foe.Uid)&&d<best&&Map.Clear(origin,foe.Pos)){target=foe;best=d;}}
+            }
+        }
+        private void Ward(){wardClock=9*(1-WardCut);Shield=Max(Shield,1.2f+WardExtra);wardCharge=true;Pulse(142+17*Rank("rune"),RunePower*(.76f+.25f*Rank("rune")),true,44,"salt");if(Rank("voidseal")>0)sealEcho=.55f;}
         private void Oath(){
             int charges=Bravery;Bravery=0;float r=142+9*charges;skillClock=Data.skillCd;
-            Pulse(r,Damage*(2.05f+charges*.24f)*(1+Amp),false,65+charges*6,"oath");
-            if(charges>=4){Pulse(r+25,RunePower*.32f*(1+Amp),true,20,"salt");Shield=Max(Shield,.8f);}
+            Pulse(r,Damage*(2.05f+charges*.24f)*(1+Amp),false,65+charges*6,"oath","Juramento");
+            if(charges>=4){Pulse(r+25,RunePower*.32f*(1+Amp),true,20,"salt","Juramento");Shield=Max(Shield,.8f);}
             if(charges==6){echo=.65f;heavyClock=Max(0,heavyClock-.8f);}
         }
         private void Auto(){
@@ -201,76 +240,94 @@ namespace Ermo.Production {
             else if(skillClock<=0&&dist<142+9*Bravery&&(Bravery>=4||target.Boss||Hp<MaxHp*.35f))Begin(5,aim,.58f,.16f);
             else if(wardClock<=0&&dist<142+17*Rank("rune"))Begin(4,aim,.46f,.10f);
             else if(heavyClock<=0&&dist<Range+45)Begin(3,aim,.48f,.13f);
-            else if(autoClock<=0){var near=Target(Range+20);if(near!=null){int form=comboLeft<=0?0:Combo%3;Begin(form,(near.Pos-Pos).Unit,.32f,.08f);}}
+            else if(autoClock<=0){var near=Target(Range+20);if(near!=null){int form=comboLeft<=.11f?0:Combo%3;Begin(form,(near.Pos-Pos).Unit,.32f,.08f);}}
         }
-        public void Hit(float amount){
-            if(State!=RunState.Running)return;
-            if(DashLeft>0){if(inv>0){Reflexes++;Bravery=Math.Min(6,Bravery+1);counter=1.4f;inv=0;Fx("reflex",Pos,70,.4f,Direction);}return;}
+        public void Hit(float amount,string source="impacto"){
+            if(State!=RunState.Running||amount<=0)return;
+            if(DashLeft>0){if(inv>0){Reflexes++;Bravery=Math.Min(6,Bravery+1);counter=1.4f;inv=0;Fx("reflex",Pos,70,.4f,Direction);Vow();}return;}
             if(inv>0)return;inv=.45f;PlayerFlash=.25f;
-            if(Shield>0){amount*=.28f;if(wardCharge){wardCharge=false;Bravery=Math.Min(6,Bravery+1);Pulse(95,Damage*.42f,true,18,"salt");}}
-            Hp-=amount*(1-Min(.75f,Defense));if(Hp<=0){Hp=0;State=RunState.Lost;}
+            if(Shield>0){amount*=.28f;if(wardCharge){wardCharge=false;Parries++;counter=1.4f;Bravery=Math.Min(6,Bravery+1);Pulse(95,Damage*.42f,true,18,"salt");Vow();}}
+            LastThreat=source;Hp-=amount*(1-Min(.75f,Defense));if(Hp<=0){Hp=0;State=RunState.Lost;}
         }
-        private void Fire(Enemy e,Point aim,float factor,float speed=250,float life=3){if(Shots.Count<128)Shots.Add(new Shot{Pos=e.Pos,Vel=aim*speed,Life=life,Damage=e.Def.damage*factor,Owner=e.Uid});}
+        private void Fire(Enemy e,Point aim,float factor,float speed=250,float life=3){if(Shots.Count<128)Shots.Add(new Shot{Pos=e.Pos,Vel=aim*speed,Life=life,Damage=e.Def.damage*factor,Owner=e.Uid,Source=e.Def.name});}
         private void Attack(Enemy e){
             string a=e.Def.attack; Point aim=e.Aim;float radius=e.AttackRadius;
             if(e.Secret){int n=e.Phase==3?6:4;for(int i=0;i<n;i++)Fire(e,aim.Rotate(6.2831853f*i/n),1,310,1.7f);
-                if(e.Phase>=2&&Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=82,Left=.6f,Total=.6f,Damage=e.Def.damage,Annulus=true,Owner=e.Uid});return;}
+                if(e.Phase>=2&&Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=82,Left=.6f,Total=.6f,Damage=e.Def.damage,Annulus=true,Owner=e.Uid,Source=e.Def.name});return;}
             if(a=="orb"){Fire(e,aim,.8f);return;}
-            if(e.Boss&&e.Pattern==0){for(int j=-2;j<=2;j++)Fire(e,aim.Rotate(j*.21f),.78f);return;}
-            if(e.Boss&&e.Pattern==1){for(int j=0;j<2+(e.Phase==3?1:0);j++)if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=60+j*65,Left=.48f+j*.32f,Total=.48f+j*.32f,Damage=e.Def.damage*.85f,Annulus=true,Owner=e.Uid});return;}
-            if(a=="pounce"){Point old=e.Pos;e.Pos=Map.Move(e.Pos,e.Target-e.Pos,e.Def.radius*.65f);Point path=e.Pos-old;float t=path.Len2==0?0:Max(0,Min(1,(Pos-old).Dot(path)/path.Len2));if((Pos-(old+path*t)).Len<radius)Hit(e.Def.damage);return;}
-            if(Shape.Disc(Pos,e.Target,radius)&&Map.Clear(e.Pos,Pos))Hit(e.Def.damage);
+            if(e.Boss&&e.Pattern==0){for(int j=0;j<VolleyCount(e.Phase);j++)Fire(e,VolleyAim(aim,j,e.Phase),.78f);return;}
+            if(e.Boss&&e.Pattern==1){for(int j=0;j<2+(e.Phase==3?1:0);j++)if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=60+j*65,Left=.48f+j*.32f,Total=.48f+j*.32f,Damage=e.Def.damage*.85f,Annulus=true,Owner=e.Uid,Source=e.Def.name});return;}
+            if(a=="pounce"){Point old=e.Pos;e.Pos=e.Target;Point path=e.Pos-old;float t=path.Len2==0?0:Max(0,Min(1,(Pos-old).Dot(path)/path.Len2));if((Pos-(old+path*t)).Len<radius&&Map.Clear(old,Pos))Hit(e.Def.damage,e.Def.name);return;}
+            if(Shape.Disc(Pos,e.Target,radius)&&Map.Clear(e.Pos,Pos))Hit(e.Def.damage,e.Def.name);
             if(e.Boss&&e.Phase>=2)for(int j=0;j<6+e.Phase*2;j++)Fire(e,new Point(1,0).Rotate(j*6.283185f/(6+e.Phase*2)),.68f);
         }
+        public static int VolleyCount(int phase)=>phase==3?7:5;
+        public static Point VolleyAim(Point aim,int j,int phase)=>aim.Rotate((j-(VolleyCount(phase)-1)*.5f)*.21f);
         private void EnemyStep(Enemy e){
-            if(e.Dead)return;e.Mark=Down(e.Mark);e.Flash=Down(e.Flash);e.StrikeLeft=Down(e.StrikeLeft);e.Previous=e.Pos;e.Recover=Down(e.Recover);e.Stagger=Down(e.Stagger);
+            if(e.Dead)return;e.Mark=Down(e.Mark);e.Flash=Down(e.Flash);e.StrikeLeft=Down(e.StrikeLeft);e.Previous=e.Pos;e.Recover=Down(e.Recover);e.Stagger=Down(e.Stagger);e.BreakLock=Down(e.BreakLock);e.PressureHold=Down(e.PressureHold);if(e.PressureHold<=0)e.Pressure=Max(0,e.Pressure-18*Dt);
             if(e.Stagger>0)return;
             if(e.Wind>0){e.Wind=Down(e.Wind);if(e.Wind<=0){Attack(e);e.StrikeLeft=.24f;e.Recover=e.Boss?1.0f-.13f*(e.Phase-1):1.3f;}return;}
             Point delta=Pos-e.Pos;float reach=e.Def.attack=="orb"?230:e.Def.attack=="pounce"?95:e.Boss?125:e.Def.radius+43;
-            if(delta.Len<=reach&&e.Recover<=0&&Map.Clear(e.Pos,Pos)){
-                e.Aim=delta.Unit;e.Target=Pos;e.Pattern=e.Boss&&!e.Secret?(int)(Rand()*3):0;
+            if(delta.Len<=reach&&e.Recover<=0&&(e.Boss||activeThreats<ThreatLimit)&&Map.Clear(e.Pos,Pos)){
+                Point lead=PlayerVelocity*.22f;if(lead.Len>60)lead=lead.Unit*60;
+                e.Target=e.Def.attack=="orb"||e.Def.attack=="pounce"?Pos+lead:Pos;
+                if(e.Def.attack=="pounce")e.Target=Map.Move(e.Pos,e.Target-e.Pos,e.Def.radius*.65f);
+                e.Aim=(e.Target-e.Pos).Unit;if(e.Aim.Len2<.01f)e.Aim=new Point(1,0);
+                e.Pattern=e.Boss&&!e.Secret?e.NextPattern++%3:0;if(!e.Boss)activeThreats++;
                 e.AttackRadius=e.Secret?154+22*(e.Phase-1):e.Boss?100:e.Def.attack=="slam"?78:e.Def.attack=="pounce"?34:e.Def.radius+20;
                 e.Wind=e.Def.attack=="pounce"?.48f:e.Boss?.86f-.07f*(e.Phase-1):e.Def.attack=="slam"?.66f:.44f;e.WindTotal=e.Wind;return;
             }
-            if(delta.Len>reach*.65f||!Map.Clear(e.Pos,Pos)){e.Pos=Map.Steer(e.Pos,delta.Unit*(e.Def.speed*Dt*(e.Boss?1+.12f*(e.Phase-1):1)),e.Def.radius*.65f,e.Uid);e.StepDistance+=(e.Pos-e.Previous).Len;}
+            if(e.StrikeLeft>0||(e.Def.attack=="slam"&&e.Recover>.65f)||e.Boss&&e.Recover>.65f)return;
+            bool clear=Map.Clear(e.Pos,Pos);Point steer=new Point(0,0);float sign=e.Uid%2==0?1:-1;
+            if(!clear)steer=delta.Unit;
+            else if(e.Def.attack=="orb"){if(delta.Len<150)steer=delta.Unit*(-1)+delta.Unit.Rotate(sign*1.57f)*.25f;else if(delta.Len>215)steer=delta.Unit;else steer=delta.Unit.Rotate(sign*1.57f)*.65f;}
+            else if(e.Def.attack=="pounce"&&delta.Len>reach*.65f)steer=(delta.Unit+delta.Unit.Rotate(sign*1.57f)*(delta.Len>200?.18f:.48f)).Unit;
+            else if(delta.Len>reach*.65f)steer=delta.Unit;
+            if(steer.Len2<.00001f)return;e.Pos=Map.Steer(e.Pos,steer*(e.Def.speed*Dt*(e.Boss?1+.12f*(e.Phase-1):1)),e.Def.radius*.65f,e.Uid);e.StepDistance+=(e.Pos-e.Previous).Len;
         }
+        public bool Eligible(Upgrade u){if(Rank(u.id)>=u.max)return false;if(u.req!=null)foreach(var req in u.req)if(Rank(req.id)<req.rank)return false;return true;}
         public void AddXP(float value){
             XP+=value;if(State!=RunState.Running||XP<XPNeed)return;
-            Choices.Clear();var list=new List<Upgrade>();foreach(var u in Data.upgrades)if(Rank(u.id)<u.max)list.Add(u);
+            Choices.Clear();var list=new List<Upgrade>();foreach(var u in Data.upgrades)if(Eligible(u))list.Add(u);
             if(list.Count==0)return;
             XP-=XPNeed;Level++;XPNeed=(float)Math.Ceiling(18*Math.Pow(1.21,Level-1)+Level*2);
-            for(int i=0;i<3&&list.Count>0;i++){int j=(int)(Rand()*list.Count);Choices.Add(list[j]);list.RemoveAt(j);}State=RunState.Upgrade;
+            var evolution=list.Find(u=>u.req!=null&&u.req.Length>0);if(evolution!=null){Choices.Add(evolution);list.Remove(evolution);}
+            for(int i=Choices.Count;i<3&&list.Count>0;i++){int j=(int)(Rand()*list.Count);Choices.Add(list[j]);list.RemoveAt(j);}State=RunState.Upgrade;
         }
         public bool Choose(string id){
-            if(State!=RunState.Upgrade||!Choices.Exists(x=>x.id==id))return false;
+            if(State!=RunState.Upgrade||!Choices.Exists(x=>x.id==id&&Eligible(x)))return false;
             Levels[id]=Rank(id)+1;
             switch(id){case "blade":Damage*=1.24f;break;case "tempo":Interval*=.87f;break;case "reach":Range+=18;break;case "vigor":MaxHp+=20;Hp=Min(MaxHp,Hp+30);break;case "swift":Speed*=1.1f;break;case "magnet":Magnet+=47;break;case "crit":Crit+=.07f;break;case "regen":Regen+=.7f;break;case "potion":Potions++;Hp=Min(MaxHp,Hp+15);break;}
             Choices.Clear();State=RunState.Running;return true;
         }
         public void Step(Point move,bool dash){
             if(State!=RunState.Running)return;Tick++;Time=Tick*Dt;ImpactVisualLeft=Down(ImpactVisualLeft);PlayerFlash=Down(PlayerFlash);NoticeTime=Down(NoticeTime);
-            DashClock=Down(DashClock);DashLeft=Down(DashLeft);inv=Down(inv);Shield=Down(Shield);counter=Down(counter);Animation=Down(Animation);comboLeft=Down(comboLeft);actionClock=Down(actionClock);autoClock=Down(autoClock);heavyClock=Down(heavyClock);wardClock=Down(wardClock);skillClock=Down(skillClock);
+            DashClock=Down(DashClock);DashLeft=Down(DashLeft);inv=Down(inv);Shield=Down(Shield);counter=Down(counter);Animation=Down(Animation);comboLeft=Down(comboLeft);actionClock=Down(actionClock);autoClock=Down(autoClock);heavyClock=Down(heavyClock);wardClock=Down(wardClock);skillClock=Down(skillClock);chainClock=Down(chainClock);if(comboLeft<=0)Combo=0;
             if(Shield<=0)wardCharge=false;
-            if(echo>0){echo=Down(echo);if(echo<=0)Pulse(180,Damage*.6f*(1+Amp),false,27,"oath");}
+            if(echo>0){echo=Down(echo);if(echo<=0)Pulse(180,Damage*.6f*(1+Amp),false,27,"oath","Juramento");}
+            if(sealEcho>0){sealEcho=Down(sealEcho);if(sealEcho<=0){EvolutionTriggers++;Shield=Max(Shield,1.2f);Pulse(142+17*Rank("rune"),RunePower*.7f,true,30,"voidseal","Selo do Vazio");}}
             Moving=move.Len2>.01f;if(Moving&&DashLeft<=0)Direction=move.Unit;
             if(dash&&DashClock<=0){DashLeft=.35f;DashClock=2.8f;inv=.2f;dashAim=Direction;CancelAction();Fx("dash",Pos,52,.32f,dashAim);}
             Point oldPos=Pos;Pos=Map.Move(Pos,(DashLeft>0?dashAim:move.Len2>1?move.Unit:move)*(Speed*Dt*(DashLeft>0?3.3f:1)),18);
             for(int i=Trails.Count-1;i>=0;i--){Trails[i].Left-=Dt;if(Trails[i].Left<=0)Trails.RemoveAt(i);}
             if(DashLeft>0&&Tick%4==0){if(Trails.Count>=6)Trails.RemoveAt(0);Trails.Add(new Trail{Pos=oldPos,Aim=dashAim,Left=.28f});}
-            StepDistance+=(Pos-oldPos).Len;Moving=(Pos-oldPos).Len2>.0001f;
+            PlayerVelocity=(Pos-oldPos)*(1/Dt);StepDistance+=(Pos-oldPos).Len;Moving=(Pos-oldPos).Len2>.0001f;
             Explore();if(State!=RunState.Running)return;
             if(pendingAction>=0){impactLeft-=Dt;if(impactLeft<=0)Impact();}
             if(Hp<=MaxHp*.36f&&Potions>0){Potions--;Hp=Min(MaxHp,Hp+40);Fx("heal",Pos,58,.55f,Direction);}
             Hp=Min(MaxHp,Hp+Regen*Dt);
-            Auto();
-            spawnClock-=Dt;if(spawnClock<=0){spawnClock=Max(.15f,1.11f-Time*.004f);if(Enemies.Count<Cap-2)SpawnNear(PickWave());if(Time>110&&Enemies.Count<Cap-2)SpawnNear(PickWave());}
-            if(!eliteSpawned&&Time>=55){eliteSpawned=true;SpawnNear(Data.eliteId);}
-            if(!bossSpawned&&!SecretActive&&Time>=Data.duration){bossSpawned=true;SpawnNear(Data.bossId);}
+            Auto();Chain();
+            spawnCredits=Min(6,spawnCredits+Dt*(1.15f+Min(Time,210)*.013f));
+            spawnClock-=Dt;if(spawnClock<=0&&Enemies.Count<Cap-2){if(waveQueued==null)waveQueued=PickWave();int cost=SpawnCost(waveQueued);
+                if(spawnCredits>=cost){if(SpawnNear(waveQueued)){spawnCredits-=cost;waveQueued=null;}spawnClock=.15f;}}
+            if(!eliteSpawned&&Time>=55)eliteSpawned=SpawnNear(Data.eliteId);
+            if(!bossSpawned&&!SecretActive&&Time>=Data.duration)bossSpawned=SpawnNear(Data.bossId);
+            activeThreats=ActiveThreats;
             for(int i=0;i<Enemies.Count&&State==RunState.Running;i++)EnemyStep(Enemies[i]);
             // Local separation spread across ticks; bounded, avoids exact overlaps.
-            for(int i=Tick%3;i<Enemies.Count;i+=3){var e=Enemies[i];if(e.Dead||e.Wind>0)continue;for(int j=i+1;j<Enemies.Count;j++){var b=Enemies[j];if(b.Dead||b.Wind>0)continue;Point d=e.Pos-b.Pos;float min=(e.Def.radius+b.Def.radius)*.75f;if(d.Len2<min*min){Point v=d.Len2<.001f?new Point(1,0):d.Unit;float s=(min-d.Len)*.25f;e.Pos=Map.Move(e.Pos,v*s,e.Def.radius*.65f);b.Pos=Map.Move(b.Pos,v*(-s),b.Def.radius*.65f);}}}
-            for(int i=Shots.Count-1;i>=0;i--){var s=Shots[i];if(s.Owner==clearedSecretOwner){Shots.RemoveAt(i);continue;}Point old=s.Pos;s.Pos+=s.Vel*Dt;s.Life-=Dt;if(!Map.Clear(old,s.Pos,3))s.Life=0;else if(Shape.Capsule(Pos,old,s.Pos,19)){Hit(s.Damage);s.Life=0;}if(s.Life<=0)Shots.RemoveAt(i);}
-            for(int i=Hazards.Count-1;i>=0;i--){var h=Hazards[i];if(h.Owner==clearedSecretOwner){Hazards.RemoveAt(i);continue;}h.Left-=Dt;if(h.Left<=0){float d=(h.Pos-Pos).Len;if(h.Annulus?Shape.Annulus(Pos,h.Pos,h.Radius,22):Shape.Disc(Pos,h.Pos,h.Radius))Hit(h.Damage);Hazards.RemoveAt(i);}}
+            for(int i=Tick%3;i<Enemies.Count;i+=3){var e=Enemies[i];if(e.Dead||e.Wind>0||e.StrikeLeft>0||e.Stagger>0)continue;for(int j=i+1;j<Enemies.Count;j++){var b=Enemies[j];if(b.Dead||b.Wind>0||b.StrikeLeft>0||b.Stagger>0)continue;Point d=e.Pos-b.Pos;float min=(e.Def.radius+b.Def.radius)*.75f;if(d.Len2<min*min){Point v=d.Len2<.001f?new Point(1,0):d.Unit;float s=(min-d.Len)*.25f;e.Pos=Map.Move(e.Pos,v*s,e.Def.radius*.65f);b.Pos=Map.Move(b.Pos,v*(-s),b.Def.radius*.65f);}}}
+            for(int i=Shots.Count-1;i>=0;i--){var s=Shots[i];if(s.Owner==clearedSecretOwner){Shots.RemoveAt(i);continue;}Point old=s.Pos;s.Pos+=s.Vel*Dt;s.Life-=Dt;if(!Map.Clear(old,s.Pos,3))s.Life=0;else if(Shape.Capsule(Pos,old,s.Pos,19)){Hit(s.Damage,s.Source);s.Life=0;}if(s.Life<=0)Shots.RemoveAt(i);}
+            for(int i=Hazards.Count-1;i>=0;i--){var h=Hazards[i];if(h.Owner==clearedSecretOwner){Hazards.RemoveAt(i);continue;}h.Left-=Dt;if(h.Left<=0){float d=(h.Pos-Pos).Len;if(h.Annulus?Shape.Annulus(Pos,h.Pos,h.Radius,22):Shape.Disc(Pos,h.Pos,h.Radius))Hit(h.Damage,h.Source);Hazards.RemoveAt(i);}}
             if(clearedSecretOwner>=0){Shots.RemoveAll(x=>x.Owner==clearedSecretOwner);Hazards.RemoveAll(x=>x.Owner==clearedSecretOwner);clearedSecretOwner=-1;}
             Enemies.RemoveAll(e=>e.Dead);
             for(int i=Effects.Count-1;i>=0;i--){Effects[i].Left-=Dt;if(Effects[i].Left<=0)Effects.RemoveAt(i);}
