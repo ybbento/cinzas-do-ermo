@@ -421,6 +421,24 @@ function scenery(id,variant=0){
  }else if(id==="fragment"){
   a.part([[14,39],[11,29],[18,13],[27,7],[36,19],[32,34],[25,42]],"#6b6580");
   a.part([[18,29],[23,13],[27,10],[30,22],[25,35]],"#ba9bd2");a.line([23,17],[24,31],"#ebe0f1",2);a.line([14,36],[21,38],"#8c75ad",2);
+ }else if(id==="wayLedger"){
+  a.part([[6,38],[9,29],[35,27],[42,35],[38,43],[10,43]],stoneDark);
+  a.part([[9,27],[14,15],[36,15],[40,28],[34,36],[12,35]],"#574639");
+  a.part([[12,26],[15,17],[25,19],[25,32],[12,31]],"#ccbb91");
+  a.part([[25,19],[35,17],[37,27],[34,32],[25,32]],"#ab9b7d");a.line([25,20],[25,31],"#776952",1);
+  for(let y of [22,25,28]){a.line([16,y],[22,y],"#665e4d");a.line([28,y],[34,y],"#71604e");}a.line([20,18],[20,32],"#9e654b",1);
+ }else if(id==="brokenSeal"){
+  a.part([[9,38],[16,32],[32,32],[40,38],[38,43],[10,43]],stoneDark);
+  a.part([[12,35],[12,13],[21,7],[32,10],[37,18],[34,37],[28,40],[16,39]],stone);
+  a.path([[15,33],[15,15],[22,11],[31,14],[34,19]],stoneHi,2);
+  a.part([[18,22],[24,15],[31,22],[26,29],[20,28]],"#b1a683");
+  a.path([[26,11],[23,19],[28,24],[21,30],[24,38]],ink,2);a.line([28,29],[31,33],"#a9d3e1",2);
+ }else if(id==="surveyStake"){
+  a.part([[7,41],[13,36],[34,36],[40,41],[37,44],[11,44]],stoneDark);
+  a.part([[20,41],[20,8],[26,5],[29,9],[27,41]],wood);
+  a.part([[9,14],[13,10],[38,12],[40,17],[35,23],[11,21]],bark);
+  a.path([[13,14],[35,16],[31,19]],"#c9ae7f",2);a.part([[18,26],[23,23],[30,27],[27,33],[20,32]],"#607b86");
+  a.line([22,27],[26,27],"#a9d3e1",2);a.line([23,9],[23,40],"#b59b72",1);
  }else if(id==='brazier'){
   a.part([[13,21],[36,21],[31,30],[27,33],[28,41],[36,43],[12,43],[21,40],[22,32],[17,29]],stoneDark);a.rect(13,22,22,3,stoneHi);
   a.part([[17,21],[14,14],[21,16],[22,6],[27,3],[27,13],[32,9],[35,19],[29,23]],'#c36c40');a.poly([[21,21],[21,16],[25,11],[26,18],[31,14],[30,21]],'#f8c26d');
@@ -451,6 +469,7 @@ const propFrames=props.map(id=>scenery(id)).concat(propVariants.map(id=>scenery(
 atlas(heroFrames,'edrik-v3.png',15);
 for(const weapon of ['sabre','runeaxe','fang','spear','greatsword','mace'])atlas([0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p,weapon))),'edrik-'+weapon+'.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
 const eventProps=['cursedChest','caravan','banner','fragment'];atlas(eventProps.map(id=>scenery(id)),'ecos-props.png',4);
+const narrativeProps=['wayLedger','brokenSeal','surveyStake'];atlas(narrativeProps.map(id=>scenery(id)),'narrative-props.png',3);
 // Dedicated arsenal icons for the three previously text-only weapon categories.
 function weaponIcon(id){
  const a=new Art(96,96),L=(p,q,c,w=1)=>a.line(p,q,c,w),golden="#c2a368",metal="#7a9499",hi="#e0dfce";
@@ -488,5 +507,5 @@ for(let y=8;y<ground.h-7;y+=7)for(let x=8;x<ground.w-7;x+=7){
  else {let c=grassL[r%3];ground.path([[px-2,py-2],[px,py],[px,py-3]],c);if(r%4===0)ground.path([[px,py],[px+3,py-3]],'#52644c');if(r%13===0){ground.rect(px+2,py+2,2,1,'#737558');}}
 }
 png(ground,path.join(out,'vale-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,ground:[2050,1300]},null,2)+'\n');
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);

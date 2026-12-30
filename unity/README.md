@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.7
+# Cinzas do Ermo · 2.1-unity.8
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.6 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.7 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,14 @@ Continuação de 2.1-unity.6 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.8 — Os Sussurros do Ermo
+- Início da crônica canônica **O Eco sob as Neves** no Vale. Três vestígios ambientais inéditos na trilha: caderno, inscrição e estaca do batedor. A aproximação abre relato com confirmação ou adiamento, pausando tempo e combate. O registro só é consolidado no resultado não abandonado, inclusive derrota; completar Marcas na trilha concede 7 marcas uma única vez. Pistas já registradas não reaparecem.
+- Novo menu Crônica com Diário, Conselho e Reconstrução. Dário (Companhia do Ferro), Iria (Círculo do Freixo) e Sela (Ordem da Vigília) são novas vozes autorais, com motivações e consequências distintas. Depois das três pistas, escolha exclusiva e permanente, com confirmação explícita. Reputação inicial 10; patentes em 10/30/60, limite 100; +3 por Eco concluído, +8 na vitória em território favorecido ou +5 fora dele. Bônus reais por patente seguem o catálogo canônico: dano/defesa, HP/regeneração ou poder rúnico/recarga.
+- Prova da Vigília: após a aliança, conclua um Eco ou vença o contrato principal; recompensa única de 8 marcas. Libera Forja da Vigília, Paliçada, Capela das Brasas, Botica do Freixo e Torre dos Batedores (3 níveis cada). Custos canônicos debitados atomicamente: base + nível × 5 + (nível − 1) × 4 marcas e nível + 1 materiais. Benefícios reais na próxima caçada; a primeira obra encerra o capítulo do Vale. As demais continuam evoluindo.
+- Perfil v4 separado com migração de v3/v2/v1, sem alteração retroativa dos originais. Maestria, equipamentos, afixos, talentos e recibos preservados no v3. A primeira gravação cria o v4. Abandono não consolida pistas, reputação nem recompensas da crônica.
+- 141 entradas visuais (140 sprites base + piso), 20 objetos base e 270 poses alternativas. Três novas props narrativas originais no atlas, com pés/sombras coerentes; minimapa e HUD acompanham a investigação. Combate continua automático.
+- Escopo: hub por menus, NPCs em diálogo textual, não vila caminhável ou dublada. Próxima missão canônica da Cordilheira permanece bloqueada até o bioma existir na Unity. Sem guerra territorial/facção sistêmica nesta etapa. Testes do domínio e assets não substituem build e aceitação no Editor Unity 6.3 LTS.
 
 ## 2.1-unity.7 — Ecos do Ermo
 - O Vale cresce de 3100 × 2000 para 4100 × 2600 unidades (+71,9% de área), preservando o núcleo, trilha, peregrino e rota do Eclipse. Bosque dos Troncos, Ruínas do Vigia e Franja das Brumas têm paletas distintas; até 160 objetos, 64 obstáculos sólidos e quatro clareiras reservadas. A seed aparece no minimapa; obstáculos são determinísticos. O terreno usa 2050 × 1300 pixels lógicos.

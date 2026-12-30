@@ -7,7 +7,7 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==39,"full catalog index");
-Check(data.frames.Length==138&&data.props.Length==17&&data.enemies.Length==9&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
+Check(data.frames.Length==141&&data.props.Length==20&&data.enemies.Length==9&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
@@ -120,7 +120,7 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.7"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.8"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
 Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:118+(i-7)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"nine creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
@@ -235,7 +235,7 @@ foreach(int seed in new[]{11,29,73}){
 // Arsenal: immutable loadout snapshots, loot, atomic equipment/forge and migration.
 Check(data.gear.Length==15&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
 Check(data.gear.Select(g=>g.id).Distinct().Count()==15&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
-var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==3,"starter inventory and v3 schema");
+var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==4,"starter inventory and v4 schema");
 var starterRun=new Run(data,1,new[]{"edge"},equipped:starter,enableExploration:false);
 Check(starterRun.WeaponId=="blade"&&starterRun.Damage==39&&starterRun.MaxHp==106&&starterRun.RunePower==73&&starterRun.Range==111,"equipped stats plus character talents");
 var collection=starter.Copy();foreach(var item in data.gear)Arsenal.CreditGear(data,collection,new GearEntry{template=item.id,rarity="rare"});
@@ -265,7 +265,7 @@ try{
     string payload=JsonSerializer.Serialize(v1,opts),hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     File.WriteAllText(path1,"ERMO-UNITY-PROFILE/1\n"+hash+"\n"+payload);byte[] oldBytes=File.ReadAllBytes(path1);
     ProfileStore Store2()=>new ProfileStore(path2,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
-    var migrated=Store2();Check(migrated.State.schema==3&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
+    var migrated=Store2();Check(migrated.State.schema==4&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
     Check(migrated.Equip("dusk")&&File.ReadAllBytes(path1).SequenceEqual(oldBytes)&&File.Exists(path2),"migration writes new path only");
     var q=Arsenal.Cost(data,Arsenal.Get(migrated.State,"blade"));int oldMarks=migrated.State.marks,oldResin=Arsenal.Quantity(migrated.State,"resin");
     Check(q.marks==5&&q.count==1&&migrated.Forge("blade")&&migrated.State.marks==oldMarks-q.marks&&Arsenal.Quantity(migrated.State,"resin")==oldResin-q.count&&Arsenal.Get(migrated.State,"blade").forge==1,"forge cost and atomic debit");
@@ -325,7 +325,7 @@ try{
     File.WriteAllText(v2Path,"ERMO-UNITY-PROFILE/1\n"+hash2+"\n"+payload2);var original=File.ReadAllBytes(v2Path);
     ProfileStore Open3()=>new ProfileStore(v3Path,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),v2Path);
     var forge=Open3();
-    Check(forge.State.schema==3&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
+    Check(forge.State.schema==4&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
     Check(!forge.LearnWeapon("blade","root")&&!forge.LearnWeapon("plate","root"),"no mastery purchase before rank");
     Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==30,"confirmed mastery rewards on defeat");
     int firstRev=forge.State.revision;Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&forge.State.revision==firstRev&&AncestralForge.Mastery(forge.State,"blade").xp==30,"mastery receipt idempotence");
@@ -432,6 +432,75 @@ try{var ecoProfile=new ProfileStore(Path.Combine(ecoDir,"profile"),data,p=>JsonS
     Check(ecoProfile.Settle("abandoned-eco",false,true,0,90,0,0,false,"",eventMarks:16)&&ecoProfile.State.marks==16,"abandon discards marks");
     Check(!ecoProfile.Settle("invalid-eco",false,false,0,90,0,0,false,"",eventMarks:17),"invalid event reward rejected");
 }finally{Directory.Delete(ecoDir,true);}
+
+// 2.1-unity.8 — real clues, irreversible council, settlements and v3 preservation.
+Check(CampaignRules.ContentValid(data)&&data.chronicle.id=="lament"&&data.chronicle.tracksReward==7,"campaign canonical data");
+Check(new[]{0,9,10,29,30,59,60,100}.Select(CampaignRules.Rank).SequenceEqual(new[]{0,0,1,1,2,2,3,3}),"canonical faction rank thresholds");
+for(int cs=1;cs<=24;cs++){
+    var walk=new Run(data,cs*1103,enableCampaign:true);
+    var clueSites=walk.Sites.Where(z=>z.Kind=="clue").ToArray();
+    Check(clueSites.Length==3&&clueSites.All(z=>walk.Map.Free(z.Pos,35)&&ForestMap.Trail(z.Pos))&&clueSites.Select(z=>z.Id).Distinct().Count()==3,"three reachable trail clues seed "+cs);
+}
+var campaignRun=new Run(data,11,storyChoice:"mercy",enableCampaign:true);
+var trailClue=campaignRun.Sites.Single(z=>z.Id=="ledger");
+campaignRun.Pos=trailClue.Pos;campaignRun.Step(new Point(0,0),false);int evidenceTick=campaignRun.Tick;
+Check(campaignRun.State==RunState.Evidence&&campaignRun.PendingClue.id=="ledger","clue opens its own narrative scene");
+campaignRun.Step(new Point(1,0),true);Check(campaignRun.Tick==evidenceTick&&!campaignRun.ConfirmClue("stake")&&campaignRun.Clues.Count==0,"evidence freezes and rejects another ID");
+Check(campaignRun.DismissSite()&&campaignRun.Clues.Count==0&&!trailClue.Used,"defer evidence changes no facts");
+campaignRun.Step(new Point(0,0),false);Check(campaignRun.State==RunState.Running,"defer does not instantly reopen");
+campaignRun.Pos=new Point(0,0);campaignRun.Step(new Point(0,0),false);campaignRun.Pos=trailClue.Pos;campaignRun.Step(new Point(0,0),false);
+Check(campaignRun.State==RunState.Evidence&&campaignRun.ConfirmClue("ledger")&&!campaignRun.ConfirmClue("ledger")&&campaignRun.Clues.SequenceEqual(new[]{"ledger"}),"revisit and record unique clue");
+Check(campaignRun.Campaign.clues.Length==0,"run evidence not silently persisted");
+foreach(var q in campaignRun.Sites.Where(z=>z.Kind=="clue"&&!z.Used).ToArray()){campaignRun.Pos=q.Pos;campaignRun.Step(new Point(0,0),false);Check(campaignRun.PendingClue?.id==q.Id&&campaignRun.ConfirmClue(q.Id),"collect actual scene "+q.Id);}
+Check(campaignRun.Clues.Count==3,"run evidence three unique clues");
+string campaignDir=Path.Combine(Path.GetTempPath(),"ermo-campaign-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(campaignDir);
+try{
+    var campaignPath=Path.Combine(campaignDir,"p4");ProfileStore OpenCampaign(string priorPath=null)=>new ProfileStore(campaignPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),priorPath);
+    var journal=OpenCampaign();
+    Check(journal.State.schema==4&&journal.State.campaign.Stage==0&&!journal.ChooseFaction("iron")&&!journal.Build("forge"),"fresh campaign gates all durable choices");
+    Check(!journal.Settle("bad-evidence",false,false,0,20,0,0,false,"",clues:new[]{"bogus"})&&!journal.Settle("repeat-evidence",false,false,0,20,0,0,false,"",clues:new[]{"ledger","ledger"}),"invalid run evidence rejected");
+    Check(journal.Settle("abandon-evidence",false,true,0,20,0,0,false,"",clues:campaignRun.Clues.ToArray())&&journal.State.campaign.clues.Length==0,"abandon cannot persist evidence");
+    Check(journal.Settle("evidence-one",false,false,0,20,0,0,false,"",clues:new[]{"ledger"})&&journal.State.campaign.clues.Length==1&&journal.State.marks==0,"defeat carries knowledge without victory");
+    Check(journal.Settle("evidence-two",false,false,0,20,0,0,false,"",clues:new[]{"ledger","seal","stake"})&&journal.State.campaign.Stage==1&&journal.State.marks==7,"first quest completes once across runs");
+    int chapterRevision=journal.State.revision;Check(journal.Settle("evidence-two",false,false,0,20,0,0,false,"",clues:new[]{"ledger","seal","stake"})&&journal.State.revision==chapterRevision&&journal.State.marks==7,"receipt retry cannot repeat chapter reward");
+    Check(journal.Settle("evidence-repeat",false,false,0,20,0,0,false,"",clues:new[]{"ledger"})&&journal.State.marks==7,"previous clue never awards again");
+    var noCluesRun=new Run(data,11,equipped:journal.State,enableCampaign:true);Check(!noCluesRun.Sites.Any(z=>z.Kind=="clue"),"recorded clues no longer spawn");
+    Check(!journal.ChooseFaction("nope")&&journal.ChooseFaction("ash")&&!journal.ChooseFaction("iron")&&journal.State.campaign.Stage==2&&journal.State.campaign.reputation==10,"single permanent allegiance and starting rank");
+    var councilBase=new Run(data,11,equipped:new ProfileData());var councilBuff=new Run(data,11,equipped:journal.State);
+    Check(councilBuff.MaxHp==councilBase.MaxHp+8&&Math.Abs(councilBuff.Regen-councilBase.Regen-.2f)<.0001f,"ash faction modifies actual stats");
+    Check(journal.Settle("no-proof",false,false,0,20,0,0,false,"",clues:new string[0])&&!journal.State.campaign.vigilProven,"ordinary defeat not proof");
+    Check(journal.Settle("abandon-proof",false,true,0,70,0,0,false,"",eventMarks:10,clues:new string[0])&&!journal.State.campaign.vigilProven&&journal.State.campaign.reputation==10,"abandon excludes reputation and proof");
+    Check(journal.Settle("proof",false,false,0,70,0,0,false,"",eventMarks:10,clues:new string[0])&&journal.State.campaign.Stage==3&&journal.State.marks==25&&journal.State.campaign.reputation==13,"completed Eco unlocks proof even on defeat");
+    Check(journal.Settle("proof-second",false,false,0,70,0,0,false,"",eventMarks:6,clues:new string[0])&&journal.State.marks==31&&journal.State.campaign.reputation==16,"proof bonus cannot repeat");
+    Check(journal.Settle("forest-victory",true,false,0,210,0,0,false,"",clues:new string[0])&&journal.State.campaign.reputation==24,"home faction territory victory grants eight");
+    Check(journal.Commit(p=>{Array.Find(p.materials,m=>m.id=="resin").count=0;return true;}),"test empties building material");
+    Check(!journal.Build("forge"),"building insufficient material rejects");
+    Check(journal.Commit(p=>{p.marks=1000;foreach(var mat in p.materials)mat.count=30;return true;}),"test grants materials");
+    foreach(var b in data.buildings){
+        for(int level=1;level<=3;level++){var quote=CampaignRules.Quote(data,journal.State,b.id);int preMarks=journal.State.marks,preMaterial=Arsenal.Quantity(journal.State,b.mat);
+            Check(quote.marks==b.@base+level*5+(level-1)*4&&quote.count==level+1&&journal.Build(b.id)&&journal.State.campaign.Level(b.id)==level&&journal.State.marks==preMarks-quote.marks&&Arsenal.Quantity(journal.State,b.mat)==preMaterial-quote.count,"canonical debit "+b.id+" "+level);}
+        Check(!journal.Build(b.id),"building cap "+b.id);
+    }
+    Check(journal.State.campaign.TotalLevels==15&&journal.State.campaign.Stage==4&&OpenCampaign().State.campaign.TotalLevels==15,"chapter completed and building state reloads");
+    var builtRun=new Run(data,11,equipped:journal.State);Check(builtRun.Damage==councilBase.Damage+9&&builtRun.MaxHp==councilBase.MaxHp+32&&builtRun.RunePower==councilBase.RunePower+18&&builtRun.Potions==councilBase.Potions+2&&builtRun.Magnet==councilBase.Magnet+36&&Math.Abs(builtRun.Defense-councilBase.Defense-.075f)<.0001f,"all five constructions apply true next-run bonuses");
+    var copyCampaign=journal.State.Copy();copyCampaign.campaign.buildings[0].level=99;Check(!copyCampaign.Valid(data)&&journal.State.campaign.Level("forge")==3,"deep campaign copy and invalid building validation");
+    for(int i=0;i<20;i++)Check(journal.Settle("rep-"+i,true,false,0,210,0,0,false,"",eventMarks:16,clues:new string[0]),"rep increment "+i);
+    Check(journal.State.campaign.reputation==100&&CampaignRules.Rank(journal.State.campaign.reputation)==3,"reputation bounded at 100");
+    // Verify v3 migration retains existing equipment, mastery, oils and receipt history.
+    string previousPath=Path.Combine(campaignDir,"old3"),newPath=Path.Combine(campaignDir,"new4");
+    var oldCampaign=collection.Copy();oldCampaign.schema=3;oldCampaign.revision=70;oldCampaign.marks=142;oldCampaign.runs=8;oldCampaign.wins=3;oldCampaign.receipts=new[]{"old-receipt"};
+    oldCampaign.mastery=new[]{new MasteryEntry{weapon="blade",xp=12,nodes=new[]{"root"}}};
+    string oldPayload=JsonSerializer.Serialize(oldCampaign,opts);string oldHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(oldPayload))).ToLowerInvariant();
+    File.WriteAllText(previousPath,"ERMO-UNITY-PROFILE/1\n"+oldHash+"\n"+oldPayload);var oldBytes=File.ReadAllBytes(previousPath);
+    var restoredCampaign=new ProfileStore(newPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),previousPath);
+    Check(restoredCampaign.CanWrite&&restoredCampaign.State.schema==4&&restoredCampaign.State.revision==70&&restoredCampaign.State.marks==142&&restoredCampaign.State.gear.Length==oldCampaign.gear.Length&&AncestralForge.Mastery(restoredCampaign.State,"blade").xp==12&&restoredCampaign.State.receipts.Contains("old-receipt")&&restoredCampaign.State.campaign.Stage==0&&!File.Exists(newPath),"v3 migration preserves progression without retroactive campaign");
+    Check(restoredCampaign.Settle("new-receipt",false,false,0,23,0,0,false,"",clues:new[]{"ledger"})&&File.ReadAllBytes(previousPath).SequenceEqual(oldBytes)&&File.Exists(newPath),"v4 commit leaves v3 byte-exact");
+}finally{Directory.Delete(campaignDir,true);}
+foreach(string factionId in new[]{"iron","ash","veil"}){
+    var pledged=new ProfileData();pledged.campaign.clues=data.clues.Select(q=>q.id).ToArray();pledged.campaign.faction=factionId;pledged.campaign.reputation=60;
+    var full=new Run(data,11,equipped:pledged);var neutral=new Run(data,11,equipped:new ProfileData());
+    var f=CampaignRules.Faction(data,factionId);Check(pledged.Valid(data)&&Math.Abs(full.Damage-neutral.Damage-f.stats.damage*3)<.001f&&Math.Abs(full.MaxHp-neutral.MaxHp-f.stats.maxhp*3)<.001f&&Math.Abs(full.RunePower-neutral.RunePower-f.stats.runePower*3)<.001f&&Math.Abs(full.AbilityCut-neutral.AbilityCut-f.stats.abilityCut*3)<.001f&&Math.Abs(full.Defense-neutral.Defense-f.stats.defense*3)<.001f,"actual rank three bonuses "+factionId);
+}
 
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 

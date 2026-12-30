@@ -17,7 +17,7 @@ assert c['stories']['pilgrim']['contract']=='forest' and c['secretBosses']['ecli
 subprocess.run(['node',str(Path(__file__).with_name('art-v3.cjs')),str(n.resolve()),str(out.resolve())],check=True)
 layout=read(out/'art-layout.json')
 assert layout['enemyIds']==ids and layout['cell']==96
-sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('edrik-v3','creatures-v3','props-v3','vale-ground','ecos-props')}
+sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('edrik-v3','creatures-v3','props-v3','vale-ground','ecos-props','narrative-props')}
 def frame(sheet,index,cols,anchor=None):
     w=96;x=index%cols*w;y=index//cols*w
     alpha=sheets[sheet].crop((x,y,x+w,y+w)).getchannel('A')
@@ -54,16 +54,34 @@ for j in range(7,len(ids)):
 for i,k in enumerate(layout['eventProps']):
     props.append(dict(id=k,frame=len(frames),variantFrame=-1))
     frames.append(frame('ecos-props',i,4))
+for i,k in enumerate(layout['narrativeProps']):
+    props.append(dict(id=k,frame=len(frames),variantFrame=-1))
+    frames.append(frame('narrative-props',i,3))
 # Exact catalog names/IDs; weak-element factors, attack/roster stats stay canonical.
 def named(d):return [dict(id=k,name=v['name'],desc=v.get('desc','')) for k,v in d.items()]
 upids={'blade','tempo','reach','vigor','swift','magnet','rune','crit','regen','heavy','potion','chain','vow','rift','voidseal','stormcrown','revenge'}
-data=dict(version='2.1-unity.7',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
+data=dict(version='2.1-unity.8',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
     enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),fire=c['monsters'][k]['weak'].get('fire',1),venom=c['monsters'][k]['weak'].get('venom',1),frame=enemy_frames[k]) for i,k in enumerate(ids)],
     waves=[dict(id=k,at=t,weight=w) for k,t,w in r['roster']]+[dict(id='spider',at=65,weight=1.2),dict(id='knight',at=110,weight=.85)],
     upgrades=[dict(u,max=u.get("max") if u.get("max") is not None else 2147483647,req=[dict(id=k,rank=v) for k,v in u.get("req",{}).items()],desc=u["desc"].replace("Q libera", "O Bastião libera")) for u in c['upgrades'] if u['id'] in upids],talents=[t for branch in c['talents']['edrik'] for t in branch],heroes=named(c['heroes']),regions=named(c['contracts']),bestiary=named(c['monsters']),frames=frames,terrainFrame=terrainFrame,trailFrame=trailFrame,props=props,story=dict(id='pilgrim',**c['stories']['pilgrim']),secret=dict(id='eclipse',**c['secretBosses']['eclipse']))
 data['variants']=[dict(id=k,**v) for k,v in c['variants'].items()]
 data['encounters']=[dict(id=k,**{**v,'desc':v['desc'].replace('com Interagir','por aproximação')}) for k,v in c['worldEvents'].items()]
 data['encounters'].append(dict(id='cursed',name='Baú da Vigília Quebrada',desc='Desfaz a maldição: derrota os três guardiões em 30 segundos. Recompensa rara ou épica.',time=30,reward=6,color='#c095da'))
+# The first canonical quest, with an authored Vale-only bridge chapter. Future region quests stay locked.
+lament=next(ch for ch in c['chains'] if ch['id']=='lament')
+data['chronicle']=dict(id=lament['id'],name=lament['name'],desc=lament['desc'],tracksReward=lament['quests'][0]['marks'],trialReward=8,nextName=lament['quests'][1]['name'],nextObjective=lament['quests'][1]['objective'])
+data['clues']=[
+ dict(id='ledger',name='Caderno dos viajantes',prop='wayLedger',x=-590,source='Registro de provisões na trilha oeste',desc='Três nomes foram riscados, mas suas rações não. A última anotação menciona um marco de pedra e uma remessa destinada à cordilheira. Ninguém assinou a entrega.'),
+ dict(id='seal',name='Inscrição fraturada',prop='brokenSeal',x=845,source='Marco quebrado na trilha leste',desc='Sob a fuligem, repetem-se o sinal da remessa e uma linha coberta por gelo desenhado. A fratura é recente; alguém arrancou a metade que indicava o destino.'),
+ dict(id='stake',name='Estaca do batedor',prop='surveyStake',x=-1260,source='Marcação de rota no caminho ocidental',desc='A seta aponta para fora do Vale. No verso, um aviso: “não sigam as vozes sob a neve”. O selo coincide com o do caderno. É uma pista, não uma certeza sobre o desaparecimento.')
+]
+voices={
+ 'iron':dict(speaker='Dário, guardião da estrada',voice='Desmontei meu próprio portão para reforçar a ponte. Ainda assim, um comboio não voltou. Se vamos mandar gente pela neve, precisamos trazer os vivos de volta.',priorities='Proteção e rotas seguras; prioriza fortificar a vila.',consequence='Dário assume a vigília dos caminhos. O Conselho preserva as pistas, mas a Companhia recebe a palavra final sobre a escolta.'),
+ 'ash':dict(speaker='Iria, herborista do Freixo',voice='Conheço os nomes riscados nesse caderno. Um deles me ensinou a colher resina sem matar a árvore. Não quero uma estrada aberta ao custo de outra família.',priorities='Sobreviventes e abastecimento; prioriza resgate e cuidado.',consequence='Iria coordena a busca pelos desaparecidos. O Círculo recebe os relatos para preparar abrigo e provisões.'),
+ 'veil':dict(speaker='Sela, arquivista da Vigília',voice='A inscrição não prova que a neve levou os viajantes. Prova que alguém apagou o destino. Se seguirmos as vozes sem entender o selo, repetiremos o erro.',priorities='Conhecimento e ritos; prioriza verificar a origem da ameaça.',consequence='Sela guarda uma cópia dos três registros. A Ordem assume a investigação da inscrição antes de indicar uma rota.')
+}
+data['factions']=[dict(id=k,**v,**voices[k]) for k,v in c['factions'].items()]
+data['buildings']=[dict(id=k,**v) for k,v in c['buildings'].items()]
 # Arsenal: canonical data and explicit, calibrated Unity profiles. No imported external game assets.
 styles={
  'blade':dict(behavior='Equilíbrio: Talho, Estocada e Ceifa padrão.'),
@@ -102,7 +120,7 @@ Image.open(n/'assets/portraits/edrik.webp').convert('RGBA').save(out/'edrik-port
 (out/'slice.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
 manifest={str(f.relative_to(n)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [n/'data/catalog.json',n/'data/pixel-art.json',n/'design/world-inventory.json',n/'assets/portraits/edrik.webp',n/'tools/pixel-art.cjs']}
 (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-assert len(frames)==138 and len(data['upgrades'])==17 and len(data['talents'])==6
+assert len(frames)==141 and len(data['upgrades'])==17 and len(data['talents'])==6
 for old in ('vigias','criaturas','edrik-kit','terreno','objetos'):
     (out/(old+'.png')).unlink(missing_ok=True)
 print(f"Content PASS: {len(c['heroes'])} heroes, {len(c['monsters'])} enemies, {len(c['contracts'])} regions, {len(frames)} frames, {len(data['upgrades'])} upgrades")

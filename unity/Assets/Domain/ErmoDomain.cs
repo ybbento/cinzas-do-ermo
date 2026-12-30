@@ -12,6 +12,7 @@ namespace Ermo.Production {
     [Serializable] public class Frame { public string sheet; public int x,y,w,h; public float cx,cy,cw; }
     [Serializable] public class PropFrame { public string id; public int frame,variantFrame=-1; }
     [Serializable] public class Content {
+        public FactionDef[] factions;public BuildingDef[] buildings;public ClueDef[] clues;public ChronicleDef chronicle;
         public string version,heroId,heroName,heroTitle,heroDesc,regionId,regionName,regionDesc,bossId,eliteId;
         public float heroDamage,skillCd,duration; public int reward,terrainFrame,trailFrame; public PropFrame[] props; public StoryDef story; public SecretDef secret;
         public EnemyDef[] enemies; public Wave[] waves; public Upgrade[] upgrades; public Talent[] talents;
@@ -40,7 +41,7 @@ namespace Ermo.Production {
     public sealed class Shot { public Point Pos,Vel; public float Life,Damage; public int Owner; public string Source,Element="arcane"; }
     public sealed class Hazard { public Point Pos; public float Radius,Left,Damage,Total; public bool Annulus; public int Owner; public string Source,Element="arcane"; }
     public sealed class Effect { public Point Pos,Aim; public float Radius,Left,Total; public string Kind; public float Cosine; }
-    public enum RunState { Running,Upgrade,Story,Secret,Encounter,Won,Lost }
+    public enum RunState { Running,Upgrade,Story,Secret,Encounter,Evidence,Won,Lost }
     // Clock and randomness belong only to the simulation. No Unity API or save access.
     public sealed class Run {
         public const int Cap=160; public const float Dt=1f/60;
@@ -68,6 +69,8 @@ namespace Ermo.Production {
         public int Tick,Combo,Bravery,Kills,Level=1,Potions=2,Reflexes,Breaks,ActionPose=-1;
         public bool Moving,EliteDefeated,SecretActive,EclipseDiscovered; public int OpenedChests,SecretWins;
         public string StoryChoiceId="",StoryOutcome="",ExplorationNotice="";
+        public readonly List<string> Clues=new List<string>(3);public readonly CampaignProgress Campaign;
+        public bool CampaignEnabled{get;private set;} public ClueDef PendingClue=>PendingSite!=null&&PendingSite.Kind=="clue"?CampaignRules.Clue(Data,PendingSite.Id):null;
         public float NoticeTime; public Site PendingSite; private Site suppressed; private Point secretSpawn;
         private readonly bool exploration;
         public readonly List<Site> Sites=new List<Site>(EcosRules.SiteCap);
@@ -84,7 +87,7 @@ namespace Ermo.Production {
         public readonly List<Effect> Effects=new List<Effect>(32);
         public readonly Dictionary<string,int> Levels=new Dictionary<string,int>();
         public readonly List<Upgrade> Choices=new List<Upgrade>(3);
-        public Run(Content data,int seed,ICollection<string> talents=null,string storyChoice="",bool enableExploration=true,ProfileData equipped=null,RunSupplies supplies=null){
+        public Run(Content data,int seed,ICollection<string> talents=null,string storyChoice="",bool enableExploration=true,ProfileData equipped=null,RunSupplies supplies=null,bool enableCampaign=false){
             Data=data;Seed=seed;Map=new ForestMap(seed);ecosRng=unchecked((uint)seed)^0x35a8e1d9u;if(ecosRng==0)ecosRng=1;layoutRng=ecosRng^0x6316dd42u;if(layoutRng==0)layoutRng=1;variantRng=ecosRng^0xb5dc908au;if(variantRng==0)variantRng=1;rng=(uint)(seed==0?1:seed);lootRng=rng^0x7f4a7c15u;if(lootRng==0)lootRng=1;Damage+=data.heroDamage;Kit=equipped==null?new Loadout():Arsenal.Calculate(data,equipped);previousDusk=equipped!=null&&equipped.duskRecorded;
             if(talents!=null)foreach(var t in data.talents)if(talents.Contains(t.id)){
                 var s=t.stats;Damage+=s.damage;Range+=s.range;Finish+=s.edrikFinish;Amp+=s.skillAmp;MaxHp+=s.maxhp;WardExtra+=s.edrikWard;Defense+=s.defense;WardCut+=s.edrikWardCut;KillHeal+=s.killHeal;
@@ -93,8 +96,20 @@ namespace Ermo.Production {
             if(StoryChoiceId!=""){var choice=Array.Find(data.story.choices,c=>c.id==StoryChoiceId);if(choice==null)throw new ArgumentException("Unknown story choice");
                 MaxHp+=choice.stats.maxhp;Damage+=choice.stats.damage;StoryOutcome=choice.outcome;}
             var g=Kit.Stats;Damage+=g.damage;Range+=g.range+(Kit.Weapon?.reachBonus??0);Speed+=g.speed;RunePower+=g.runePower;Crit=Min(.70f,Crit+g.crit);MaxHp+=g.maxhp;Defense+=g.defense;SteelRes=Min(.60f,g.resSteel);ArcaneRes=Min(.60f,g.resArcane);VenomRes=Min(.60f,g.resVenom);AbilityCut=Min(.5f,g.abilityCut);Interval*=Max(.40f,1-g.intervalCut)*WeaponTempo;Regen+=g.heal;Magnet+=g.magnet;Amp+=g.skillAmp;WardExtra+=g.shieldExtra;
+            Campaign=equipped!=null?equipped.campaign.Copy():new CampaignProgress();CampaignEnabled=enableCampaign&&exploration;
+            foreach(var b in Campaign.buildings)ApplyCouncil(CampaignRules.Building(data,b.id).stats,b.level);
+            if(Campaign.faction!="")ApplyCouncil(CampaignRules.Faction(data,Campaign.faction).stats,CampaignRules.Rank(Campaign.reputation));
+            if(Campaign.Level("infirmary")>0)Potions+=Campaign.Level("infirmary")==3?2:1;
             Oil=supplies?.Oil??"";Tonic=supplies?.Tonic??false;if(Tonic)MaxHp+=15;if(supplies?.Potion??false)Potions++;KillHeal+=g.killHeal;if(Kit.Specialization=="vanguard")WardExtra+=.6f;Hp=MaxHp;
             if(exploration){if(StoryChoiceId=="")Sites.Add(new Site(data.story.id,"story",new Point(-125,0)));else InstallSecret();}
+            if(CampaignEnabled&&Campaign.Stage==0)foreach(var q in Data.clues)if(!Campaign.HasClue(q.id)){Point pos=new Point(q.x,ForestMap.TrailY(q.x));Sites.Add(new Site(q.id,"clue",Map.Resolve(pos,35)));}
+        }
+        private void ApplyCouncil(CouncilStats stats,int rank){
+            Damage+=stats.damage*rank;Defense=Min(.75f,Defense+stats.defense*rank);MaxHp+=stats.maxhp*rank;Regen+=stats.heal*rank;RunePower+=stats.runePower*rank;AbilityCut=Min(.50f,AbilityCut+stats.abilityCut*rank);Magnet+=stats.magnet*rank;
+        }
+        public bool ConfirmClue(string id){
+            var q=PendingClue;if(State!=RunState.Evidence||q==null||q.id!=id||Campaign.HasClue(id)||Clues.Contains(id)||Clues.Count>=3)return false;
+            Clues.Add(id);PendingSite.Used=true;PendingSite=null;State=RunState.Running;Notice("Pista registrada · "+q.name+" · será salva no retorno");return true;
         }
         private void Notice(string text){ExplorationNotice=text;NoticeTime=3.3f;}
         private void InstallSecret(){
@@ -115,6 +130,7 @@ namespace Ermo.Production {
             foreach(var site in Sites){
                 if(site.Used||site==suppressed||(site.Pos-Pos).Len>58||!Map.Clear(Pos,site.Pos))continue;
                 if(site.Kind=="event"||site.Kind=="cursed"){if(ActiveEncounter!=null||bossSpawned||SecretActive||Time>=Data.duration)continue;PendingSite=site;State=RunState.Encounter;return;}
+                if(site.Kind=="clue"){if(ActiveEncounter!=null||bossSpawned||SecretActive||Time>=Data.duration)continue;PendingSite=site;State=RunState.Evidence;return;}
                 if(site.Kind=="story"){PendingSite=site;State=RunState.Story;return;}
                 if(site.Kind=="chest"){site.Used=true;OpenedChests++;Notice("Baú aberto · +4 marcas ao concluir a incursão ("+OpenedChests+"/2)");continue;}
                 if(site.Kind=="secret"){
@@ -137,7 +153,7 @@ namespace Ermo.Production {
             Notice("GUARDIÃO OCULTO · "+Data.secret.title);return true;
         }
         public bool DismissSite(){
-            if(State!=RunState.Story&&State!=RunState.Secret&&State!=RunState.Encounter)return false;
+            if(State!=RunState.Story&&State!=RunState.Secret&&State!=RunState.Encounter&&State!=RunState.Evidence)return false;
             suppressed=PendingSite;PendingSite=null;State=RunState.Running;return true;
         }
         private float EcosRand(){ecosRng^=ecosRng<<13;ecosRng^=ecosRng>>17;ecosRng^=ecosRng<<5;return (ecosRng&0xffffff)/16777216f;}
