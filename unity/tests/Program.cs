@@ -122,7 +122,7 @@ try{
 }finally{Directory.Delete(dir,true);}
 Check(data.version=="2.1-unity.11"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
-Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:i<12?141+(i-9)*8:173+(i-12)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"fifteen creature roots fixed across poses");
+Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:i<12?141+(i-9)*8:i<15?173+(i-12)*8:206+(i-15)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"eighteen creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
 foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
     int b=VisualArt.Face(facing)*15;
