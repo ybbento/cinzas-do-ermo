@@ -590,12 +590,12 @@ for(int seed10=1;seed10<=24;seed10++){
 var cryptGate=new Run(cryptData,13,enableExploration:false){Damage=10000,RunePower=10000,Defense=.75f,Regen=20};
 cryptGate.Pos=CryptRules.BossRoom;cryptGate.Step(new Point(0,0),false);
 Check(!cryptGate.Enemies.Any(e=>e.Boss)&&cryptGate.CryptSeals==0,"boss gated by all three seals");
-for(int seal=0;seal<3;seal++){
-    cryptGate.Pos=CryptRules.Seals[seal];cryptGate.Step(new Point(0,0),false);
-    Check(cryptGate.ActiveSeal==seal&&cryptGate.SealRemaining==6&&cryptGate.Enemies.Count(e=>e.Encounter=="seal-"+seal)==6,"seal launches six guards "+seal);
+for(int sealIndex10=0;sealIndex10<3;sealIndex10++){
+    cryptGate.Pos=CryptRules.Seals[sealIndex10];cryptGate.Step(new Point(0,0),false);
+    Check(cryptGate.ActiveSeal==sealIndex10&&cryptGate.SealRemaining==6&&cryptGate.Enemies.Count(e=>e.Encounter=="seal-"+sealIndex10)==6,"seal launches six guards "+sealIndex10);
     foreach(var e in cryptGate.Enemies){e.Pos=cryptGate.Pos+new Point(45,0);e.Hp=1;e.Recover=100;}
-    for(int f10=0;f10<1200&&cryptGate.CryptSeals<=seal;f10++){if(cryptGate.State==RunState.Upgrade)cryptGate.Choose(cryptGate.Choices[0].id);cryptGate.Step(new Point(0,0),false);}
-    Check(cryptGate.CryptSeals==seal+1&&cryptGate.Sites[seal].Used,"seal completes after guard deaths "+seal);
+    for(int f10=0;f10<1200&&cryptGate.CryptSeals<=sealIndex10;f10++){if(cryptGate.State==RunState.Upgrade)cryptGate.Choose(cryptGate.Choices[0].id);cryptGate.Step(new Point(0,0),false);}
+    Check(cryptGate.CryptSeals==sealIndex10+1&&cryptGate.Sites[sealIndex10].Used,"seal completes after guard deaths "+sealIndex10);
 }
 cryptGate.Pos=CryptRules.BossRoom;
 for(int f10=0;f10<60&&!cryptGate.Enemies.Any(e=>e.Boss);f10++){if(cryptGate.State==RunState.Upgrade)cryptGate.Choose(cryptGate.Choices[0].id);cryptGate.Step(new Point(0,0),false);}
