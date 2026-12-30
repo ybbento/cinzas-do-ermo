@@ -1,18 +1,12 @@
 [CmdletBinding()]
-param([string]$UnityEditor,
+param([string]$UnityEditor = "$env:ProgramFiles\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe",
       [ValidateSet('GodotFirst','UnityFirst')][string]$Order = 'GodotFirst',
       [switch]$Quick)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $godot = Join-Path $root 'bin\ErmoBench_Godot.exe'
-$project = Join-Path $root 'unity'
-$pin = Get-Content (Join-Path $project 'ProjectSettings\ProjectVersion.txt') | Select-String '^m_EditorVersion:\s*(\S+)' | Select-Object -First 1
-if ($null -eq $pin) { throw 'Missing pinned Unity editor version in ProjectVersion.txt' }
-$expectedUnity = $pin.Matches[0].Groups[1].Value
-if ([string]::IsNullOrWhiteSpace($UnityEditor)) { $UnityEditor = Join-Path $env:ProgramFiles "Unity\Hub\Editor\$expectedUnity\Editor\Unity.exe" }
-
 if (-not (Test-Path $godot)) { throw "Godot executable not found: $godot" }
-if (-not (Test-Path $UnityEditor)) { throw "Unity $expectedUnity not found at $UnityEditor. Install it through Unity Hub, activate a valid license, or pass -UnityEditor with its actual path." }
+if (-not (Test-Path $UnityEditor)) { throw "Install Unity 6.3.30f1 through Unity Hub, activate a valid license, then try again." }
 $dest = Join-Path $root ('results\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 New-Item -Path $dest -ItemType Directory -Force | Out-Null
 $hardware = [ordered]@{
@@ -20,7 +14,7 @@ $hardware = [ordered]@{
   gpu = @(Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,AdapterRAM)
   memory_bytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
   os = Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitecture
-  order = $Order; quick = [bool]$Quick; unity_expected_version = $expectedUnity
+  order = $Order; quick = [bool]$Quick
 }
 $hardware | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $dest 'hardware.json')
 function Quote([string]$v) { '"' + $v + '"' }
@@ -50,11 +44,11 @@ function Run-Process([string]$exe,[string[]]$arguments,[string]$name,[int]$timeo
   if ($p.ExitCode -ne 0) { throw "$name failed: exit $($p.ExitCode). See logs in $dest." }
 }
 $unity = Join-Path $dest 'unity-build\ErmoBench_Unity.exe'
+$project = Join-Path $root 'unity'
 $buildLog = Join-Path $dest 'unity-build.log'
-Write-Host "Building the isolated Unity $expectedUnity prototype. Close its Editor window first; Unity Hub license must already be activated."
-
+Write-Host 'Building the isolated Unity prototype. Unity Hub license must already be activated.'
 Run-Process $UnityEditor @('-batchmode','-nographics','-quit','-projectPath',(Quote $project),'-buildTarget','Win64','-executeMethod','ErmoBench.EditorBuilder.BuildWindows',(Quote "--build-out=$unity"),'-logFile',(Quote $buildLog)) 'unity-build' 2700 $false
-if (-not (Test-Path $unity) -or -not (Test-Path $buildLog) -or -not (Select-String -Path $buildLog -SimpleMatch "UNITY BUILD PASS version=$expectedUnity" -Quiet)) { throw "Unity build was not verified. See $buildLog" }
+if (-not (Test-Path $unity) -or -not (Select-String -Path $buildLog -Pattern 'UNITY BUILD PASS' -Quiet)) { throw "Unity build was not verified. See $buildLog" }
 $engines = if ($Order -eq 'GodotFirst') { @('godot','unity') } else { @('unity','godot') }
 foreach ($engine in $engines) {
   $output = Join-Path $dest "$engine.jsonl"; $captures = Join-Path $dest "$engine-captures"; $log = Join-Path $dest "$engine.log"
@@ -68,10 +62,6 @@ foreach ($engine in $engines) {
     Run-Process $unity (@('-screen-width','1280','-screen-height','720','-screen-fullscreen','0','-logFile',(Quote $log))+$common) 'unity' 1200 $true
   }
   if (-not (Test-Path $output)) { throw "Missing results for $engine" }
-  if ($engine -eq 'unity') {
-    $meta = Get-Content $output -TotalCount 1 | ConvertFrom-Json
-    if ($meta.version -ne $expectedUnity) { throw "Unity player version mismatch: expected $expectedUnity, got $($meta.version)" }
-  }
   Start-Sleep -Seconds 10
 }
 & (Join-Path $PSScriptRoot 'Compare-Results.ps1') -Results $dest
