@@ -27,6 +27,8 @@ def verify_zip(path):
 
 package_names = ["Cinzas_do_Ermo.exe", "LEIA-ME.txt", "GODOT-LICENSES.txt", "QA-WINDOWS.json", "SHA256SUMS.txt",
                  "native-tests.log", "ui-layout.log", "gameplay.log", "native-smoke.log"]
+if int(release["version"].rsplit(".",1)[1]) >= 13:
+    package_names.append("stability.log")
 if len(sys.argv) > 4 and sys.argv[4] == "--verify-existing":
     verify_zip(destination / release["asset"])
     sys.exit(0)
@@ -43,6 +45,8 @@ checks = {
     "gameplay.log": r"GAMEPLAY RESULT: PASS",
     "native-smoke.log": r"NATIVE SMOKE PASS",
 }
+if "stability.log" in package_names:
+    checks["stability.log"] = r"STABILITY RESULT (\d+)/\1 checks passed"
 for filename, pattern in checks.items():
     log = (qa / filename).read_text(encoding="utf-8-sig")
     assert re.search(pattern, log), f"Missing passing result: {filename}"

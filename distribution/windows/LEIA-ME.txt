@@ -1,5 +1,5 @@
 CINZAS DO ERMO — O Legado dos Vigias
-2.0-native.12 | pacote portátil para Windows x64
+2.0-native.13 | pacote portátil para Windows x64
 29/12/2026
 
 COMO JOGAR
@@ -8,6 +8,15 @@ COMO JOGAR
 3. Executa Cinzas_do_Ermo.exe da nova pasta.
 Não precisa do navegador, do GPT, da instalação do Godot ou de criar conta.
 O binário não possui assinatura digital. Não desative proteções do sistema.
+
+ESTABILIDADE E FUNDAÇÃO — NATIVE.13
+- Gravação verificada, cópia de segurança anterior, recuperação de perfil.
+- Escolhas, desfechos e prestígio só confirmam se forem gravados.
+- Falhas de save ficam visíveis; tenta salvar novamente sem duplicar prêmio.
+- Controles e opções: diagnóstico local de FPS aproximado, tempo médio
+  e p95 dos frames, inimigos ativos. Sem envio de dados.
+- Inventário canônico e fichas de Vale/Freixo no repositório; não há
+  mudança de enredo, sprites, auto-combate ou balanceamento.
 
 CADERNO DOS VIGIAS — NATIVE.12
 - Menu inicial redesenhado; quatro seções e 16 páginas preservadas.
@@ -40,8 +49,8 @@ PIXEL ART 96PX E SOMBRAS
 - Sombra acompanha o apoio opaco do quadro, pose, espelhamento e câmera.
   Corrigido o deslocamento de uma célula no sprite espelhado para esquerda.
 - Familiar e cenário também usam sombra junto ao ponto de apoio.
-- QA: 173/173 regressão, 558/558 interface, 94 mecânicas (18 simulações),
-  85/85 renderização OpenGL por software, incluindo comparação de pixels
+- QA: 173/173 regressão, 29/29 estabilidade, 567/567 interface,
+  94/94 mecânicas (18 simulações), 100/100 renderização OpenGL por software, incluindo comparação de pixels
   de repouso, ataque à esquerda e esquiva/recuo. EXE smoke aprovado.
 
 MELHORIAS VISUAIS
@@ -81,4 +90,4 @@ Linux testa a renderização OpenGL por software em Xvfb. Não equivale
 a execução gráfica no teu monitor ou a controle físico.
 A edição web preserva o gameplay; seu botão de download aponta à release aprovada.
 Código: https://github.com/ybbento/cinzas-do-ermo/tree/main/native
-CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52629444002
+CI: https://github.com/ybbento/cinzas-do-ermo/actions/runs/52666658940
