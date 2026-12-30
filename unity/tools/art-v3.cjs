@@ -224,7 +224,7 @@ const defs={
  thornmatron:['tree','thorns'],cinderknell:['armor','brazier'],veilwarden:['ghost','bell'],moonfang:['wolf','moon'],nightveil:['ghost','night'],rotling:['revenant','fungus'],redharbinger:['wolf','red'],hollowabbot:['ghost','halo'],usurper:['armor','usurper']
 };
 function monster(id,pose,phase=1){
- const original=cat.monsters[id], artColors={husk:['#8dba82','#354d36'],wolf:['#b9a17e','#493d32'],shade:['#a9c5cd','#44596f'],brute:['#927954','#40392b'],elite:['#b9a06e','#53432f'],boss:['#b4a9c6','#40364e'],eclipse:['#ded1ee','#4a3b5d']}, d={...original,color:artColors[id][0],dark:artColors[id][1]},[family,feature]=defs[id],a=new Art(48,48,2),r=ramp(d.color,d.dark),[c0,c1,c2,c3]=r;
+ const original=cat.monsters[id], artColors={husk:['#8dba82','#354d36'],wolf:['#b9a17e','#493d32'],shade:['#a9c5cd','#44596f'],brute:['#927954','#40392b'],elite:['#b9a06e','#53432f'],boss:['#b4a9c6','#40364e'],eclipse:['#ded1ee','#4a3b5d'],spider:['#a68f66','#514f31'],knight:['#9e9c96','#474a45']}, d={...original,color:artColors[id][0],dark:artColors[id][1]},[family,feature]=defs[id],a=new Art(48,48,2),r=ramp(d.color,d.dark),[c0,c1,c2,c3]=r;
  const step=pose==='stepA'?1:pose==='stepB'?-1:pose==='stepC'?0:pose==='stepD'?0:0,atk=pose==='attack',wind=pose==='wind',recover=pose==='recover',y=wind?3:atk?-2:recover?2:pose==='stepC'?1:pose==='stepD'?-1:pose==='idleB'?1:0;
  const glow=feature==='fire'||['furnace','sun','brazier','maw','slag','colossus'].includes(feature)?'#ffba65':feature==='venom'||feature==='fungus'||feature==='roots'||feature==='thorns'?'#b8e170':feature==='red'?'#ffb0a2':feature==='ice'||feature==='glacier'||feature==='queen'?'#e1f6ef':'#f3e4c4';
  if(family==='wolf'||family==='stag'){
@@ -403,6 +403,24 @@ function scenery(id,variant=0){
   if(id==='crates'){a.line([11,27],[31,38],bark,3);a.line([31,27],[11,38],bark,3);}
   else{a.rect(20,24,7,7,gold);a.rect(22,26,2,4,ink);}
   if(id==='openChest'){a.part([[9,21],[9,7],[34,7],[42,17],[42,22],[33,17],[15,17]],wood);a.rect(14,10,20,2,gold);}
+ }else if(id==="cursedChest"){
+  a.part([[7,22],[15,15],[33,15],[42,22],[41,39],[32,43],[8,39]],"#3f344a");
+  a.part([[8,22],[15,15],[33,15],[42,22],[32,26],[8,25]],"#6b536e");
+  a.line([12,26],[12,39],"#9c849f",3);a.line([33,26],[33,40],"#9c849f",3);
+  a.part([[19,25],[24,21],[29,25],[24,33]],"#c095da");a.line([24,24],[24,29],"#f1c7f2",2);
+  a.path([[9,30],[16,31],[19,35],[27,35],[32,37],[40,33]],"#84599c",1);
+ }else if(id==="caravan"){
+  a.part([[5,19],[10,11],[31,11],[40,18],[41,32],[6,32]],"#705d44");
+  a.part([[8,19],[14,9],[29,9],[36,19],[34,27],[8,27]],"#b7a47c");
+  a.line([17,10],[15,26],"#e3ce9d",2);a.line([29,10],[31,26],"#755d49",2);
+  a.rect(6,28,34,5,"#785539");a.line([40,29],[45,26],wood,2);
+  for(let x of [13,34]){a.oval(x,35,6,7,ink);a.oval(x,35,4,5,wood);a.line([x-3,35],[x+3,35],gold);a.line([x,31],[x,39],gold);}
+ }else if(id==="banner"){
+  a.line([21,43],[21,6],ink,4);a.line([21,43],[21,6],wood,2);a.part([[23,7],[38,10],[36,25],[29,20],[23,23]],"#845c52");a.line([24,10],[35,12],"#c29a73",2);a.part([[25,13],[30,11],[33,16],[29,20]],"#d2b78a");
+  a.part([[14,43],[17,38],[26,38],[29,43]],stoneDark);
+ }else if(id==="fragment"){
+  a.part([[14,39],[11,29],[18,13],[27,7],[36,19],[32,34],[25,42]],"#6b6580");
+  a.part([[18,29],[23,13],[27,10],[30,22],[25,35]],"#ba9bd2");a.line([23,17],[24,31],"#ebe0f1",2);a.line([14,36],[21,38],"#8c75ad",2);
  }else if(id==='brazier'){
   a.part([[13,21],[36,21],[31,30],[27,33],[28,41],[36,43],[12,43],[21,40],[22,32],[17,29]],stoneDark);a.rect(13,22,22,3,stoneHi);
   a.part([[17,21],[14,14],[21,16],[22,6],[27,3],[27,13],[32,9],[35,19],[29,23]],'#c36c40');a.poly([[21,21],[21,16],[25,11],[26,18],[31,14],[30,21]],'#f8c26d');
@@ -419,14 +437,20 @@ function scenery(id,variant=0){
 
 const heroPoses=['idle','idleB','stepA','stepC','stepB','stepD','guard','recover','dash','cut1','cut2','cleave','lunge','ward','oath'];
 const enemyPoses=['idle','stepA','stepC','stepB','stepD','wind','attack','recover'];
-const enemyIds=['husk','wolf','shade','brute','elite','boss','eclipse'];
+const enemyIds=['husk','wolf','shade','brute','elite','boss','eclipse','spider','knight'];
 const props=['pine','deadTree','rock','shrub','column','ruin','stump','shrine','brazier','bones','chest','openChest','altar'];
 const heroFrames=[0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p)));
-const monsterFrames=enemyIds.flatMap(id=>enemyPoses.map(p=>monster(id,p)));
+function anchorFeet(a){
+ let bottom=0,top=a.h;for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++)if(a.p[(y*a.w+x)*4+3]){bottom=Math.max(bottom,y+1);top=Math.min(top,y);}
+ const shift=92-bottom;if(top+shift<1)throw Error("Creature pivot would clip");const b=new Art(96,96);
+ for(let y=top;y<bottom;y++)a.p.copy(b.p,(y+shift)*a.w*4,y*a.w*4,(y+1)*a.w*4);return b;
+}
+const monsterFrames=enemyIds.flatMap(id=>enemyPoses.map(p=>['spider','knight'].includes(id)?anchorFeet(monster(id,p)):monster(id,p)));
 const propVariants=['pine','rock','shrub'];
 const propFrames=props.map(id=>scenery(id)).concat(propVariants.map(id=>scenery(id,1)));
 atlas(heroFrames,'edrik-v3.png',15);
 for(const weapon of ['sabre','runeaxe','fang','spear','greatsword','mace'])atlas([0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p,weapon))),'edrik-'+weapon+'.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
+const eventProps=['cursedChest','caravan','banner','fragment'];atlas(eventProps.map(id=>scenery(id)),'ecos-props.png',4);
 // Dedicated arsenal icons for the three previously text-only weapon categories.
 function weaponIcon(id){
  const a=new Art(96,96),L=(p,q,c,w=1)=>a.line(p,q,c,w),golden="#c2a368",metal="#7a9499",hi="#e0dfce";
@@ -437,19 +461,21 @@ function weaponIcon(id){
 }
 atlas(["spear","greatsword","mace"].map(weaponIcon),"weapon-icons.png",3);
 function hash(x,y,seed=0){let n=Math.imul(x+13001,374761393)^Math.imul(y+17003,668265263)^Math.imul(seed+97,1274126177);n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;}
-const ground=new Art(1550,1000);
+const ground=new Art(2050,1300);
 function noise(x,y,size,seed){const i=Math.floor(x/size),j=Math.floor(y/size),sx=x/size-i,sy=y/size-j;
  const f=sx*sx*(3-2*sx),g=sy*sy*(3-2*sy),v=(u,v)=>(hash(u,v,seed)%1000)/999;
  const a=v(i,j)*(1-f)+v(i+1,j)*f,b=v(i,j+1)*(1-f)+v(i+1,j+1)*f;return a*(1-g)+b*g;}
 
 const grass=['#2b3b32','#304035','#344438','#38483b','#3c4b3c'], dirt=['#4f5145','#545447','#59574a','#5f5a4b','#645e4f'];
 const grassL=['#46604a','#536b50','#3b5942'], dirtL=['#736d57','#68644f','#494c40'];
-function road(x,y){const wx=x*2-1550,wy=y*2-1000,center=105*Math.sin(wx/440)+57*Math.sin(wx/250);return Math.min(Math.abs(wy-center)-86,wy<0&&wy>-330?Math.abs(wx+220)-48:500);}
+ const ruined=['#353d3b','#3a4341','#424a46','#484e49','#4d554e'], dead=['#393b30','#3e4134','#444638','#48493b','#4d4c3f'], fog=['#2c3938','#31423e','#354744','#3d4c47','#41504b'];
+function road(x,y){const wx=x*2-2050,wy=y*2-1300,center=105*Math.sin(wx/440)+57*Math.sin(wx/250);return Math.min(Math.abs(wy-center)-86,wy<0&&wy>-330?Math.abs(wx+220)-48:500);}
 for(let y=0;y<ground.h;y++)for(let x=0;x<ground.w;x++){
  let detail=hash(x,y,5), distance=road(x,y)+(noise(x,y,12,3)-.5)*13;
  let shade=noise(x,y,32,1)*.55+noise(x,y,95,9)*.30+noise(x,y,9,6)*.15;
  let onRoad=distance< -5 || distance<8&&detail%13>distance+5;
- let pal=onRoad?dirt:grass, color=pal[Math.min(4,Math.floor(shade*5))];
+ let wx=x*2-2050,wy=y*2-1300;
+ let pal=onRoad?dirt:wx>1500?ruined:wx< -1500?dead:Math.abs(wy)>1000?fog:grass, color=pal[Math.min(4,Math.floor(shade*5))];
  if(onRoad&&Math.abs(distance)<6)color='#485244';
  if(detail%59===0)color=onRoad?dirtL[detail%3]:grassL[detail%3];
  ground.rawDot(x,y,color);
@@ -462,5 +488,5 @@ for(let y=8;y<ground.h-7;y+=7)for(let x=8;x<ground.w-7;x+=7){
  else {let c=grassL[r%3];ground.path([[px-2,py-2],[px,py],[px,py-3]],c);if(r%4===0)ground.path([[px,py],[px+3,py-3]],'#52644c');if(r%13===0){ground.rect(px+2,py+2,2,1,'#737558');}}
 }
 png(ground,path.join(out,'vale-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,ground:[1550,1000]},null,2)+'\n');
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);

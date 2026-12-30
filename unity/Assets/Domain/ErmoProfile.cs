@@ -121,15 +121,15 @@ namespace Ermo.Production {
             if(planned.Oil==""&&!planned.Potion&&!planned.Tonic)return true;
             return Commit(p=>{foreach(var r in data.recipes)if(AncestralForge.Selected(p,r.id)){int n=AncestralForge.Stock(p,r.id);if(n<=0)return false;AncestralForge.SetStock(p,r.id,n-1);if(n==1){if(r.kind=="oil")p.oil="";else if(r.kind=="potion")p.potion=false;else p.tonic=false;}}return true;});
         }
-        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null,string masteryWeapon=null,int masteryXP=0){
-            if(masteryXP<0||masteryXP>30||masteryXP>0&&masteryWeapon==null||masteryWeapon!=null&&(AncestralForge.Path(data,masteryWeapon)==null||Arsenal.Get(State,masteryWeapon)==null)||string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
+        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null,string masteryWeapon=null,int masteryXP=0,int eventMarks=0){
+            if(eventMarks!=0&&eventMarks!=6&&eventMarks!=10&&eventMarks!=16||masteryXP<0||masteryXP>30||masteryXP>0&&masteryWeapon==null||masteryWeapon!=null&&(AncestralForge.Path(data,masteryWeapon)==null||Arsenal.Get(State,masteryWeapon)==null)||string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
             if(Array.IndexOf(State.receipts,receipt)>=0)return true; // safe retry, not a second reward
             return Commit(p=>{
                 if((discovered||secretWins>0)&&p.pilgrimChoice=="")return false;
                 p.lastOutcome=abandoned?"abandoned":won?"won":"lost";p.lastStory=story??"";
                 p.lastReport=seconds+" s · "+kills+" abates · "+chests+" baús · "+secretWins+" guardiões ocultos";
-                if(!abandoned){if(masteryWeapon!=null&&Arsenal.Get(p,masteryWeapon)!=null)AncestralForge.CreditMastery(p,masteryWeapon,masteryXP+(won?8:0));p.runs++;if(won)p.wins++;p.kills+=kills;p.earned+=won?2:seconds>=60||kills>=35?1:0;p.marks+=chests*4+secretWins*data.secret.marks+(won?data.reward:0);p.secretWins+=secretWins;if(secretWins>0){p.duskRecorded=true;if(loot==null||!loot.Gear.Exists(g=>g.template=="dusk"))Arsenal.CreditGear(data,p,new GearEntry{template="dusk",rarity=p.secretWins==1?"legendary":"epic"});}
-                    if(loot!=null){foreach(var m in loot.Materials)Arsenal.CreditMaterial(p,m.Key,m.Value);foreach(var g in loot.Gear)Arsenal.CreditGear(data,p,g);p.lastReport+=" · "+loot.Found+" achados, "+loot.MaterialCount+" materiais";}
+                if(!abandoned){if(masteryWeapon!=null&&Arsenal.Get(p,masteryWeapon)!=null)AncestralForge.CreditMastery(p,masteryWeapon,masteryXP+(won?8:0));p.runs++;if(won)p.wins++;p.kills+=kills;p.earned+=won?2:seconds>=60||kills>=35?1:0;p.marks+=eventMarks+chests*4+secretWins*data.secret.marks+(won?data.reward:0);p.secretWins+=secretWins;if(secretWins>0){p.duskRecorded=true;if(loot==null||!loot.Gear.Exists(g=>g.template=="dusk"))Arsenal.CreditGear(data,p,new GearEntry{template="dusk",rarity=p.secretWins==1?"legendary":"epic"});}
+                    if(eventMarks>0)p.lastReport+=" · ecos +"+eventMarks+" marcas";if(loot!=null){foreach(var m in loot.Materials)Arsenal.CreditMaterial(p,m.Key,m.Value);foreach(var g in loot.Gear)Arsenal.CreditGear(data,p,g);p.lastReport+=" · "+loot.Found+" achados, "+loot.MaterialCount+" materiais";}
                 }
                 p.eclipseDiscovered|=discovered||secretWins>0;
                 var list=new List<string>(p.receipts){receipt};if(list.Count>32)list.RemoveAt(0);p.receipts=list.ToArray();return true;

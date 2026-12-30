@@ -7,7 +7,7 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==39,"full catalog index");
-Check(data.frames.Length==118&&data.props.Length==13&&data.enemies.Length==7&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
+Check(data.frames.Length==138&&data.props.Length==17&&data.enemies.Length==9&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
@@ -38,7 +38,7 @@ Check(boss.Hp==1&&win.Animation>0&&win.State==RunState.Running,"windup occurs be
 for(int i=0;i<40&&win.State==RunState.Running;i++)win.Step(new Point(0,0),false);
 Check(win.State==RunState.Won,"boss defeat -> victory");
 var map=new ForestMap(1313);var map2=new ForestMap(1313);
-Check(map.Props.Count>=50&&map.Props.Count<=112&&map.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y)).SequenceEqual(map2.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y))),"seeded forest prop layout");
+Check(map.Props.Count>=50&&map.Props.Count<=ForestMap.MaxProps&&map.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y)).SequenceEqual(map2.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y))),"seeded forest prop layout");
 Check(map.Free(ForestMap.SpawnPoint,18)&&ForestMap.Trail(ForestMap.SpawnPoint),"clear starting point on trail");
 var obstacle=map.Props.First(p=>p.Radius>0);
 Check(!map.Free(obstacle.Pos,18),"obstacle contact is solid");
@@ -120,9 +120,9 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.6"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.7"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
-Check(data.enemies.Select((e,i)=>e.frame==45+i*8&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"seven creature roots fixed across poses");
+Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:118+(i-7)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"nine creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
 foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
     int b=VisualArt.Face(facing)*15;
@@ -368,6 +368,66 @@ foreach(string oilId in new[]{"fire","salt","venom"}){
     float weaponDamage=oily.DamageBySkill.Where(k=>new[]{"Talho","Estocada","Ceifa","Golpe forte","Contra-ataque"}.Contains(k.Key)).Sum(k=>k.Value);
     Check(Math.Abs(oilDamage/weaponDamage-.45f*(oilId=="fire"?1.5f:oilId=="venom"?.7f:1.2f))<.005,"oil weakness applied to weapon contact "+oilId);
 }
+// 2.1-unity.7 — seeded map connectivity, encounters, variants, and boss geometry.
+Check(EcosRules.Valid(data)&&data.encounters.Sum(e=>e.reward)==36,"Ecos catalogue and reward bounds");
+bool EcoReach(ForestMap m){
+    // Lattice graph with physical corridor clearance: every event clearing reachable from spawn.
+    const int step=70;var ecoSeen=new HashSet<(int,int)>();var queue=new Queue<(int,int)>();queue.Enqueue((0,0));ecoSeen.Add((0,0));
+    var dirs=new[]{(1,0),(-1,0),(0,1),(0,-1)};
+    while(queue.Count>0){var k=queue.Dequeue();var p=new Point(k.Item1*step,k.Item2*step);
+        foreach(var d in dirs){var n=(k.Item1+d.Item1,k.Item2+d.Item2);if(ecoSeen.Contains(n))continue;var q=new Point(n.Item1*step,n.Item2*step);
+            if(m.Free(q,18)&&m.Clear(p,q,18)){ecoSeen.Add(n);queue.Enqueue(n);}}
+    }
+    return ForestMap.Clearings.All(c=>m.Free(c,35)&&ecoSeen.Any(n=>{var q=new Point(n.Item1*step,n.Item2*step);return (q-c).Len<105&&m.Clear(q,c,18);}));
+}
+for(int es=1;es<=24;es++){var em=new ForestMap(es*7919);Check(em.Props.Count<=ForestMap.MaxProps&&EcoReach(em),"connected clearing seed "+es);}
+var ecoIds=new HashSet<string>();
+Run EcoFixture(int seed){return new Run(data,seed,storyChoice:"mercy"){Damage=0,RunePower=0,Defense=.75f,Regen=100};}
+void EcoAdvance(Run game,int ticks){for(int i=0;i<ticks;i++){if(game.State==RunState.Upgrade)game.Choose(game.Choices[0].id);game.Step(new Point(0,0),false);}}
+void EcoEnter(Run game,FieldEncounter f){game.Pos=f.Site.Pos;game.Enemies.Clear();game.Step(new Point(0,0),false);Check(game.State==RunState.Encounter&&game.PendingEncounter==f,"approach "+f.Def.id);}
+void EcoSlay(Run game,FieldEncounter f){
+    game.Damage=10000;game.RunePower=10000;
+    foreach(var unit in game.Enemies.Where(u=>u.Encounter==f.Def.id)){unit.Hp=.01f;unit.Pos=game.Pos+new Point(35,0);unit.Recover=100;}
+    EcoAdvance(game,240);
+}
+for(int es=1;es<=24&&ecoIds.Count<3;es++){
+    var er=EcoFixture(es*7919);EcoAdvance(er,1690);var ev=er.Encounters.Single();
+    if(!ecoIds.Add(ev.Def.id))continue;
+    Check(er.Map.Free(ev.Site.Pos,35)&&ev.Site.EventId==ev.Def.id,"seeded site "+ev.Def.id);
+    EcoEnter(er,ev);int frozen=er.Tick;er.Step(new Point(1,0),true);Check(er.Tick==frozen&&er.DismissSite(),"encounter pauses and dismisses "+ev.Def.id);
+    er.Step(new Point(0,0),false);Check(er.State==RunState.Running,"no instant reopen");
+    er.Pos=new Point(0,0);er.Step(new Point(0,0),false);EcoEnter(er,ev);
+    Check(er.ConfirmEncounter()&&!er.ConfirmEncounter()&&ev.Active&&er.Enemies.Count==(ev.Def.id=="invasion"?6:3),"single activation and budget "+ev.Def.id);
+    if(ev.Def.id=="caravan"){er.Enemies.Clear();er.Pos=new Point(0,0);EcoAdvance(er,120);Check(ev.Progress==0,"caravan progress outside circle frozen");er.Pos=ev.Site.Pos;EcoAdvance(er,910);}
+    else if(ev.Def.id=="salvage"){foreach(var fragment in ev.Fragments.ToArray()){er.Pos=fragment;EcoAdvance(er,1);}}
+    else EcoSlay(er,ev);
+    Check(ev.Complete&&!ev.Active&&!ev.Failed&&er.EventMarks==10&&er.EncountersWon==1&&er.Loot.Valid(data)&&er.Loot.MaterialCount>=2,"single completed objective reward "+ev.Def.id);
+    EcoAdvance(er,10);Check(er.EventMarks==10,"no repeated reward "+ev.Def.id);
+}
+Check(ecoIds.SetEquals(new[]{"invasion","caravan","salvage"}),"all three seeded objective types exercised");
+var ecoCurse=EcoFixture(71881);EcoAdvance(ecoCurse,3610);Check(ecoCurse.Encounters.Count==2&&(ecoCurse.Encounters[0].Site.Pos-ecoCurse.Encounters[1].Site.Pos).Len>200,"two distinct sites at 60 seconds");
+var ecoCurseSite=ecoCurse.Encounters.Single(e=>e.Def.id=="cursed");EcoEnter(ecoCurse,ecoCurseSite);Check(ecoCurse.ConfirmEncounter()&&ecoCurse.Enemies.Count==3&&ecoCurse.Enemies.All(e=>e.Variant!=""&&e.Encounter=="cursed"),"cursed guards are three variants");EcoSlay(ecoCurse,ecoCurseSite);
+Check(ecoCurseSite.Complete&&ecoCurse.EventMarks==6&&ecoCurse.VariantKills>=3&&ecoCurse.Loot.Valid(data),"curse completion and variant loot");
+var ecoTimeout=EcoFixture(471);EcoAdvance(ecoTimeout,1690);var timeout=ecoTimeout.Encounters[0];EcoEnter(ecoTimeout,timeout);
+for(int i=0;i<Run.Cap;i++)ecoTimeout.Spawn("husk",new Point(0,0));Check(!ecoTimeout.ConfirmEncounter()&&!timeout.Site.Used,"cap failure leaves site available");ecoTimeout.Enemies.Clear();
+Check(ecoTimeout.ConfirmEncounter(),"retry after cap freed");timeout.Left=.01f;ecoTimeout.Pos=new Point(0,0);EcoAdvance(ecoTimeout,2);Check(timeout.Failed&&!timeout.Active&&ecoTimeout.EventMarks==0,"timeout gives no special reward");
+var ecoVariants=new Run(data,45,enableExploration:false){Damage=0,RunePower=0,Regen=100,Defense=.75f};
+var ecoIron=ecoVariants.Spawn("husk",new Point(120,0),"iron");var ecoFury=ecoVariants.Spawn("wolf",new Point(-120,0),"fury");
+Check(Math.Abs(ecoIron.MaxHp/ecoIron.Def.hp-1.65f)<.001&&Math.Abs(ecoFury.AttackDamage/ecoFury.Def.damage-1.35f)<.001&&EcosRules.Speed("fury")==1.3f,"variant physical stats");
+var ecoRegen=ecoVariants.Spawn("brute",new Point(250,0),"regen");ecoRegen.Hp=ecoRegen.MaxHp*.5f;ecoRegen.SinceHit=3;float regenStart=ecoRegen.Hp;EcoAdvance(ecoVariants,30);Check(ecoRegen.Hp>regenStart,"regenerating enemy restores actual HP");
+var ecoSpider=new Run(data,19,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};
+var poisoner=ecoSpider.Spawn("spider",new Point(120,0));poisoner.Recover=0;EcoAdvance(ecoSpider,2);Check(poisoner.Wind>0&&poisoner.AttackRadius==EcosRules.VenomRadius,"venom telegraph locks radius");EcoAdvance(ecoSpider,45);Check(ecoSpider.Hazards.Any(h=>h.Element=="venom"&&h.Radius==EcosRules.VenomRadius),"venom hazard uses exact warning radius");
+var ecoBoss=new Run(data,19,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};var seals=ecoBoss.Spawn("boss",new Point(100,0));seals.Phase=3;seals.Hp=seals.MaxHp*.2f;seals.NextPattern=3;seals.Recover=0;EcoAdvance(ecoBoss,2);
+Check(seals.Pattern==3&&seals.Wind>0,"phase three seal windup");var sealCenters=Enumerable.Range(0,3).Select(j=>EcosRules.BossSeal(seals.Target,seals.Aim,j)).ToArray();EcoAdvance(ecoBoss,45);
+Check(sealCenters.All(c=>ecoBoss.Hazards.Exists(h=>(h.Pos-c).Len<.01f&&h.Radius==EcosRules.BossSealRadius)),"three staggered seal zones match geometry");
+string ecoDir=Path.Combine(Path.GetTempPath(),"ermo-ecos-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(ecoDir);
+try{var ecoProfile=new ProfileStore(Path.Combine(ecoDir,"profile"),data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts));
+    Check(ecoProfile.Settle("eco",false,false,0,90,0,0,false,"",eventMarks:16)&&ecoProfile.State.marks==16,"full event reward persists");
+    Check(ecoProfile.Settle("eco",false,false,0,90,0,0,false,"",eventMarks:16)&&ecoProfile.State.marks==16,"event receipt idempotent");
+    Check(ecoProfile.Settle("abandoned-eco",false,true,0,90,0,0,false,"",eventMarks:16)&&ecoProfile.State.marks==16,"abandon discards marks");
+    Check(!ecoProfile.Settle("invalid-eco",false,false,0,90,0,0,false,"",eventMarks:17),"invalid event reward rejected");
+}finally{Directory.Delete(ecoDir,true);}
+
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 
 var unityRoot=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(args[0]),"../../.."));

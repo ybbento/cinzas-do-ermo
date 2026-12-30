@@ -57,25 +57,25 @@ for i in range(45):
 assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
-assert data['version']=='2.1-unity.6' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.6"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+assert data['version']=='2.1-unity.7' and len(data['frames'])==138 and len(data['enemies'])==9 and len(hashes)==137
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.7"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
 assert len(data['gear'])==15 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
 assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
 assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
 assert Image.open(assets/'gear-catalog.png').size==(1254,1254)
 assert len(layout['heroPoses'])==15 and len(layout['enemyPoses'])==8
 assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
-assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(1550,1000)
+assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(2050,1300)
 ground=images['vale-ground'];assert ground.getchannel('A').getextrema()==(255,255)
 # Main trail is not a random visual corridor: sample its centre at 80 points.
 trail_colors={(79,81,69),(84,84,71),(89,87,74),(95,90,75),(100,94,79)}
 samples=[]
-for x in range(25,1525,19):
-    wx=x*2-1550; y=int((1000+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
+for x in range(25,2025,19):
+    wx=x*2-2050; y=int((1300+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
     samples.append(ground.getpixel((x,y))[:3] in trail_colors)
 assert sum(samples)/len(samples)>.9
-assert len(data['props'])==13 and len({f['id'] for f in data['props']})==13
-assert all(data['frames'][p['frame']]['sheet']=='props-v3' for p in data['props'])
+assert len(data['props'])==17 and len({f['id'] for f in data['props']})==17
+assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props') for p in data['props'])
 assert len([p for p in data['props'] if p['variantFrame']>=0])==3
 assert all(data['frames'][p['frame']]['cy']==data['frames'][p['variantFrame']]['cy'] for p in data['props'] if p['variantFrame']>=0)
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
@@ -86,4 +86,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 117 base + 270 variant pixel sprites, fixed pivots, 118 frames, 13 props + 3 variants, continuous trail, manifest and build contract')
+print('STATIC PASS: 137 base + 270 variant pixel sprites, fixed pivots, 138 frames, 17 props + 3 variants, continuous trail, manifest and build contract')

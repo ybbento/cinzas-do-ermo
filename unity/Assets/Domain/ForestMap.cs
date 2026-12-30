@@ -18,7 +18,7 @@ namespace Ermo.Production {
         public static bool Annulus(Point p,Point center,float radius,float halfWidth)=>Math.Abs((p-center).Len-radius)<=halfWidth;
     }
     public sealed class ForestMap {
-        public const float HalfWidth=1550,HalfHeight=1000;
+        public const float HalfWidth=2050,HalfHeight=1300; public const int MaxProps=160;
         public static readonly Point SpawnPoint=new Point(0,0);
         public readonly List<Prop> Props=new List<Prop>();
         private readonly List<Prop> solids=new List<Prop>();
@@ -38,6 +38,23 @@ namespace Ermo.Production {
                 float height=id=="pine"?112+Rand()*40:id=="deadTree"?104+Rand()*24:id=="rock"?59+Rand()*20:id=="stump"?48:42+Rand()*17;
                 if(Props.Exists(p=>(p.Pos-new Point(x,y)).Len2<82*82))continue;
                 Add(id,x,y,r,height,(int)(Rand()*4));
+            }
+            Expand();
+        }
+        // Outer reaches: deterministic additions, preserving the original inner Vale. Wide trail and
+        // open clearings keep the new landmarks traversable, irrespective of the seed.
+        public static string Sector(Point p)=>p.X< -1500?"Bosque dos Troncos":p.X>1500?"Ruínas do Vigia":Math.Abs(p.Y)>1000?"Franja das Brumas":"Trilha do Vale";
+        public static readonly Point[] Clearings={new Point(-1700,-420),new Point(1730,430),new Point(820,1110),new Point(-840,-1110)};
+        private void Expand(){
+            Add("deadTree",-1795,-665,22,142);Add("column",1755,670,24,105);Add("column",1835,700,24,98);
+            Add("ruin",1810,-640,42,106);Add("bones",-1850,390,0,49);Add("brazier",1690,-530,0,57);
+            for(int i=0;i<600&&Props.Count<MaxProps;i++){
+                float x=-1970+Rand()*3940,y=-1240+Rand()*2480;Point q=new Point(x,y);
+                if(Math.Abs(x)<1510&&Math.Abs(y)<980||Math.Abs(y-TrailY(x))<142||Array.Exists(Clearings,c=>(q-c).Len<245)||Props.Exists(p=>(q-p.Pos).Len<88))continue;
+                float pick=Rand();string id=x>1500?(pick<.33f?"column":pick<.55f?"ruin":pick<.80f?"rock":"shrub"):(pick<.38f?"deadTree":pick<.60f?"pine":pick<.8f?"rock":"shrub");
+                float radius=id=="column"?24:id=="ruin"?38:id=="rock"?26:id=="deadTree"?20:id=="pine"?21:0;
+                if(radius>0&&solids.Count>=64)continue;
+                Add(id,x,y,radius,id=="pine"?132:id=="deadTree"?125:id=="column"||id=="ruin"?105:id=="rock"?65:46,(int)(Rand()*4));
             }
         }
         private float Rand(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xffffff)/16777216f;}

@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.6
+# Cinzas do Ermo · 2.1-unity.7
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.5 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.6 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,13 @@ Continuação de 2.1-unity.5 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.7 — Ecos do Ermo
+- O Vale cresce de 3100 × 2000 para 4100 × 2600 unidades (+71,9% de área), preservando o núcleo, trilha, peregrino e rota do Eclipse. Bosque dos Troncos, Ruínas do Vigia e Franja das Brumas têm paletas distintas; até 160 objetos, 64 obstáculos sólidos e quatro clareiras reservadas. A seed aparece no minimapa; obstáculos são determinísticos. O terreno usa 2050 × 1300 pixels lógicos.
+- Um encontro sorteado aos 28 s: Invasão do Breu (6 inimigos), Caravana sitiada (15 s acumulados dentro de um círculo), Fragmentos da Ruptura (3 fragmentos por aproximação). Prazo 35 s. Baú da Vigília Quebrada aos 60 s, em outra clareira, 3 guardiões com variantes em 30 s. Aproximar, aceitar/recuar; só um encontro ativo, sem sobreposição com o Cervo ou chefe principal. A horda normal e cronômetro continuam enquanto o objetivo está ativo. Não há botão adicional de ataque.
+- Recompensa especial: 10 marcas + peça rara + 2 essências no evento; 6 marcas + peça rara/épica (35% épica) + 3 essências no baú. Falha não concede prêmio especial; loot normal dos abates permanece. Marcas e itens confirmados no fim da incursão, não no abandono; recibo idempotente, perfil v3 inalterado. Os dois baús narrativos comuns não foram substituídos.
+- Fiandeira do Brejo: veneno com área de aviso e dano atrasado, respeita resistência a veneno. Guardião Carcomido: pressão corpo a corpo. Quatro variantes canônicas: Furioso, Blindado, Regenerante, Volátil, sinalizadas por cor/ícone e descrição. Variação da horda a partir de 42 s, um variante normal por vez; até três adicionais no baú. Vigia do Breu fase 3 ganha três selos com detonações espaçadas, aviso com a mesma geometria e limpeza de ataques da fase anterior.
+- 16 novas poses de inimigo e quatro marcos originais, 138 entradas (137 sprites base + piso), 270 poses alternativas de armas preservadas. Pés e sombras compartilham pivô. HUD mostra prazo, objetivo, variante próxima, região e seed. Testes de domínio independentes do motor e inspeção dos assets; build, FPS e aceitação visual/controle real aguardam Unity 6.3 LTS local.
 
 ## 2.1-unity.6 — A Forja Ancestral
 - Maestria individual das sete armas: 1 XP por contato confirmado do ataque básico/forte, até 30 por incursão e +8 na vitória; nenhuma recompensa no abandono. Graus em 12/35/75/125 XP. Uma raiz e dois ramos por arma, cada um com dois níveis; escolha exclusiva permanente, requisitos e custo canônicos do catálogo native.13. Bônus só da arma equipada: dano, pressão, cadência, alcance, golpe forte, amplificação elemental ou cura por abate.
