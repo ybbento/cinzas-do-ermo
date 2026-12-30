@@ -1,0 +1,10 @@
+/Assets/Resources/ErmoContent/
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/UserSettings/
+/output/
+/tests/bin/
+/tests/obj/
+*.csproj.user
