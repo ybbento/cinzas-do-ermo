@@ -97,10 +97,10 @@ jobs:
           $lab = (Resolve-Path $env:LAB).Path
           $package = "$env:RUNNER_TEMP/engine-lab"
           New-Item -ItemType Directory -Force "$package/bin" | Out-Null
-          & $env:GODOT --headless --path "$lab/godot" --editor --import --quit
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $env:GODOT --headless --path "$lab/godot" --export-release "Windows Desktop" "$package/bin/ErmoBench_Godot.exe"
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$package/bin/ErmoBench_Godot.exe")) { throw 'Godot export failed' }
+          & $env:GODOT --headless --path "$lab/godot" --editor --import --quit 2>&1 | Tee-Object "$package/godot-import.log"
+          if ($LASTEXITCODE -ne 0 -or (Get-Content "$package/godot-import.log" -Raw) -match 'ERROR:') { throw 'Godot import failed' }
+          & $env:GODOT --headless --path "$lab/godot" --export-release "Windows Desktop" "$package/bin/ErmoBench_Godot.exe" 2>&1 | Tee-Object "$package/godot-export.log"
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$package/bin/ErmoBench_Godot.exe") -or (Get-Content "$package/godot-export.log" -Raw) -match 'ERROR:') { throw 'Godot export failed' }
           $log="$package/godot-smoke.log"
           $out="$package/godot-smoke.jsonl"
           $p=Start-Process "$package/bin/ErmoBench_Godot.exe" -ArgumentList @('--headless','--log-file',"`"$log`"",'--','--core',"`"--out=$out`"") -PassThru
