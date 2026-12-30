@@ -16,7 +16,7 @@ for i,f in enumerate(data['frames']):
     im=images[f['sheet']];w,h=im.size
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
-    if f['sheet'] in ('vale-ground','frost-ground'):continue
+    if f['sheet'] in ('vale-ground','frost-ground','crypt-ground'):continue
     cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
     assert b and min(b[:2])>0 and max(b[2:])<96,(i,b)
     assert set(a.getdata())=={0,255},i
@@ -57,11 +57,11 @@ for i in range(45):
 assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
-assert data['version']=='2.1-unity.9' and len(data['frames'])==173 and len(data['enemies'])==12 and len(hashes)==171
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.9"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+assert data['version']=='2.1-unity.10' and len(data['frames'])==206 and len(data['enemies'])==15 and len(hashes)==203
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.10"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
 assert [f['id'] for f in data['factions']]==['iron','ash','veil'] and len(data['buildings'])==5
 assert data['chronicle']['id']=='lament' and data['chronicle']['tracksReward']==7 and len(data['clues'])==3
-assert len(data['gear'])==15 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
+assert len(data['gear'])==17 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
 assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
 assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
 assert Image.open(assets/'gear-catalog.png').size==(1254,1254)
@@ -76,8 +76,8 @@ for x in range(25,2025,19):
     wx=x*2-2050; y=int((1300+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
     samples.append(ground.getpixel((x,y))[:3] in trail_colors)
 assert sum(samples)/len(samples)>.9
-assert len(data['props'])==27 and len({f['id'] for f in data['props']})==27
-assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props') for p in data['props'])
+assert len(data['props'])==35 and len({f['id'] for f in data['props']})==35
+assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props','crypt-props') for p in data['props'])
 assert len([p for p in data['props'] if p['variantFrame']>=0])==3
 assert all(data['frames'][p['frame']]['cy']==data['frames'][p['variantFrame']]['cy'] for p in data['props'] if p['variantFrame']>=0)
 # The visual ice footprint matches the source coordinates and the second canonical contract.
@@ -90,6 +90,16 @@ for wx,wy in [(-910,-400),(380,460),(1110,-460)]:
     assert snow.getpixel((x,y))[2]>120
     assert snow.getpixel((x+70,y))[2]>130
     assert snow.getpixel((x+78,y))[2]<125
+crypt=data['crypt'];assert crypt['id']=='crypt' and crypt['duration']==0 and crypt['reward']==19 and crypt['bossId']=='cryptwarden' and crypt['terrainFrame']==197
+assert data['chronicle']['archiveReward']==22 and {g['id'] for g in data['gear'][-2:]}=={'archiveVest','archiveSeal'}
+assert Image.open(assets/'crypt-icons.png').size==(192,96)
+dungeon=images['crypt-ground'];assert dungeon.size==(2050,1300) and dungeon.getchannel('A').getextrema()==(255,255)
+rooms=[(0,0),(-1160,0),(1160,0),(-1160,-810),(1160,-810),(-1160,810),(1160,810)]
+def floor(x,y):return any(abs(x-a)<=445 and abs(y-b)<=300 for a,b in rooms) or abs(x)<=1160 and abs(y)<=115 or abs(x+1160)<=115 and abs(y)<=810 or abs(x-1160)<=115 and abs(y)<=810
+for x in range(-1930,1931,31):
+    for y in range(-1190,1191,31):
+        px=(x+2050)//2;py=(y+1300)//2
+        assert (dungeon.getpixel((px,py))[0]>=45)==floor(px*2-2050,py*2-1300),(x,y)
 imports=(root/'Assets/Editor/PixelImports.cs').read_text();assert 'maxTextureSize=4096' in imports and 'TextureImporterNPOTScale.None' in imports and 'TextureImporterCompression.Uncompressed' in imports
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
@@ -99,4 +109,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 171 base + 270 variant pixel sprites, fixed pivots, 173 frames, 27 props + 3 variants, two terrains, ice footprints, manifest and build contract')
+print('STATIC PASS: 203 base + 270 variant pixel sprites, fixed pivots, 206 frames, 35 props + 3 variants, three terrains, ice and crypt floor footprints, manifest and build contract')

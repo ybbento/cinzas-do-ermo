@@ -3,7 +3,7 @@ using System;
 namespace Ermo.Production {
     // Rendering-only decisions: deterministic, no gameplay RNG, no changes to run timings.
     public static class VisualArt {
-        public const int HeroStride=15, EnemyStride=8, FrameCount=173;
+        public const int HeroStride=15, EnemyStride=8, FrameCount=206;
         public static int Face(Point dir)=>Math.Abs(dir.X)>Math.Abs(dir.Y)?2:dir.Y<0?1:0;
         public static int HeroFrame(Point dir,bool dash,bool moving,float distance,int tick,int action,bool anticipating,float impactLeft){
             int face=Face(dir)*HeroStride;

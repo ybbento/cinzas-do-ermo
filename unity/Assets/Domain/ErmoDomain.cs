@@ -12,8 +12,8 @@ namespace Ermo.Production {
     [Serializable] public class Frame { public string sheet; public int x,y,w,h; public float cx,cy,cw; }
     [Serializable] public class PropFrame { public string id; public int frame,variantFrame=-1; }
     [Serializable] public class Content {
-        public RegionDef frost;public ClueDef winterCache;
-        public Content ForRegion(string id){if(id=="forest"){if(regionId!="forest")throw new InvalidOperationException("Use root content");return this;}if(id!="frost"||frost==null)throw new ArgumentException(id);var selected=(Content)MemberwiseClone();selected.regionId=frost.id;selected.regionName=frost.name;selected.regionDesc=frost.desc;selected.duration=frost.duration;selected.reward=frost.reward;selected.bossId=frost.bossId;selected.eliteId=frost.eliteId;selected.waves=frost.waves;selected.terrainFrame=selected.trailFrame=frost.terrainFrame;return selected;}
+        public RegionDef frost,crypt;public ClueDef winterCache,archiveCache;
+        public Content ForRegion(string id){if(id=="forest"){if(regionId!="forest")throw new InvalidOperationException("Use root content");return this;}var region=id=="frost"?frost:id=="crypt"?crypt:null;if(region==null)throw new ArgumentException(id);var selected=(Content)MemberwiseClone();selected.regionId=region.id;selected.regionName=region.name;selected.regionDesc=region.desc;selected.duration=region.duration;selected.reward=region.reward;selected.bossId=region.bossId;selected.eliteId=region.eliteId;selected.waves=region.waves;selected.terrainFrame=selected.trailFrame=region.terrainFrame;return selected;}
         public FactionDef[] factions;public BuildingDef[] buildings;public ClueDef[] clues;public ChronicleDef chronicle;
         public string version,heroId,heroName,heroTitle,heroDesc,regionId,regionName,regionDesc,bossId,eliteId;
         public float heroDamage,skillCd,duration; public int reward,terrainFrame,trailFrame; public PropFrame[] props; public StoryDef story; public SecretDef secret;
@@ -48,6 +48,10 @@ namespace Ermo.Production {
     public sealed class Run {
         public const int Cap=160; public const float Dt=1f/60;
         public readonly Content Data; public readonly ForestMap Map;public bool IsWinter=>Data.regionId=="frost";public bool OnIce=>IsWinter&&WinterRules.OnIce(Pos);public int WinterKills{get;private set;}public bool WinterCacheFound{get;private set;}
+        public bool IsCrypt=>Data.regionId=="crypt";public bool IsForest=>Data.regionId=="forest";
+        public int CryptSeals{get;private set;} public int ActiveSeal{get;private set;}=-1;public int SealRemaining=>ActiveSeal<0?0:Enemies.FindAll(e=>!e.Dead&&e.Encounter=="seal-"+ActiveSeal).Count;
+        public bool ArchiveCacheFound{get;private set;}public bool SecretVisited{get;private set;}public int ArchiveProcs{get;private set;}
+        private readonly bool[] sealDone=new bool[3];private readonly float[] trapTimers=new float[4];private readonly bool[] roomVisited=new bool[7];private float archiveClock;private bool guardTalent;
         private uint rng,lootRng,ecosRng,layoutRng,variantRng; private readonly HashSet<int> clearedPhaseOwners=new HashSet<int>(); public readonly int Seed; private int weaponHits,materialDrops; private float critHealClock; private bool lastStand;
         public readonly LootBundle Loot=new LootBundle(); public readonly Loadout Kit; public int MasteryXP{get;private set;} public readonly string Oil; public readonly bool Tonic; public string WeaponId=>Kit.Weapon?.id??"blade";
         private bool Legendary(string id)=>Kit.Legendary.Contains(id); private bool Set(string id)=>Kit.Sets.Contains(id);
@@ -72,7 +76,7 @@ namespace Ermo.Production {
         public bool Moving,EliteDefeated,SecretActive,EclipseDiscovered; public int OpenedChests,SecretWins;
         public string StoryChoiceId="",StoryOutcome="",ExplorationNotice="";
         public readonly List<string> Clues=new List<string>(3);public readonly CampaignProgress Campaign;
-        public bool CampaignEnabled{get;private set;} public ClueDef PendingClue=>PendingSite!=null&&PendingSite.Kind=="clue"?(PendingSite.Id=="winterCache"?Data.winterCache:CampaignRules.Clue(Data,PendingSite.Id)):null;
+        public bool CampaignEnabled{get;private set;} public ClueDef PendingClue=>PendingSite!=null&&PendingSite.Kind=="clue"?(PendingSite.Id=="winterCache"?Data.winterCache:PendingSite.Id=="archiveCache"?Data.archiveCache:CampaignRules.Clue(Data,PendingSite.Id)):null;
         public float NoticeTime; public Site PendingSite; private Site suppressed; private Point secretSpawn;
         private readonly bool exploration;
         public readonly List<Site> Sites=new List<Site>(EcosRules.SiteCap);
@@ -94,7 +98,7 @@ namespace Ermo.Production {
             if(talents!=null)foreach(var t in data.talents)if(talents.Contains(t.id)){
                 var s=t.stats;Damage+=s.damage;Range+=s.range;Finish+=s.edrikFinish;Amp+=s.skillAmp;MaxHp+=s.maxhp;WardExtra+=s.edrikWard;Defense+=s.defense;WardCut+=s.edrikWardCut;KillHeal+=s.killHeal;
             }
-            StoryChoiceId=storyChoice??"";exploration=enableExploration;
+            StoryChoiceId=storyChoice??"";exploration=enableExploration;guardTalent=talents!=null&&talents.Contains("guard");
             if(StoryChoiceId!=""){var choice=Array.Find(data.story.choices,c=>c.id==StoryChoiceId);if(choice==null)throw new ArgumentException("Unknown story choice");
                 MaxHp+=choice.stats.maxhp;Damage+=choice.stats.damage;StoryOutcome=choice.outcome;}
             var g=Kit.Stats;Damage+=g.damage;Range+=g.range+(Kit.Weapon?.reachBonus??0);Speed+=g.speed;RunePower+=g.runePower;Crit=Min(.70f,Crit+g.crit);MaxHp+=g.maxhp;Defense+=g.defense;SteelRes=Min(.60f,g.resSteel);ArcaneRes=Min(.60f,g.resArcane);VenomRes=Min(.60f,g.resVenom);AbilityCut=Min(.5f,g.abilityCut);Interval*=Max(.40f,1-g.intervalCut)*WeaponTempo;Regen+=g.heal;Magnet+=g.magnet;Amp+=g.skillAmp;WardExtra+=g.shieldExtra;
@@ -103,16 +107,53 @@ namespace Ermo.Production {
             if(Campaign.faction!="")ApplyCouncil(CampaignRules.Faction(data,Campaign.faction).stats,CampaignRules.Rank(Campaign.reputation));
             if(Campaign.Level("infirmary")>0)Potions+=Campaign.Level("infirmary")==3?2:1;
             Oil=supplies?.Oil??"";Tonic=supplies?.Tonic??false;if(Tonic)MaxHp+=15;if(supplies?.Potion??false)Potions++;KillHeal+=g.killHeal;if(Kit.Specialization=="vanguard")WardExtra+=.6f;Hp=MaxHp;
-            if(exploration&&!IsWinter){if(StoryChoiceId=="")Sites.Add(new Site(data.story.id,"story",new Point(-125,0)));else InstallSecret();}
+            if(exploration&&IsForest){if(StoryChoiceId=="")Sites.Add(new Site(data.story.id,"story",new Point(-125,0)));else InstallSecret();}
+            if(IsCrypt)for(int i=0;i<3;i++)Sites.Add(new Site("seal-"+i,"cryptseal",CryptRules.Seals[i]));
             if(CampaignEnabled&&IsWinter&&!Campaign.winterCache)Sites.Add(new Site("winterCache","clue",Map.Resolve(WinterRules.CachePos,35)));
-            if(CampaignEnabled&&!IsWinter&&Campaign.Stage==0)foreach(var q in Data.clues)if(!Campaign.HasClue(q.id)){Point pos=new Point(q.x,ForestMap.TrailY(q.x));Sites.Add(new Site(q.id,"clue",Map.Resolve(pos,35)));}
+            if(CampaignEnabled&&IsForest&&Campaign.Stage==0)foreach(var q in Data.clues)if(!Campaign.HasClue(q.id)){Point pos=new Point(q.x,ForestMap.TrailY(q.x));Sites.Add(new Site(q.id,"clue",Map.Resolve(pos,35)));}
+        }
+        private void CryptStep(){
+            if(!IsCrypt)return;
+            for(int i=0;i<trapTimers.Length;i++){
+                trapTimers[i]=Down(trapTimers[i]);var q=CryptRules.Traps[i];
+                if(trapTimers[i]<=0&&Shape.Disc(Pos,q,CryptRules.TrapTrigger)&&Hazards.Count<64){
+                    trapTimers[i]=CryptRules.TrapCooldown;Hazards.Add(new Hazard{Pos=q,Radius=CryptRules.TrapRadius,Left=CryptRules.TrapWind,Total=CryptRules.TrapWind,Damage=25,Owner=-100-i,Source="Laje de ossos",Element="steel"});Notice("Armadilha armada · afasta-te da laje");
+                }
+            }
+            int room=CryptRules.Room(Pos);
+            if(room==5&&!SecretVisited){
+                SecretVisited=true;Notice("Nicho dos Esquecidos · um registro escondido");
+                if(CampaignEnabled&&!Campaign.archiveCache)Sites.Add(new Site("archiveCache","clue",CryptRules.Cache));
+            }
+            if(ActiveSeal>=0&&SealRemaining==0){
+                sealDone[ActiveSeal]=true;Sites.Find(s=>s.Id=="seal-"+ActiveSeal).Used=true;CryptSeals++;ActiveSeal=-1;Notice("Selo rompido · "+CryptSeals+"/3"+(CryptSeals==3?" · o Arquivo está aberto":""));
+            }
+            if(ActiveSeal<0&&!bossSpawned){
+                for(int i=0;i<3;i++){
+                    if(sealDone[i]||(Pos-CryptRules.Seals[i]).Len>98||Enemies.Count>Cap-6)continue;
+                    ActiveSeal=i;for(int j=0;j<6;j++){
+                        var foe=Spawn(CryptRules.GuardIds[(j+i+Math.Abs(Seed%6))%6],CryptRules.GuardPosition(CryptRules.Seals[i],j));
+                        foe.Encounter="seal-"+i;foe.Recover=1.25f;
+                    }
+                    Notice("Selo desperto · derrota os seis guardiões");break;
+                }
+            }
+            if(room>=0&&!roomVisited[room]&&room!=0&&room!=6&&Enemies.Count<=Cap-2){
+                roomVisited[room]=true;
+                // Small one-time patrol: the seal squads remain the principal challenge.
+                if(room==2||room==5){var c=CryptRules.Rooms[room];Spawn("scribe",Map.Resolve(c+new Point(-210,-20),18)).Recover=1.4f;Spawn("boneguard",Map.Resolve(c+new Point(210,-20),18)).Recover=1.4f;}
+            }
+            if(!bossSpawned&&CryptSeals==3&&room==6&&(Pos-CryptRules.BossRoom).Len<245&&Enemies.Count<=Cap-2){
+                var c=CryptRules.BossRoom;var q=c+new Point(Pos.X>c.X?-200:200,0);Spawn(Data.bossId,q).Recover=2;Spawn(Data.eliteId,c+new Point(0,-190)).Recover=2;bossSpawned=eliteSpawned=true;Notice("ARQUIVISTA DOS OSSOS · o último epitáfio");
+            }
         }
         private void ApplyCouncil(CouncilStats stats,int rank){
             Damage+=stats.damage*rank;Defense=Min(.75f,Defense+stats.defense*rank);MaxHp+=stats.maxhp*rank;Regen+=stats.heal*rank;RunePower+=stats.runePower*rank;AbilityCut=Min(.50f,AbilityCut+stats.abilityCut*rank);Magnet+=stats.magnet*rank;
         }
         public bool ConfirmClue(string id){
             var q=PendingClue;if(State==RunState.Evidence&&q!=null&&q.id=="winterCache"&&id==q.id&&IsWinter&&!Campaign.winterCache&&!WinterCacheFound){WinterCacheFound=true;PendingSite.Used=true;PendingSite=null;State=RunState.Running;Notice("Abrigo registrado · saque no retorno");return true;}
-            if(State!=RunState.Evidence||q==null||q.id!=id||q.id=="winterCache"||Campaign.HasClue(id)||Clues.Contains(id)||Clues.Count>=3)return false;
+            if(State==RunState.Evidence&&q!=null&&q.id=="archiveCache"&&id==q.id&&IsCrypt&&!Campaign.archiveCache&&!ArchiveCacheFound){ArchiveCacheFound=true;PendingSite.Used=true;PendingSite=null;State=RunState.Running;Notice("Registro dos esquecidos · recompensa no retorno");return true;}
+            if(State!=RunState.Evidence||q==null||q.id!=id||q.id=="archiveCache"||q.id=="winterCache"||Campaign.HasClue(id)||Clues.Contains(id)||Clues.Count>=3)return false;
             Clues.Add(id);PendingSite.Used=true;PendingSite=null;State=RunState.Running;Notice("Pista registrada · "+q.name+" · será salva no retorno");return true;
         }
         private void Notice(string text){ExplorationNotice=text;NoticeTime=3.3f;}
@@ -134,7 +175,7 @@ namespace Ermo.Production {
             foreach(var site in Sites){
                 if(site.Used||site==suppressed||(site.Pos-Pos).Len>58||!Map.Clear(Pos,site.Pos))continue;
                 if(site.Kind=="event"||site.Kind=="cursed"){if(ActiveEncounter!=null||bossSpawned||SecretActive||Time>=Data.duration)continue;PendingSite=site;State=RunState.Encounter;return;}
-                if(site.Kind=="clue"){if(ActiveEncounter!=null||bossSpawned||SecretActive||Time>=Data.duration)continue;PendingSite=site;State=RunState.Evidence;return;}
+                if(site.Kind=="clue"){if(ActiveEncounter!=null||bossSpawned||SecretActive||!IsCrypt&&Time>=Data.duration)continue;PendingSite=site;State=RunState.Evidence;return;}
                 if(site.Kind=="story"){PendingSite=site;State=RunState.Story;return;}
                 if(site.Kind=="chest"){site.Used=true;OpenedChests++;Notice("Baú aberto · +4 marcas ao concluir a incursão ("+OpenedChests+"/2)");continue;}
                 if(site.Kind=="secret"){
@@ -165,7 +206,7 @@ namespace Ermo.Production {
         private float VariantRand(){variantRng^=variantRng<<13;variantRng^=variantRng>>17;variantRng^=variantRng<<5;return (variantRng&0xffffff)/16777216f;}
         private string PickVariant(){return Data.variants[(int)(VariantRand()*Data.variants.Length)].id;}
         private void PlaceEncounters(){
-            if(!exploration)return;
+            if(!exploration||IsCrypt)return;
             if(!eventPlaced&&Time>=28){eventPlaced=true;string id=new[]{"invasion","caravan","salvage"}[(int)(LayoutRand()*3)];PlaceEncounter(id,(int)(LayoutRand()*4));}
             if(!chestPlaced&&Time>=60){chestPlaced=true;int j=(int)(LayoutRand()*4);for(int i=0;i<4;i++){int n=(j+i)%4;if(!Encounters.Exists(e=>(e.Site.Pos-Map.EventClearings[n]).Len<200)){PlaceEncounter("cursed",n);break;}}}
         }
@@ -216,7 +257,7 @@ namespace Ermo.Production {
                 var item=RegionalGear(LootRand());Loot.AddGear(Data,item.id,rarity,lootRng);Notice("Achado · "+item.name+" · "+Data.rarities[Arsenal.Rank(Data,rarity)].name);
             }
         }
-        private GearDef RegionalGear(float roll)=>IsWinter?Arsenal.Def(Data,WinterRules.LootPool[(int)(roll*WinterRules.LootPool.Length)]):Data.gear[(int)(roll*Data.gear.Length)];
+        private GearDef RegionalGear(float roll)=>IsCrypt?Arsenal.Def(Data,CryptRules.LootPool[(int)(roll*CryptRules.LootPool.Length)]):IsWinter?Arsenal.Def(Data,WinterRules.LootPool[(int)(roll*WinterRules.LootPool.Length)]):Data.gear[(int)(roll*15)];
         private bool previousDusk;
         private float Rand(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xffffff)/16777216f;}
         private static float Max(float a,float b)=>Math.Max(a,b);
@@ -263,7 +304,7 @@ namespace Ermo.Production {
                 var field=ActiveEncounter;if(field!=null&&e.Encounter==field.Def.id)field.Slain++;RecordLoot(e);if(Legendary("bellcharm"))skillClock=Max(0,skillClock-.5f);Hp=Min(MaxHp,Hp+KillHeal);if(Pickups.Count<400)Pickups.Add(new Pickup{Pos=e.Pos,Value=e.Def.xp});else Pickups[0].Value+=e.Def.xp;
                 if(e.Def.id==Data.eliteId)EliteDefeated=true;
                 if(e.Secret){SecretWins++;SecretActive=false;Hp=Min(MaxHp,Hp+30);Potions++;clearedSecretOwner=e.Uid;Notice(Data.secret.title+" derrotado · caçada principal continua");}
-                else if(e.Boss)winPending=true;}
+                else if(e.Boss&&(!IsCrypt||CryptSeals==3)){winPending=true;if(IsCrypt)clearedPhaseOwners.Add(e.Uid);}}
             else if(e.Boss){int old=e.Phase;e.Phase=e.Hp<e.MaxHp*.34f?3:e.Hp<e.MaxHp*.67f?2:1;if(e.Phase>old){e.Wind=0;e.Recover=1.15f;e.NextPattern=0;clearedPhaseOwners.Add(e.Uid);Fx("phase",e.Pos,126,.65f,AttackDirection);}}
         }
         private void WeaponHit(Enemy e,float amount,float pressure,string source){
@@ -289,7 +330,7 @@ namespace Ermo.Production {
             bool hit=false;
             foreach(var foe in Enemies){if(foe.Dead||!Shape.Sector(foe.Pos,Pos,aim,radius+foe.Def.radius,cosine)||!Map.Clear(Pos,foe.Pos))continue;
                 bool mark=foe.Mark>0;WeaponHit(foe,Damage*power*(form==2&&mark?(WeaponId=="fang"?1.65f:1.28f):1)*(form==3?1+Finish:1),((form==1?15:form==2?27:50)+(form==2&&mark?18:0))*WeaponPressure,form==1?"Talho":form==2?"Estocada":"Ceifa");
-                if(form==2){if(mark)MarksConsumed++;foe.Mark=0;}else foe.Mark=4;hit=true;
+                if(form==2){if(mark){MarksConsumed++;if(Legendary("archiveSeal")&&Rank("chain")>0&&archiveClock<=0){chainClock=Max(0,chainClock-(WeaponId=="fang"?1.8f:1.0f));archiveClock=2.5f;ArchiveProcs++;Fx("salt",Pos,42,.25f,aim);}}foe.Mark=0;}else foe.Mark=4;hit=true;
             }
             if(hit){if(form==3&&Combo==2&&comboLeft>0)ComboFinishes++;Combo=form;comboLeft=3;Bravery=Math.Min(6,Bravery+(form==3?2:1));}
             if(hit){if(form==3&&Kit.Specialization=="duelist")heavyClock=Max(0,heavyClock-.8f);weaponHits++;if(WeaponId=="runeaxe"&&form==3){WeaponProcs++;Pulse(100,RunePower*.32f,true,18,"salt","Inscrição do machado");}
@@ -307,7 +348,7 @@ namespace Ermo.Production {
             if(Rank("rift")>0){EvolutionTriggers++;Point end=Pos+aim*(Range+100);
                 foreach(var foe in Enemies)if(!foe.Dead&&Shape.Capsule(foe.Pos,Pos,end,44+foe.Def.radius)&&Map.Clear(Pos,foe.Pos))HurtEnemy(foe,RunePower*.65f,true,26,"Fenda do Vigia");
                 Fx("rift",Pos,(end-Pos).Len,.45f,aim);}
-            if(riposte&&hit){Ripostes++;Bravery=Math.Min(6,Bravery+2);if(Rank("revenge")>0)Vow();}
+            if(riposte&&hit){if(Legendary("archiveVest")&&guardTalent&&WeaponId=="mace"){Shield=Max(Shield,1.4f);Pulse(94,RunePower*.30f,true,18,"salt","Voto do Inventário");ArchiveProcs++;}Ripostes++;Bravery=Math.Min(6,Bravery+2);if(Rank("revenge")>0)Vow();}
         }
         private void Vow(){
             if(Rank("vow")==0)return;Vows++;bool evolved=Rank("revenge")>0;
@@ -358,6 +399,8 @@ namespace Ermo.Production {
             if(e.Secret){int n=e.Phase==3?6:4;for(int i=0;i<n;i++)Fire(e,aim.Rotate(6.2831853f*i/n),1,310,1.7f);
                 if(e.Phase>=2&&Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=82,Left=.6f,Total=.6f,Damage=e.AttackDamage,Annulus=true,Owner=e.Uid,Source=e.Def.name});return;}
             if(a=="orb"){Fire(e,aim,.8f);return;}
+            if(a=="curse"){if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=CryptRules.CurseRadius,Left=.75f,Total=.75f,Damage=e.AttackDamage,Owner=e.Uid,Source=e.Def.name});return;}
+            if(e.Def.id=="cryptwarden"&&e.Pattern==3){for(int j=0;j<3;j++)if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=CryptRules.BoneRune(e.Target,e.Aim,j),Radius=CryptRules.BoneRadius,Left=.85f+.3f*j,Total=.85f+.3f*j,Damage=e.AttackDamage,Owner=e.Uid,Source=e.Def.name});return;}
             if(a=="venom"){if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=e.Target,Radius=EcosRules.VenomRadius,Left=.8f,Total=.8f,Damage=e.AttackDamage,Owner=e.Uid,Source=e.Def.name,Element="venom"});return;}
             if(e.Def.id=="frostboss"&&e.Pattern==3){for(int j=0;j<3;j++)if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=WinterRules.Crystal(e.Target,e.Aim,j),Radius=WinterRules.CrystalRadius,Left=.85f+.24f*j,Total=.85f+.24f*j,Damage=e.AttackDamage,Owner=e.Uid,Source=e.Def.name});return;}
             if(e.Boss&&e.Pattern==3){for(int j=0;j<3;j++)if(Hazards.Count<64)Hazards.Add(new Hazard{Pos=EcosRules.BossSeal(e.Target,e.Aim,j),Radius=EcosRules.BossSealRadius,Left=.65f+.25f*j,Total=.65f+.25f*j,Damage=e.AttackDamage*.9f,Owner=e.Uid,Source=e.Def.name});return;}
@@ -376,19 +419,20 @@ namespace Ermo.Production {
             if(e.Dead)return;e.SinceHit+=Dt;e.Hp=Min(e.MaxHp,e.Hp+EcosRules.Regeneration(e.Variant,e.SinceHit,e.MaxHp)*Dt);e.Mark=Down(e.Mark);e.Flash=Down(e.Flash);e.StrikeLeft=Down(e.StrikeLeft);e.Previous=e.Pos;e.Recover=Down(e.Recover);e.Stagger=Down(e.Stagger);e.BreakLock=Down(e.BreakLock);e.PressureHold=Down(e.PressureHold);if(e.PressureHold<=0)e.Pressure=Max(0,e.Pressure-18*Dt);
             if(e.Stagger>0)return;
             if(e.Wind>0){e.Wind=Down(e.Wind);if(e.Wind<=0){Attack(e);e.StrikeLeft=.24f;e.Recover=e.Boss?1.0f-.13f*(e.Phase-1):1.3f;}return;}
-            Point delta=Pos-e.Pos;float reach=e.Def.attack=="venom"?180:e.Def.attack=="orb"?230:e.Def.attack=="pounce"?95:e.Def.id=="frostboss"?180:e.Boss?125:e.Def.radius+43;
+            Point delta=Pos-e.Pos;float reach=e.Def.attack=="curse"?240:e.Def.attack=="venom"?180:e.Def.attack=="orb"?230:e.Def.attack=="pounce"?95:(e.Def.id=="frostboss"||e.Def.id=="cryptwarden")?180:e.Boss?125:e.Def.radius+43;
             if(delta.Len<=reach&&e.Recover<=0&&(e.Boss||activeThreats<ThreatLimit)&&Map.Clear(e.Pos,Pos)){
                 Point lead=PlayerVelocity*.22f;if(lead.Len>60)lead=lead.Unit*60;
-                e.Target=e.Def.attack=="orb"||e.Def.attack=="pounce"||e.Def.attack=="venom"?Pos+lead:Pos;
+                e.Target=e.Def.attack=="orb"||e.Def.attack=="pounce"||e.Def.attack=="venom"||e.Def.attack=="curse"?Pos+lead:Pos;
                 if(e.Def.attack=="pounce")e.Target=Map.Move(e.Pos,e.Target-e.Pos,e.Def.radius*.65f);
                 e.Aim=(e.Target-e.Pos).Unit;if(e.Aim.Len2<.01f)e.Aim=new Point(1,0);
                 e.Pattern=e.Boss&&!e.Secret?e.NextPattern++%(e.Phase==3?4:3):0;if(!e.Boss)activeThreats++;
-                e.AttackRadius=e.Secret?154+22*(e.Phase-1):e.Def.id=="frostboss"?116:e.Boss?100:e.Def.attack=="venom"?EcosRules.VenomRadius:e.Def.attack=="slam"?78:e.Def.attack=="pounce"?34:e.Def.radius+20;
-                e.Wind=e.Def.attack=="venom"?.72f:e.Def.attack=="pounce"?.48f:e.Def.id=="frostboss"?1.02f-.09f*(e.Phase-1):e.Boss?.86f-.07f*(e.Phase-1):e.Def.attack=="slam"?.66f:.44f;e.WindTotal=e.Wind;return;
+                e.AttackRadius=e.Secret?154+22*(e.Phase-1):e.Def.id=="frostboss"?116:e.Boss?100:e.Def.attack=="curse"?CryptRules.CurseRadius:e.Def.attack=="venom"?EcosRules.VenomRadius:e.Def.attack=="slam"?78:e.Def.attack=="pounce"?34:e.Def.radius+20;
+                e.Wind=e.Def.attack=="curse"?.92f:e.Def.attack=="venom"?.72f:e.Def.attack=="pounce"?.48f:e.Def.id=="frostboss"?1.02f-.09f*(e.Phase-1):e.Boss?.86f-.07f*(e.Phase-1):e.Def.attack=="slam"?.66f:.44f;e.WindTotal=e.Wind;return;
             }
             if(e.StrikeLeft>0||(e.Def.attack=="slam"&&e.Recover>.65f)||e.Boss&&e.Recover>.65f)return;
             bool clear=Map.Clear(e.Pos,Pos);Point steer=new Point(0,0);float sign=e.Uid%2==0?1:-1;
-            if(!clear)steer=delta.Unit;
+            if(!clear)steer=IsCrypt?(CryptRules.Waypoint(e.Pos,Pos)-e.Pos).Unit:delta.Unit;
+            else if(e.Def.attack=="curse"){if(delta.Len<145)steer=delta.Unit*(-1);else if(delta.Len>205)steer=delta.Unit;else steer=delta.Unit.Rotate(sign*1.57f)*.4f;}
             else if(e.Def.attack=="venom"){if(delta.Len<100)steer=delta.Unit*(-1);else if(delta.Len>165)steer=delta.Unit;else steer=delta.Unit.Rotate(sign*1.57f)*.5f;}
             else if(e.Def.attack=="orb"){if(delta.Len<150)steer=delta.Unit*(-1)+delta.Unit.Rotate(sign*1.57f)*.25f;else if(delta.Len>215)steer=delta.Unit;else steer=delta.Unit.Rotate(sign*1.57f)*.65f;}
             else if(e.Def.attack=="pounce"&&delta.Len>reach*.65f)steer=(delta.Unit+delta.Unit.Rotate(sign*1.57f)*(delta.Len>200?.18f:.48f)).Unit;
@@ -412,7 +456,7 @@ namespace Ermo.Production {
         }
         public void Step(Point move,bool dash){
             if(State!=RunState.Running)return;Tick++;Time=Tick*Dt;ImpactVisualLeft=Down(ImpactVisualLeft);PlayerFlash=Down(PlayerFlash);NoticeTime=Down(NoticeTime);
-            DashClock=Down(DashClock);DashLeft=Down(DashLeft);inv=Down(inv);Shield=Down(Shield);counter=Down(counter);Animation=Down(Animation);comboLeft=Down(comboLeft);actionClock=Down(actionClock);autoClock=Down(autoClock);heavyClock=Down(heavyClock);wardClock=Down(wardClock);skillClock=Down(skillClock);chainClock=Down(chainClock);critHealClock=Down(critHealClock);if(comboLeft<=0)Combo=0;
+            DashClock=Down(DashClock);DashLeft=Down(DashLeft);inv=Down(inv);Shield=Down(Shield);counter=Down(counter);Animation=Down(Animation);comboLeft=Down(comboLeft);actionClock=Down(actionClock);autoClock=Down(autoClock);heavyClock=Down(heavyClock);wardClock=Down(wardClock);skillClock=Down(skillClock);chainClock=Down(chainClock);critHealClock=Down(critHealClock);archiveClock=Down(archiveClock);if(comboLeft<=0)Combo=0;
             if(Shield<=0)wardCharge=false;
             if(echo>0){echo=Down(echo);if(echo<=0)Pulse(180,Damage*.6f*(1+Amp),false,27,"oath","Juramento");}
             if(sealEcho>0){sealEcho=Down(sealEcho);if(sealEcho<=0){EvolutionTriggers++;Shield=Max(Shield,1.2f);Pulse(142+17*Rank("rune"),RunePower*.7f,true,30,"voidseal","Selo do Vazio");}}
@@ -422,22 +466,22 @@ namespace Ermo.Production {
             for(int i=Trails.Count-1;i>=0;i--){Trails[i].Left-=Dt;if(Trails[i].Left<=0)Trails.RemoveAt(i);}
             if(DashLeft>0&&Tick%4==0){if(Trails.Count>=6)Trails.RemoveAt(0);Trails.Add(new Trail{Pos=oldPos,Aim=dashAim,Left=.28f});}
             PlayerVelocity=(Pos-oldPos)*(1/Dt);StepDistance+=(Pos-oldPos).Len;Moving=(Pos-oldPos).Len2>.0001f;
-            PlaceEncounters();Explore();if(State!=RunState.Running)return;
+            CryptStep();PlaceEncounters();Explore();if(State!=RunState.Running)return;
             if(pendingAction>=0){impactLeft-=Dt;if(impactLeft<=0)Impact();}
             if(Hp<=MaxHp*.36f&&Potions>0){Potions--;Hp=Min(MaxHp,Hp+40+(Legendary("moon")?22:0));Fx("heal",Pos,58,.55f,Direction);}
             Hp=Min(MaxHp,Hp+Regen*Dt);
             Auto();Chain();
             spawnCredits=Min(6,spawnCredits+Dt*(1.15f+Min(Time,210)*.013f));
-            spawnClock-=Dt;if(spawnClock<=0&&Enemies.Count<Cap-2){if(waveQueued==null)waveQueued=PickWave();int cost=SpawnCost(waveQueued);
+            spawnClock-=Dt;if(!IsCrypt&&spawnClock<=0&&Enemies.Count<Cap-2){if(waveQueued==null)waveQueued=PickWave();int cost=SpawnCost(waveQueued);
                 if(spawnCredits>=cost){if(SpawnNear(waveQueued,true)){spawnCredits-=cost;waveQueued=null;}spawnClock=.15f;}}
-            if(!eliteSpawned&&Time>=55)eliteSpawned=SpawnNear(Data.eliteId);
-            if(!bossSpawned&&!SecretActive&&ActiveEncounter==null&&Time>=Data.duration)bossSpawned=SpawnNear(Data.bossId);
+            if(!IsCrypt&&!eliteSpawned&&Time>=55)eliteSpawned=SpawnNear(Data.eliteId);
+            if(!IsCrypt&&!bossSpawned&&!SecretActive&&ActiveEncounter==null&&Time>=Data.duration)bossSpawned=SpawnNear(Data.bossId);
             activeThreats=ActiveThreats;
             for(int i=0;i<Enemies.Count&&State==RunState.Running;i++)EnemyStep(Enemies[i]);
             // Local separation spread across ticks; bounded, avoids exact overlaps.
             for(int i=Tick%3;i<Enemies.Count;i+=3){var e=Enemies[i];if(e.Dead||e.Wind>0||e.StrikeLeft>0||e.Stagger>0)continue;for(int j=i+1;j<Enemies.Count;j++){var b=Enemies[j];if(b.Dead||b.Wind>0||b.StrikeLeft>0||b.Stagger>0)continue;Point d=e.Pos-b.Pos;float min=(e.Def.radius+b.Def.radius)*.75f;if(d.Len2<min*min){Point v=d.Len2<.001f?new Point(1,0):d.Unit;float s=(min-d.Len)*.25f;e.Pos=Map.Move(e.Pos,v*s,e.Def.radius*.65f);b.Pos=Map.Move(b.Pos,v*(-s),b.Def.radius*.65f);}}}
             for(int i=Shots.Count-1;i>=0;i--){var s=Shots[i];if(s.Owner==clearedSecretOwner||clearedPhaseOwners.Contains(s.Owner)){Shots.RemoveAt(i);continue;}Point old=s.Pos;s.Pos+=s.Vel*Dt;s.Life-=Dt;if(!Map.Clear(old,s.Pos,3))s.Life=0;else if(Shape.Capsule(Pos,old,s.Pos,19)){Hit(s.Damage,s.Source,s.Element);s.Life=0;}if(s.Life<=0)Shots.RemoveAt(i);}
-            for(int i=Hazards.Count-1;i>=0;i--){var h=Hazards[i];if(h.Owner==clearedSecretOwner||clearedPhaseOwners.Contains(h.Owner)){Hazards.RemoveAt(i);continue;}h.Left-=Dt;if(h.Left<=0){float d=(h.Pos-Pos).Len;if(h.Annulus?Shape.Annulus(Pos,h.Pos,h.Radius,22):Shape.Disc(Pos,h.Pos,h.Radius))Hit(h.Damage,h.Source,h.Element);Hazards.RemoveAt(i);}}
+            for(int i=Hazards.Count-1;i>=0;i--){var h=Hazards[i];if(h.Owner==clearedSecretOwner||clearedPhaseOwners.Contains(h.Owner)){Hazards.RemoveAt(i);continue;}h.Left-=Dt;if(h.Left<=0){float d=(h.Pos-Pos).Len;if((!IsCrypt||Map.Clear(h.Pos,Pos))&&(h.Annulus?Shape.Annulus(Pos,h.Pos,h.Radius,22):Shape.Disc(Pos,h.Pos,h.Radius)))Hit(h.Damage,h.Source,h.Element);Hazards.RemoveAt(i);}}
             if(clearedSecretOwner>=0){Shots.RemoveAll(x=>x.Owner==clearedSecretOwner);Hazards.RemoveAll(x=>x.Owner==clearedSecretOwner);clearedSecretOwner=-1;}
             if(clearedPhaseOwners.Count>0){Shots.RemoveAll(s=>clearedPhaseOwners.Contains(s.Owner));Hazards.RemoveAll(h=>clearedPhaseOwners.Contains(h.Owner));clearedPhaseOwners.Clear();}
             Enemies.RemoveAll(e=>e.Dead);

@@ -607,5 +607,76 @@ for(let y=0;y<snowGround.h;y++)for(let x=0;x<snowGround.w;x++){
 }
 for(let y=7;y<snowGround.h-8;y+=9)for(let x=7;x<snowGround.w-8;x+=9){let r=hash(x,y,92);if(r%100>44)continue;let wx=x*2-2050,wy=y*2-1300,icy=winterIce.some(([a,b])=>(wx-a)**2+(wy-b)**2<138*138);if(icy&&r%3===0)snowGround.path([[x-3,y-1],[x,y],[x+4,y-2]],'#a6bac0');else if(!icy&&r%5===0)snowGround.path([[x-2,y],[x+2,y],[x+3,y-1]],'#77888a');}
 png(snowGround,path.join(out,'frost-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,ground:[2050,1300]},null,2)+'\n');
+// The Archive: silhouettes authored for the original Ermo, not reused from another game.
+const cryptEnemyIds=['scribe','boneguard','cryptwarden'],cryptProps=['cryptPillar','cryptSarcophagus','cryptBones','cryptBrazier','cryptTrap','cryptSeal','cryptSealOpen','archiveChest'];
+function boneActor(id,pose){
+ const a=new Art(48,48,2),walk=pose.startsWith('step'),pass=pose==='stepC'||pose==='stepD',step=pose==='stepA'||pose==='stepC'?1:-1,wind=pose==='wind',atk=pose==='attack',rec=pose==='recover';
+ const x=24+(walk?step*(pass?1:2):atk?2:0),y=wind?13:atk?14:rec?15:walk&&pass?14:13;
+ const deep='#34303e',cloth='#62566c',lit='#9983a1',ivory='#d2c6ab',pale='#ebdec0',boneDark='#827866',gold='#bfa06f',glow='#8bbdb3';
+ if(id==='scribe'){
+  a.part([[x-7,y+4],[x+7,y+4],[x+12,y+21],[x+10,43],[x+3,41],[x-2,44],[x-12,42],[x-9,y+20]],deep);
+  a.poly([[x-6,y+8],[x-1,y+9],[x-3,40],[x-9,41]],cloth);a.poly([[x+2,y+9],[x+6,y+8],[x+8,40],[x+3,39]],cloth);
+  a.part([[x-8,y+4],[x-6,y-5],[x,y-9],[x+6,y-5],[x+8,y+6],[x,y+10]],cloth);
+  a.part([[x-4,y-2],[x+5,y-2],[x+4,y+5],[x+1,y+7],[x-4,y+4]],ivory);a.rect(x-3,y,2,2,deep);a.rect(x+2,y,2,2,deep);
+  a.rect(x-3,y,1,1,glow);a.rect(x+2,y,1,1,glow);
+  const hand=[x-12,y+(wind?3:atk?10:18)],book=[x+9,y+(wind?1:atk?6:14)];
+  limb(a,[[x-6,y+9],[x-9,y+12],hand],cloth,4);staff(a,hand[0],hand[1],x-14,y+(wind?-6:atk?0:3),glow,true);
+  limb(a,[[x+6,y+9],[x+9,y+13],book],lit,4);
+  a.part([[book[0]-5,book[1]-5],[book[0],book[1]-3],[book[0]+5,book[1]-5],[book[0]+5,book[1]+3],[book[0],book[1]+5],[book[0]-5,book[1]+3]],gold);
+  a.line([book[0],book[1]-3],[book[0],book[1]+4],deep);a.line([book[0]-4,book[1]-1],[book[0]-1,book[1]],pale);
+ }else{
+  const boss=id==='cryptwarden',w=boss?11:8;
+  for(let sign of [-1,1]){
+   let fx=x+sign*(w+(walk?step*sign*2:0)),fy=42-(walk&&step===sign?3:0);
+   limb(a,[[x+sign*5,y+20],[x+sign*(w-1),y+25],[fx,fy]],boneDark,boss?6:4);a.rect(fx-3,fy-2,6,2,ivory);
+  }
+  a.part([[x-w-3,y+4],[x-5,y],[x+5,y],[x+w+3,y+4],[x+w,y+20],[x,y+25],[x-w,y+20]],deep);
+  for(let j=0;j<4;j++){let yy=y+5+j*4;a.line([x-w+2,yy],[x-2,yy+2],ivory,2);a.line([x+2,yy+2],[x+w-2,yy],ivory,2);}
+  a.line([x,y+5],[x,y+23],boneDark,3);
+  a.part([[x-6,y-5],[x-3,y-9],[x+4,y-9],[x+7,y-5],[x+6,y+2],[x+3,y+5],[x-3,y+5],[x-6,y+2]],ivory);
+  a.poly([[x-5,y-5],[x-2,y-8],[x+2,y-8],[x+1,y-4]],pale);a.rect(x-4,y-2,3,2,deep);a.rect(x+2,y-2,3,2,deep);a.dot(x-3,y-1,glow);a.dot(x+3,y-1,glow);a.rect(x-2,y+2,4,2,boneDark);
+  if(boss){
+   a.part([[x-8,y-5],[x-9,y-9],[x-4,y-8],[x,y-9],[x+4,y-8],[x+9,y-9],[x+8,y-5]],gold);
+   a.part([[x-w-4,y+3],[x-w-6,y+11],[x-w+2,y+15],[x-w+5,y+5]],cloth);a.part([[x+w+4,y+3],[x+w+6,y+11],[x+w-2,y+15],[x+w-5,y+5]],cloth);
+   a.part([[x-3,y+9],[x+3,y+9],[x+5,y+14],[x,y+19],[x-5,y+14]],gold);a.rect(x-1,y+11,3,5,glow);
+  }
+  for(let sign of [-1,1]){const hx=Math.max(8,Math.min(38,x+sign*(boss?(atk?16:wind?15:15):(atk?13:wind?13:11)))),hy=y+(wind?1:atk?11:rec?23:19+sign*(walk?step*2:0));
+   limb(a,[[x+sign*w,y+6],[x+sign*(w+3),y+13],[hx,hy]],ivory,boss?5:4);
+   if(sign===1)hammer(a,[hx,hy],[hx+1,hy-(wind?6:atk?2:5)],boss?gold:boneDark);
+   else if(boss)a.part([[hx-4,hy-4],[hx+3,hy-4],[hx+4,hy+4],[hx,hy+7],[hx-4,hy+4]],cloth);
+  }
+ }
+ a.outline();try{return anchorFeet(a);}catch(e){console.error(id,pose);throw e;}
+}
+function cryptProp(id){
+ const a=new Art(48,48,2),dark='#35343d',mid='#62636a',hi='#95938c',light='#c6bda7',g='#a98d61',r='#9db7b3';
+ if(id==='cryptPillar'){a.part([[12,44],[9,39],[14,35],[15,10],[11,6],[18,3],[32,4],[36,9],[31,13],[32,36],[37,40],[34,44]],mid);a.rect(18,13,5,23,hi);a.rect(14,38,20,3,hi);a.rect(26,12,3,23,dark);}
+ else if(id==='cryptSarcophagus'){a.part([[7,40],[7,23],[16,8],[33,8],[42,23],[42,40],[33,44],[15,44]],dark);a.part([[10,33],[10,23],[18,10],[31,10],[39,23],[38,32],[31,37],[18,37]],mid);a.line([14,22],[19,13],hi,2);a.line([19,14],[30,14],hi);a.rect(21,22,6,9,light);a.rect(17,25,14,3,light);}
+ else if(id==='cryptBones'){a.part([[6,39],[10,32],[19,28],[30,30],[39,35],[43,41],[33,44],[15,44]],dark);a.line([12,34],[32,40],light,4);a.line([18,41],[33,33],hi,4);a.oval(24,32,7,6,light);a.rect(20,31,2,2,dark);a.rect(26,31,2,2,dark);}
+ else if(id==='cryptBrazier'){a.part([[12,43],[18,24],[10,21],[9,16],[39,16],[38,22],[30,25],[36,43]],dark);a.rect(18,37,12,4,hi);a.oval(24,16,15,5,mid);a.part([[13,17],[15,11],[20,10],[23,3],[28,9],[33,4],[36,16],[27,20],[18,19]],'#72a89f');a.poly([[20,17],[22,12],[26,9],[29,17]],'#c2d9b7');}
+ else if(id==='cryptTrap'){a.part([[5,23],[14,15],[34,15],[43,23],[43,36],[34,43],[14,43],[5,36]],dark);a.part([[8,25],[14,18],[34,18],[40,25],[40,34],[32,40],[16,40],[8,34]],mid);for(let i=0;i<3;i++){a.line([14+i*10,34],[18+i*10,22],g,2);}}
+ else if(id==='cryptSeal'||id==='cryptSealOpen'){a.part([[9,42],[10,22],[17,18],[19,8],[29,8],[31,18],[38,22],[39,42]],dark);a.oval(24,26,13,12,mid);a.oval(24,26,10,9,id==='cryptSeal'?g:r);a.oval(24,26,7,6,dark);a.line([24,18],[24,34],id==='cryptSeal'?'#c9a86e':r,2);a.line([18,26],[30,26],id==='cryptSeal'?'#c9a86e':r,2);if(id==='cryptSealOpen')a.line([19,17],[29,35],dark,3);}
+ else {a.part([[7,42],[7,24],[12,18],[15,11],[32,10],[38,18],[42,25],[42,42]],dark);a.rect(10,25,28,14,mid);a.rect(16,19,16,7,g);a.rect(19,25,10,8,light);a.rect(23,27,3,3,r);a.line([10,38],[38,38],hi);}
+ a.outline();return a;
+}
+atlas(cryptEnemyIds.flatMap(id=>enemyPoses.map(p=>boneActor(id,p))),'crypt-creatures.png',8);
+atlas(cryptProps.map(cryptProp),'crypt-props.png',8);
+const cryptIcons=[new Art(48,48,2),new Art(48,48,2)];
+cryptIcons[0].part([[10,10],[18,6],[23,11],[26,11],[31,6],[39,10],[44,24],[36,29],[32,20],[34,43],[14,43],[16,20],[11,29],[4,24]],'#6b627b');
+cryptIcons[0].line([24,12],[24,38],'#bca779',3);cryptIcons[0].line([14,37],[32,37],'#a89680',2);cryptIcons[0].outline();
+cryptIcons[1].oval(24,24,18,18,'#48444e');cryptIcons[1].oval(24,24,15,15,'#bba477');cryptIcons[1].oval(24,24,11,11,'#3d4750');cryptIcons[1].line([24,13],[24,35],'#b0d7c5',3);cryptIcons[1].line([16,24],[32,24],'#b0d7c5',3);cryptIcons[1].outline();
+atlas(cryptIcons,'crypt-icons.png',2);
+const cryptGround=new Art(2050,1300),cryptRooms=[[0,0],[-1160,0],[1160,0],[-1160,-810],[1160,-810],[-1160,810],[1160,810]];
+function cryptFloor(x,y){return cryptRooms.some(([a,b])=>Math.abs(x-a)<=445&&Math.abs(y-b)<=300)||(Math.abs(x)<=1160&&Math.abs(y)<=115)||(Math.abs(x+1160)<=115&&Math.abs(y)<=810)||(Math.abs(x-1160)<=115&&Math.abs(y)<=810);}
+const floorPal=['#41444b','#454951','#4a4d54','#49464d','#505058'],wallPal=['#171a21','#1b1d23','#1d2027'];
+for(let y=0;y<cryptGround.h;y++)for(let x=0;x<cryptGround.w;x++){
+ const wx=x*2-2050,wy=y*2-1300,on=cryptFloor(wx,wy);
+ if(!on){cryptGround.rawDot(x,y,wallPal[hash(x>>4,y>>4,145)%3]);continue;}
+ const edge=!cryptFloor(wx-10,wy)||!cryptFloor(wx+10,wy)||!cryptFloor(wx,wy-10)||!cryptFloor(wx,wy+10);
+ const tileX=Math.floor((x+(Math.floor(y/32)%2)*16)/32),tileY=Math.floor(y/32);
+ let col=edge?'#77736a':x%32===0||y%32===0?'#33353c':floorPal[hash(tileX,tileY,151)%floorPal.length];
+ cryptGround.rawDot(x,y,col);
+}
+png(cryptGround,path.join(out,'crypt-ground.png'));
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);

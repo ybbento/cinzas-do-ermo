@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.9
+# Cinzas do Ermo · 2.1-unity.10
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.8 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.9 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,13 @@ Continuação de 2.1-unity.8 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.10 — O Arquivo dos Mortos
+- Catacumbas do Lamento (terceiro contrato jogável), desbloqueadas ao concluir O coração congelado. Sete câmaras ligadas por corredores com colisão de paredes e linha de visão; planta autoral fixa e decoração determinística variada por seed. Sem cronômetro de chefe: aproxima-te de cada selo, enfrenta seis guardiões e abre o Arquivo dos Ossos após os três selos; aproxima-te da última câmara para invocar o Arquivista (1060 HP, três fases, 19 marcas por vitória). Exército de sala finito, não a horda temporal dos mapas anteriores. Dois inimigos originais: Escriba Sepulcral (maldição arcana de raio 64 anunciada, recua), Carrasco de Ossos (bote de martelo). O chefe usa rajadas, anéis, esmagamento e três runas ósseas alternadas na terceira fase. Sal favorecido.
+- Quatro placas de armadilha: raio 65 de ativação, círculo de perigo 82 de raio, aviso 0,95 s, 25 dano de aço, recarga 8 s. Esquiva/invulnerabilidade e paredes obedecidas. Câmara secreta no ramo oeste, omitida do minimapa até descoberta; um nicho de registro recupera os nomes apagados e concede 5 marcas + Veste do Inventário épica uma vez no retorno. Não é porta invisível nem andar procedural adicional.
+- Crônica canônica O Eco sob as Neves concluída na primeira vitória: +22 marcas e Selo do Arquivista lendário; contrato vale 19 adicional. Duas peças novas originais, exclusivas do loot da Cripta: Veste do Inventário (vida, defesa, resistência arcana; lendária + Maça + talento Bastião vigilante: contra-ataque confirmado produz pulso de sal a 30% da runa e escudo mínimo 1,4 s); Selo do Arquivista (runa, crítico, recarga do Juramento; lendário + Estocada que consome marca + Corrente Rúnica: recarga −1 s / −1,8 s com Ferro Serrilhado, limite 2,5 s). Sem recursão nem novo comando manual.
+- Perfil v6 independente, migra v5 preservando progressão glacial, e versões anteriores. Selos são temporários por incursão, recompensas idempotentes e segredo só confirmado ao voltar de vitória/derrota; abandono descarta. Vale e Cordilheira mantêm lógica, IDs, RNG de loot anterior e equipamentos já existentes. 206 frames, 203 sprites base + 270 variantes, 35 props + 3 alternativas e três pisos; 24 poses novas e dois ícones exclusivos.
+- Escolha de três regiões por teclado/controle/mouse, HUD dos selos e guardiões, minimapa da planta, diário de crônica, salvamento e smoke local das três regiões. Editor, FPS, balanceamento e controle real ainda aguardam aceitação local no Unity 6000.3.30f1. A versão não implementa outros andares/corredores com portas dinâmicas ou novo personagem.
 
 ## 2.1-unity.9 — As Mandíbulas do Inverno
 - Segundo contrato: **Cordilheira do Inverno**, aberto após concluir o capítulo do Vale (três pistas, aliança, Prova da Vigília e primeira obra no Freixo). Escolha em Contratos com teclado/controle/mouse; Vale continua acessível. Duração canônica 250 s, recompensa 20 marcas, Coração da Geleira 1840 HP, quatro ondas canônicas. O mapa mede 4100 × 2600 unidades, terreno próprio 2050 × 1300 px, quatro clareiras e até 144 objetos/58 sólidos. Caminho sinuoso livre, Passo dos Ausentes, Dentes da Geleira e Encostas do Inverno. Três círculos de gelo de raio 142: caminhada −22%, esquiva intacta, sem dano. Silhueta e minimapa sinalizam a área real. A seed de layout é isolada.

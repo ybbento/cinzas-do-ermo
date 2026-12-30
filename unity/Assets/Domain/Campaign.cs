@@ -5,13 +5,14 @@ namespace Ermo.Production {
     [Serializable] public sealed class FactionDef : Named { public string symbol,color,perk,speaker,voice,priorities,consequence;public string[] regions;public CouncilStats stats; }
     [Serializable] public sealed class BuildingDef : Named { public string icon,mat,color;public int @base;public CouncilStats stats; }
     [Serializable] public sealed class ClueDef : Named { public string prop,source;public float x; }
-    [Serializable] public sealed class ChronicleDef : Named { public string nextName,nextObjective,heartName,archiveName;public int tracksReward,trialReward,frozenGoal,frozenReward,heartReward; }
+    [Serializable] public sealed class ChronicleDef : Named { public string nextName,nextObjective,heartName,archiveName;public int tracksReward,trialReward,frozenGoal,frozenReward,heartReward,archiveReward; }
     [Serializable] public sealed class BuildingLevel { public string id;public int level; public BuildingLevel Copy()=>new BuildingLevel{id=id,level=level}; }
     [Serializable] public sealed class CampaignProgress {
         public string[] clues=new string[0];public string faction="";public int reputation;public bool vigilProven;
         public BuildingLevel[] buildings=new BuildingLevel[0];
         public int winterKills,winterRuns,winterWins;public bool heartCleared,winterCache;
-        public CampaignProgress Copy()=>new CampaignProgress{clues=(string[])clues.Clone(),faction=faction,reputation=reputation,vigilProven=vigilProven,buildings=Array.ConvertAll(buildings,b=>b.Copy()),winterKills=winterKills,winterRuns=winterRuns,winterWins=winterWins,heartCleared=heartCleared,winterCache=winterCache};
+        public int cryptRuns,cryptWins;public bool archiveCleared,archiveCache;
+        public CampaignProgress Copy()=>new CampaignProgress{clues=(string[])clues.Clone(),faction=faction,reputation=reputation,vigilProven=vigilProven,buildings=Array.ConvertAll(buildings,b=>b.Copy()),winterKills=winterKills,winterRuns=winterRuns,winterWins=winterWins,heartCleared=heartCleared,winterCache=winterCache,cryptRuns=cryptRuns,cryptWins=cryptWins,archiveCleared=archiveCleared,archiveCache=archiveCache};
         public int Level(string id)=>Array.Find(buildings,b=>b.id==id)?.level??0;
         public int TotalLevels{get{int n=0;foreach(var b in buildings)n+=b.level;return n;}}
         public int Stage=>clues.Length<3?0:faction==""?1:!vigilProven?2:TotalLevels==0?3:4;
@@ -39,6 +40,7 @@ namespace Ermo.Production {
             if(!p.vigilProven&&p.buildings.Length>0)return false;
             seen.Clear();foreach(var b in p.buildings)if(b==null||Building(c,b.id)==null||!seen.Add(b.id)||b.level<1||b.level>MaxLevel)return false;
             if(p.winterKills<0||p.winterKills>WinterRules.Goal||p.winterRuns<0||p.winterWins<0||p.winterWins>p.winterRuns||p.heartCleared&&(p.winterKills!=WinterRules.Goal||p.winterWins==0)||p.Stage<4&&(p.winterRuns!=0||p.winterKills!=0||p.winterCache)||p.winterRuns==0&&(p.winterKills>0||p.winterCache))return false;
+            if(p.cryptRuns<0||p.cryptWins<0||p.cryptWins>p.cryptRuns||p.archiveCleared!=(p.cryptWins>0)||!p.heartCleared&&(p.cryptRuns>0||p.archiveCache)||p.archiveCache&&p.cryptRuns==0)return false;
             return true;
         }
         public static bool Choose(Content c,ProfileData p,string id){
@@ -77,6 +79,6 @@ namespace Ermo.Production {
             else level.level++;
             return true;
         }
-        public static string Objective(CampaignProgress p)=>p.Stage==0?"Marcas na trilha · "+p.clues.Length+"/3 pistas":p.Stage==1?"Escuta o Conselho e firma uma aliança":p.Stage==2?"Prova da vigília · conclui um Eco ou derrota o guardião":p.Stage==3?"Reconstrói uma estrutura da Pedra do Freixo":WinterRules.Objective(p);
+        public static string Objective(CampaignProgress p)=>p.Stage==0?"Marcas na trilha · "+p.clues.Length+"/3 pistas":p.Stage==1?"Escuta o Conselho e firma uma aliança":p.Stage==2?"Prova da vigília · conclui um Eco ou derrota o guardião":p.Stage==3?"Reconstrói uma estrutura da Pedra do Freixo":p.heartCleared?CryptRules.Objective(p):WinterRules.Objective(p);
     }
 }

@@ -25,11 +25,12 @@ namespace Ermo.Production {
         private uint rng;
         public readonly string Region;public Point[] EventClearings=>Region=="frost"?WinterRules.Clearings:Clearings;
         public float RouteY(float x)=>Region=="frost"?WinterRules.TrailY(x):TrailY(x);
-        public string Zone(Point p)=>Region=="frost"?WinterRules.Sector(p):Sector(p);
+        public string Zone(Point p)=>Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
         public ForestMap(int seed,string region="forest"){
             Region=region;
             rng=(uint)(seed==0?1:seed)^0x9e3779b9u;if(rng==0)rng=1;
             if(region=="frost"){BuildWinter();return;}
+            if(region=="crypt"){BuildCrypt();return;}
             // Authored landmarks from the original forest props: no additional lore.
             Add("shrine",-380,-255,23,96);Add("column",-430,-280,24,103);Add("column",-330,-285,24,95);
             Add("ruin",465,310,46,103);Add("rock",540,263,26,70);Add("stump",-560,190,16,53);
@@ -76,12 +77,27 @@ namespace Ermo.Production {
                 Add(id,x,y,radius,id=="frozenPine"?128+Rand()*22:id=="snowRuin"?108:id=="iceSpire"?100+Rand()*22:id=="snowBoulder"?72:44,(int)(Rand()*4));
             }
         }
+        private void BuildCrypt(){
+            // Safe centres/axes and fixed seal combat positions remain clear. Props vary per seed.
+            foreach(var q in CryptRules.Traps)Add("cryptTrap",q.X,q.Y,0,45);
+            for(int i=0;i<CryptRules.Rooms.Length;i++){
+                var c=CryptRules.Rooms[i];
+                Add("cryptBrazier",c.X-315,c.Y-205,0,75);Add("cryptBrazier",c.X+315,c.Y-205,0,75);
+                for(int j=0;j<9;j++){
+                    float x=c.X+(Rand()<.5f?-1:1)*(265+Rand()*100),y=c.Y-200+Rand()*400;var q=new Point(x,y);
+                    if(Math.Abs(y-c.Y)<145||Props.Exists(p=>(p.Pos-q).Len<65))continue;
+                    string id=Rand()<.4f?"cryptSarcophagus":Rand()<.5f?"cryptPillar":"cryptBones";
+                    Add(id,x,y,id=="cryptBones"?0:23,id=="cryptPillar"?104:id=="cryptSarcophagus"?64:42);
+                }
+            }
+        }
         private float Rand(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xffffff)/16777216f;}
         private void Add(string id,float x,float y,float radius,float height,int variant=0){var p=new Prop(id,x,y,radius,height,variant);Props.Add(p);if(radius>0)solids.Add(p);}
         public static float TrailY(float x)=> 105*(float)Math.Sin(x/440)+57*(float)Math.Sin(x/250);
         public static bool Trail(Point p)=>Math.Abs(p.Y-TrailY(p.X))<86||Math.Abs(p.X+220)<48&&p.Y<0&&p.Y>-330;
         public Point Clamp(Point p,float radius)=>new Point(Shape.Clamp(p.X,-HalfWidth+radius,HalfWidth-radius),Shape.Clamp(p.Y,-HalfHeight+radius,HalfHeight-radius));
         public bool Free(Point pos,float radius){
+            if(Region=="crypt"&&!CryptRules.Free(pos,radius))return false;
             if(Math.Abs(pos.X)>HalfWidth-radius||Math.Abs(pos.Y)>HalfHeight-radius)return false;
             foreach(var p in solids){float r=p.Radius+radius;if((pos-p.Pos).Len2<r*r)return false;}return true;
         }
@@ -104,6 +120,7 @@ namespace Ermo.Production {
             return (left-pos).Len2>=(right-pos).Len2?left:right;
         }
         public bool Clear(Point from,Point to,float thickness=0){
+            if(Region=="crypt"){int n=Math.Max(1,(int)Math.Ceiling((to-from).Len/12));for(int i=0;i<=n;i++)if(!CryptRules.Free(from+(to-from)*(i/(float)n),thickness))return false;}
             foreach(var p in solids)if(Shape.Capsule(p.Pos,from,to,p.Radius+thickness))return false;return true;
         }
         public Point Resolve(Point p,float radius){
