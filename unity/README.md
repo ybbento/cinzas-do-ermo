@@ -1,27 +1,35 @@
-# Cinzas do Ermo · 2.1-unity.0
+# Cinzas do Ermo · 2.1-unity.1
 
-**Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1).
-A escolha da engine segue a decisão do Yan em 30/12/2026 após os testes manuais de gameplay do Engine Lab. O FPS de laboratório não é um benchmark de paridade do jogo completo. A branch de produção parte da native.13 (`e06025c0bbb74c6dfa50a67c122090844329ac8c`), sem substituir a publicação estável.
+**Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
+Continuação da 2.1-unity.0 na branch `production/unity`, sem substituir native.13 ou modificar saves antigos.
 
-## Abrir no Windows
-1. Extraia o ZIP para uma pasta nova. No Unity Hub, Projetos → Adicionar projeto do disco; selecione a pasta `Cinzas_do_Ermo_Unity` que contém Assets, Packages e ProjectSettings.
-2. Abra com 6000.3.30f1. Não vincule projeto de nuvem para este teste; não é necessário.
-3. Aguarde a importação. No menu **Ermo → Prepare Playable Scene** (gera a cena de entrada). Pressione Play e abra o contrato.
-4. WASD/setas ou analógico; Espaço/A esquiva; Esc/B pausa. Enter/A confirma opções. O combate dispara automaticamente.
-5. Para gerar um executável local: **Ermo → Build Windows Preview**; exige módulo Windows e licença local. Não é a release pública.
+## Gerar o executável Windows x64
+1. Extraia o ZIP inteiro em uma pasta nova e local. Não copie por cima da versão anterior.
+2. É necessário Unity Hub com o Editor **6000.3.30f1**, licença ativa e Windows Build Support (Mono). Não envie credenciais nem arquivos de licença.
+3. Feche o Editor se estiver aberto neste projeto. Execute `Gerar_Executavel_Windows.cmd` com duplo clique. O script procura o Editor na pasta padrão do Hub; para instalação diferente, defina a variável de ambiente `UNITY_EDITOR` para o caminho do Unity.exe.
+4. O Unity local gera uma nova pasta `output/Windows/build_.../`, com `CinzasDoErmo.exe`, `CinzasDoErmo_Data`, UnityPlayer.dll e demais dependências. Após a compilação, o script executa o player em modo smoke test e só informa sucesso se houver os marcadores de build e smoke. Não mova apenas o .exe.
+5. Se falhar, consulte `logs/unity-build.log` ou `logs/unity-smoke.log` dentro da pasta da tentativa.
+6. Alternativa manual: adicione a pasta do projeto no Hub, abra com 6000.3.30f1, use **Ermo → Prepare Playable Scene**, Play; para compilar, **Ermo → Build Windows Preview**.
+
+O arquivo .cmd não é o executável do jogo: usa o Unity instalado/licenciado localmente para produzi-lo. Nenhum executável Unity foi incluído nesta prévia de fonte. O ambiente de desenvolvimento automatizado não possui Editor/licença Unity; o CI testa o domínio .NET, recursos e integridade do pacote, não a importação/compilação Unity.
+
+## Controles
+- WASD/setas ou analógico: movimento
+- Espaço/A: esquiva (direção travada durante o dash)
+- Esc/B: pausa; Enter/A: confirmar menus; combate totalmente automático.
+
+## Mudanças 2.1-unity.1
+- Vale das Brumas: trilhas, pinheiros, árvores mortas, arbustos, pedras, ruínas/colunas e pequenos pontos de referência com IDs/atlas existentes; layout semeado, colisão de contato, navegação tangencial local, spawns válidos, câmera confinada.
+- Edrik: seis formas/poses originais, ataque em preparação, impacto e recuperação, cancelamento da preparação pela esquiva, Bravura, marcas, contra-ataque, efeitos direcionais e rastros reais do dash.
+- Inimigos: avisos direcionais, corredores de saltos, projéteis com colisão, impactos circulares, anéis de perigo visíveis, cadência por fase do chefe.
+- Visual: 78 frames de atlas (67 anteriores + trilha e 10 objetos), pivô de contato por frame e sombras coincidentes, caminhar ligado à distância percorrida, transparência da copa quando cobre o jogador, FX em pixel art procedurais, indicadores e recargas no HUD. Sprites originais preservados, não houve redesenho completo de todos os personagens.
+- Edrik/Vale continuam sendo a única fatia jogável. Os outros cinco vigias, seis regiões e restante do catálogo ficam acessíveis como registros, sem falsa paridade. Progresso somente na sessão.
 
 ## Desenvolvimento e testes
-No clone, executar `python -m pip install Pillow==11.3.0`, `python unity/tools/prepare.py`, `dotnet run --project unity/tests/Ermo.Domain.Tests.csproj -- unity/Assets/Resources/ErmoContent/slice.json`. O preparo deriva os recursos da native.13, mantém os IDs, as imagens e uma lista de hashes SHA-256; os Resources gerados não são duplicados no Git. O projeto distribuído inclui esses arquivos. O domínio C# não depende de UnityEngine; simulação 60Hz, seed, cap de 160 e renderer de sprites reutilizável. Não confundir teste de domínio .NET com compilação do Editor/validação do renderer Unity.
+No clone, `python -m pip install Pillow==11.3.0`, `python unity/tools/prepare.py`, `dotnet run --project unity/tests/Ermo.Domain.Tests.csproj -- unity/Assets/Resources/ErmoContent/slice.json`.
+O preparo usa os dados/arte originais native.13 e hashes SHA-256. Resources gerados são distribuídos no ZIP e não duplicados no repositório. O núcleo simula em 60 Hz independentes do Unity e limita a horda a 160. Testes em Windows/Linux .NET, sem alegar FPS real. O modo smoke do player real valida carregamento dos recursos, cena, simulação e objetos visuais estruturais; não substitui inspeção dos gráficos, áudio, controle físico ou benchmarking.
 
-### Escopo desta fatia
-- Pedra do Freixo (interface de entrada com arte original) → Edrik → Vale das Brumas (210 s até o guardião) → partida → melhorias/pausa → vitória/derrota → retorno.
-- Edrik: Talho, Estocada, Ceifa, Estocada da Guarda, Bastião de Sal e Juramento da Aurora; marcas, Bravura, esquiva perfeita, sal, rupturas, eco; seis poses exclusivas; melhorias automáticas e talentos originais em dois ramos.
-- Lodento, Rasga-mato, Umbral, Casca-oca, Sentinela Oca e Vigia do Breu, com ataques e avisos distintos. Chefe com três faixas de HP e padrões.
-- 39 fichas do bestiário, 6 vigias e 7 contratos no índice de conteúdo; só Edrik/Vale jogáveis. Sprite de 96 px, filtro point, pivôs derivados do contato de cada frame e sombras no mesmo contato.
-- Progresso **apenas na sessão**, por segurança: nenhum save Godot ou Firebase é lido ou escrito. Nenhuma senha, conta ou licença incluída.
-
-### Antes de chamar de substituto da native.13
-1. Importar no Editor, zero erros de compilação, testar resolução/aliases/controle real, câmera, sombras e feedback de golpes; validar no Windows e em hardware de referência. Fazer build de teste e repetir comparação em 1280×720 com FPS, p95/p99, profiler.
-2. Refinar colisão/obstáculos, mapa e cenário, telegráficos (corredores/arcos), feedback audiovisual, paridade dos números e IA, transições completas de fase do chefe e limite de arena. Atualmente mapa plano com terreno repetido, FX básicos, combate parcial, sem áudio.
-3. Implementar persistência versionada independente, migração de saves opt-in com backup e validação de ida/volta, peregrino e briefing/relato/códice da native.13; ampliar menus, demais personagens/mapas, especializações e sistemas.
-4. Paridade por sistema e teste de regressão amplo antes de publicar; main/native.13 permanece como fallback. Não aplicar nova lore nem substituir fontes originais.
+## Próximos portões de qualidade
+- Validar importação, zero erros no Editor, build Windows e smoke no computador autorizado; testar controles e inspeção visual manual (incluindo sobreposição de árvores, escala e sombras); medir frame times p95/p99 em build standalone.
+- Refinar cenário, colisões, legibilidade, balanceamento e feedback; adicionar áudio autoral, variações de sprite e narrativa ambiental do catálogo. Estas alterações não concluem a paridade.
+- Persistência Unity independente, migração opt-in com backup/validação, demais personagens, mapas e sistemas antes de publicar a substituição de native.13. Não há migração automática nem acesso ao Firebase.

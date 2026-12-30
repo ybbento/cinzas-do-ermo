@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
 jobs:
   verify-source:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,13 +22,17 @@ jobs:
       - run: pip install Pillow==11.3.0
       - run: python unity/tools/prepare.py
       - run: dotnet run --project unity/tests/Ermo.Domain.Tests.csproj -- unity/Assets/Resources/ErmoContent/slice.json
+      - name: Check Windows build script and content
+        run: python unity/tools/validate.py
       - name: Package importable source project (not an executable)
+        if: runner.os == 'Linux'
         run: |
           mkdir -p package/Cinzas_do_Ermo_Unity
-          cp -R unity/Assets unity/Packages unity/ProjectSettings unity/README.md package/Cinzas_do_Ermo_Unity/
+          cp -R unity/Assets unity/Packages unity/ProjectSettings unity/README.md unity/Gerar_Executavel_Windows.cmd package/Cinzas_do_Ermo_Unity/
           cd package
-          zip -qr Cinzas_do_Ermo_2.1-unity.0_Projeto.zip Cinzas_do_Ermo_Unity
+          zip -qr Cinzas_do_Ermo_2.1-unity.1_Projeto.zip Cinzas_do_Ermo_Unity
       - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
         with:
           name: cinzas-do-ermo-unity-production-source
-          path: package/Cinzas_do_Ermo_2.1-unity.0_Projeto.zip
+          path: package/Cinzas_do_Ermo_2.1-unity.1_Projeto.zip

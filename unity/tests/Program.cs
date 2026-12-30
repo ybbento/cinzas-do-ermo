@@ -5,7 +5,8 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==39,"full catalog index");
-Check(data.frames.Length==67&&data.enemies.Length==6&&data.talents.Length==6&&data.upgrades.Length==11,"slice content coverage");
+Check(data.frames.Length==78&&data.props.Length==10&&data.enemies.Length==6&&data.talents.Length==6&&data.upgrades.Length==11,"slice content coverage");
+Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
 r.Step(new Point(1,0),true);float h=r.Hp;r.Hit(300);
@@ -30,7 +31,29 @@ for(int i=0;i<200;i++){telegraph.Step(new Point(0,0),false);sawWind|=shade.Wind>
 Check(sawWind&&sawShot,"ranged enemy telegraphs before firing");
 var cap=new Run(data,1);for(int i=0;i<Run.Cap+10;i++)cap.Spawn("husk",new Point(1000,1000));Check(cap.Enemies.Count==Run.Cap,"enemy cap");
 var loss=new Run(data,1);loss.Hit(1000);Check(loss.State==RunState.Lost,"defeat");tick=loss.Tick;loss.Step(new Point(0,0),false);Check(loss.Tick==tick,"terminal simulation frozen");
-var win=new Run(data,1);var boss=win.Spawn("boss",new Point(35,0));boss.Hp=1;win.Step(new Point(0,0),false);Check(win.State==RunState.Won,"boss defeat -> victory");
+var win=new Run(data,1);var boss=win.Spawn("boss",new Point(35,0));boss.Hp=1;win.Step(new Point(0,0),false);
+Check(boss.Hp==1&&win.Animation>0&&win.State==RunState.Running,"windup occurs before damage");
+for(int i=0;i<40&&win.State==RunState.Running;i++)win.Step(new Point(0,0),false);
+Check(win.State==RunState.Won,"boss defeat -> victory");
+var map=new ForestMap(1313);var map2=new ForestMap(1313);
+Check(map.Props.Count>=50&&map.Props.Count<=112&&map.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y)).SequenceEqual(map2.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y))),"seeded forest prop layout");
+Check(map.Free(ForestMap.SpawnPoint,18)&&ForestMap.Trail(ForestMap.SpawnPoint),"clear starting point on trail");
+var obstacle=map.Props.First(p=>p.Radius>0);
+Check(!map.Free(obstacle.Pos,18),"obstacle contact is solid");
+Point from=map.Resolve(obstacle.Pos+new Point(-100,0),18),destination=map.Move(from,obstacle.Pos-from,18);
+Check(map.Free(destination,18)&&(destination-obstacle.Pos).Len>=obstacle.Radius+18-.05,"dash substeps stop at scenery");
+Check(!map.Clear(obstacle.Pos+new Point(-100,0),obstacle.Pos+new Point(100,0)),"obstacle occludes line of sight");
+for(int i=0;i<24;i++){var spawn=map.SpawnNear(new Point(1490,930),i*.72f,550,23);Check(map.Free(spawn,23),"valid edge spawn "+i);}
+Check(Shape.Disc(new Point(30,0),new Point(0,0),40)&&!Shape.Disc(new Point(41,0),new Point(0,0),40),"disc boundaries");
+Check(Shape.Sector(new Point(40,0),new Point(0,0),new Point(1,0),60,.6f)&&!Shape.Sector(new Point(-40,0),new Point(0,0),new Point(1,0),60,.6f),"sector direction");
+Check(Shape.Capsule(new Point(60,10),new Point(0,0),new Point(100,0),12)&&!Shape.Capsule(new Point(60,20),new Point(0,0),new Point(100,0),12),"line corridor width");
+Check(Shape.Annulus(new Point(70,0),new Point(0,0),60,22)&&!Shape.Annulus(new Point(0,0),new Point(0,0),60,22),"annulus hollow center");
+var cancel=new Run(data,15);var target=cancel.Spawn("brute",new Point(70,0));float targetHp=target.Hp;
+cancel.Step(new Point(0,0),false);Check(cancel.Animation>0&&target.Hp==targetHp,"attack anticipation");
+cancel.Step(new Point(-1,0),true);for(int i=0;i<8;i++)cancel.Step(new Point(0,1),false);
+Check(target.Hp==targetHp&&cancel.Animation==0&&cancel.DashLeft>0&&cancel.Pos.X<0&&Math.Abs(cancel.Pos.Y)<.05f,"dash cancels windup and locks direction");
+Check(cancel.Trails.Count>0&&cancel.Trails.Count<=6,"dash trail bounded");
+var props=new HashSet<string>(data.props.Select(p=>p.id));Check(map.Props.All(p=>props.Contains(p.Id)),"all scenery uses canonical frames");
 string Sim(int seed){var x=new Run(data,seed){Defense=.75f,Regen=100};for(int i=0;i<60*230;i++){if(x.State==RunState.Upgrade)x.Choose(x.Choices[0].id);if(x.State!=RunState.Running)break;x.Step(new Point((float)Math.Cos(i*.008),(float)Math.Sin(i*.008)),i%240==0);}return $"{x.Tick}:{x.State}:{x.Kills}:{x.Enemies.Count}:{x.Hp:R}:{x.Pos.X:R}:{x.Pos.Y:R}";}
 var a=Sim(1313);Check(a==Sim(1313),"deterministic 230-second scenario");Console.WriteLine(a);
 var timeline=new Run(data,2){Defense=.75f,Regen=100};for(int i=0;i<60*211;i++){if(timeline.State==RunState.Upgrade)timeline.Choose(timeline.Choices[0].id);if(timeline.State!=RunState.Running)break;timeline.Step(new Point((float)Math.Cos(i*.01),(float)Math.Sin(i*.01)),i%180==0);}
