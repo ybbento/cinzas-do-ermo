@@ -120,7 +120,7 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.5"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.6"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
 Check(data.enemies.Select((e,i)=>e.frame==45+i*8&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"seven creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
@@ -235,7 +235,7 @@ foreach(int seed in new[]{11,29,73}){
 // Arsenal: immutable loadout snapshots, loot, atomic equipment/forge and migration.
 Check(data.gear.Length==15&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
 Check(data.gear.Select(g=>g.id).Distinct().Count()==15&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
-var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==2,"starter inventory and v2 schema");
+var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==3,"starter inventory and v3 schema");
 var starterRun=new Run(data,1,new[]{"edge"},equipped:starter,enableExploration:false);
 Check(starterRun.WeaponId=="blade"&&starterRun.Damage==39&&starterRun.MaxHp==106&&starterRun.RunePower==73&&starterRun.Range==111,"equipped stats plus character talents");
 var collection=starter.Copy();foreach(var item in data.gear)Arsenal.CreditGear(data,collection,new GearEntry{template=item.id,rarity="rare"});
@@ -265,7 +265,7 @@ try{
     string payload=JsonSerializer.Serialize(v1,opts),hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     File.WriteAllText(path1,"ERMO-UNITY-PROFILE/1\n"+hash+"\n"+payload);byte[] oldBytes=File.ReadAllBytes(path1);
     ProfileStore Store2()=>new ProfileStore(path2,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
-    var migrated=Store2();Check(migrated.State.schema==2&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
+    var migrated=Store2();Check(migrated.State.schema==3&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
     Check(migrated.Equip("dusk")&&File.ReadAllBytes(path1).SequenceEqual(oldBytes)&&File.Exists(path2),"migration writes new path only");
     var q=Arsenal.Cost(data,Arsenal.Get(migrated.State,"blade"));int oldMarks=migrated.State.marks,oldResin=Arsenal.Quantity(migrated.State,"resin");
     Check(q.marks==5&&q.count==1&&migrated.Forge("blade")&&migrated.State.marks==oldMarks-q.marks&&Arsenal.Quantity(migrated.State,"resin")==oldResin-q.count&&Arsenal.Get(migrated.State,"blade").forge==1,"forge cost and atomic debit");
@@ -309,6 +309,64 @@ foreach(var styleId in new[]{"blade","sabre","runeaxe"}){
     for(int j=0;j<60*270;j++){if(game.State==RunState.Upgrade)game.Choose(game.Choices.OrderByDescending(x=>x.req?.Length??0).ThenByDescending(x=>x.id=="blade"||x.id=="rune"||x.id=="chain").First().id);if(game.State!=RunState.Running)break;game.Step(new Point((float)Math.Cos(j*.012),(float)Math.Sin(j*.012)),j%180==0);}
     Check(game.Loot.Valid(data)&&game.Tick>0&&game.Hp>=0&&game.Hp<=game.MaxHp,"equipped natural simulation "+styleId);
     Console.WriteLine($"BUILD weapon={styleId} time={game.Time:0.0} state={game.State} kills={game.Kills} HP={game.Hp:0.0} level={game.Level} drops={game.Loot.Found} materials={game.Loot.MaterialCount}");
+}
+// 2.1-unity.6 — catalog, persistence, real combat hooks and isolated build progression.
+Check(data.weaponPaths.Length==7&&data.weaponPaths.All(w=>w.nodes.Length==5)&&data.enchants.Length==3&&data.affixes.Length==9&&data.recipes.Length==5&&data.specializations.Length==2,"ancestral catalog coverage");
+Check(new[]{0,11,12,34,35,74,75,124,125}.Select(AncestralForge.Rank).SequenceEqual(new[]{0,0,1,1,2,2,3,3,4}),"canonical mastery thresholds");
+foreach(var def in data.gear)foreach(var rar in data.rarities){
+    var aff=AncestralForge.Roll(data,def.id,rar.id,141);
+    Check(aff.Length==AncestralForge.AffixCount(Arsenal.Rank(data,rar.id))&&aff.Distinct().Count()==aff.Length&&aff.All(id=>data.affixes.Any(a=>a.id==id&&a.slot==def.slot))&&aff.SequenceEqual(AncestralForge.Roll(data,def.id,rar.id,141)),"deterministic slot affixes "+def.id+":"+rar.id);
+}
+string forgeDir=Path.Combine(Path.GetTempPath(),"ermo-ancestral-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(forgeDir);
+try{
+    string v2Path=Path.Combine(forgeDir,"profile-v2.ermo-profile"),v3Path=Path.Combine(forgeDir,"profile-v3.ermo-profile");
+    var prior=collection.Copy();prior.schema=2;prior.revision=19;prior.marks=220;prior.earned=3;prior.weapon="runeaxe";prior.nodes=new[]{"edge"};prior.receipts=new[]{"historic"};foreach(var mat in prior.materials)mat.count=60;
+    var payload2=JsonSerializer.Serialize(prior,opts);var hash2=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload2))).ToLowerInvariant();
+    File.WriteAllText(v2Path,"ERMO-UNITY-PROFILE/1\n"+hash2+"\n"+payload2);var original=File.ReadAllBytes(v2Path);
+    ProfileStore Open3()=>new ProfileStore(v3Path,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),v2Path);
+    var forge=Open3();
+    Check(forge.State.schema==3&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
+    Check(!forge.LearnWeapon("blade","root")&&!forge.LearnWeapon("plate","root"),"no mastery purchase before rank");
+    Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==30,"confirmed mastery rewards on defeat");
+    int firstRev=forge.State.revision;Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&forge.State.revision==firstRev&&AncestralForge.Mastery(forge.State,"blade").xp==30,"mastery receipt idempotence");
+    Check(forge.Settle("mastery-abandon",false,true,20,50,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==30,"no mastery on abandon");
+    int beforeMarks=forge.State.marks;Check(forge.LearnWeapon("blade","root")&&forge.State.marks==beforeMarks-8&&!forge.LearnWeapon("blade","a1"),"root consumes canonical marks; next node rank gated");
+    Check(forge.Settle("mastery-win",true,false,30,210,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==68,"win mastery bonus exactly eight");
+    Check(forge.LearnWeapon("blade","a1")&&!forge.LearnWeapon("blade","b1")&&!forge.LearnWeapon("blade","a2"),"single branch with prerequisite and rank gating");
+    Check(forge.Settle("mastery-next",false,false,20,50,0,0,false,"",null,"blade",30)&&forge.LearnWeapon("blade","a2"),"rank three node unlock");
+    Check(forge.Settle("mastery-max",true,false,30,210,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==125,"mastery clamped");
+    var invalid=forge.State.Copy();AncestralForge.Mastery(invalid,"blade").nodes=new[]{"root","a1","b1"};Check(!invalid.Valid(data),"reject corrupted cross-branch profile");
+    var snapshot=forge.State.Copy();snapshot.weapon="blade";Check(Math.Abs(Arsenal.Calculate(data,snapshot).Stats.treeDamage-.17f)<.0001f&&Arsenal.Calculate(data,forge.State).Stats.treeDamage==0,"mastery bonuses only equipped weapon");
+    var gear=Arsenal.Get(forge.State,"blade");var cost=AncestralForge.EnchantCost(data,gear);int beforeResin=Arsenal.Quantity(forge.State,cost.material);beforeMarks=forge.State.marks;
+    Check(forge.Enchant("blade")&&Arsenal.Get(forge.State,"blade").enchant=="ember"&&Arsenal.Get(forge.State,"blade").enchantLevel==1&&forge.State.marks==beforeMarks-cost.marks&&Arsenal.Quantity(forge.State,cost.material)==beforeResin-cost.count,"enchant cost and effect stored");
+    Check(forge.Enchant("blade")&&forge.Enchant("blade")&&!forge.Enchant("blade"),"enchant cap +3");
+    var oldAff=Arsenal.Get(forge.State,"blade").affixes.ToHashSet();Check(forge.Reforge("blade")&&!oldAff.SetEquals(Arsenal.Get(forge.State,"blade").affixes)&&Arsenal.Get(forge.State,"blade").enchantLevel==3,"reforge changes affix combination without destroying enchant");
+    var rankUp=new LootBundle();rankUp.AddGear(data,"blade","legendary",12);
+    Check(forge.Settle("rarity-upgrade",false,false,0,1,0,0,false,"",rankUp)&&Arsenal.Get(forge.State,"blade").rarity=="legendary"&&Arsenal.Get(forge.State,"blade").forge==2&&Arsenal.Get(forge.State,"blade").enchantLevel==3,"rarity upgrade preserves enchant and forge");
+    Check(forge.Specialize("duelist")&&Arsenal.Calculate(data,forge.State).Specialization=="duelist"&&forge.Specialize("vanguard")&&forge.State.specialization=="vanguard","exclusive Edrik specialization");
+    var lockedSpec=new ProfileStore(Path.Combine(forgeDir,"locked-spec"),data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts));Check(!lockedSpec.Specialize("duelist"),"specialization gated by earned points");
+    Check(forge.Craft("fire")&&forge.Craft("salt")&&forge.Craft("potion")&&forge.Craft("tonic"),"craft recipes and debit resources");
+    Check(forge.SelectSupply("fire")&&forge.SelectSupply("salt")&&forge.State.oil=="salt"&&forge.SelectSupply("potion")&&forge.SelectSupply("tonic"),"exclusive oil and independent tonic/elixir selections");
+    Check(forge.BeginRun(out var supplies)&&supplies.Oil=="salt"&&supplies.Tonic&&supplies.Potion&&AncestralForge.Stock(forge.State,"fire")==1&&AncestralForge.Stock(forge.State,"salt")==0&&forge.State.oil==""&&!forge.State.potion&&!forge.State.tonic,"supplies consumed once when run begins");
+    Check(forge.BeginRun(out var empty)&&empty.Oil==""&&!empty.Tonic&&!empty.Potion,"next run cannot consume empty stock");
+    var live=new Run(data,7,equipped:forge.State,enableExploration:false,supplies:supplies);var unbuffed=new Run(data,7,equipped:forge.State,enableExploration:false);
+    Check(live.MaxHp==unbuffed.MaxHp+15&&live.Potions==unbuffed.Potions+1&&live.Oil=="salt","actual starting stat and potion gain");
+    live.Hit(10);unbuffed.Hit(10);Check(Math.Abs((live.MaxHp-live.Hp)/(unbuffed.MaxHp-unbuffed.Hp)-.88f)<.001,"tonic reduces actual damage multiplicatively");
+    Check(Open3().State.Valid(data)&&Open3().State.specialization=="vanguard"&&Open3().State.mastery.Length==1&&Arsenal.Get(Open3().State,"blade").enchantLevel==3&&File.ReadAllBytes(v2Path).SequenceEqual(original),"v3 reload and v2 unchanged");
+    var insufficient=new ProfileStore(Path.Combine(forgeDir,"insufficient"),data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts));Check(!insufficient.Craft("venom")||!insufficient.Craft("venom"),"craft cannot exceed ingredients");
+    var fail=new ProfileStore(Path.Combine(forgeDir,"failed"),data,v=>throw new IOException("fixture"),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),v2Path);int oldMaterial=Arsenal.Quantity(fail.State,"resin");
+    Check(!fail.Craft("fire")&&AncestralForge.Stock(fail.State,"fire")==0&&Arsenal.Quantity(fail.State,"resin")==oldMaterial,"failed craft rolls back");
+}finally{Directory.Delete(forgeDir,true);}
+var unlocked=new ProfileData{earned=3,specialization="duelist"};
+var vanilla=new Run(data,31,equipped:new ProfileData(),enableExploration:false);var duel=new Run(data,31,equipped:unlocked,enableExploration:false);
+unlocked.specialization="vanguard";var vanguard=new Run(data,31,equipped:unlocked,enableExploration:false);
+Check(duel.Damage==vanilla.Damage+6&&Math.Abs(duel.Amp-vanilla.Amp-.35f)<.001&&vanguard.MaxHp==vanilla.MaxHp+20&&Math.Abs(vanguard.WardExtra-vanilla.WardExtra-.6f)<.001,"Edrik specialization applies real attributes");
+foreach(string oilId in new[]{"fire","salt","venom"}){
+    var oily=new Run(data,31,equipped:new ProfileData(),enableExploration:false,supplies:new RunSupplies{Oil=oilId}){Crit=0,Regen=100,Defense=.75f};
+    var foe=Training(oily,"brute",new Point(60,0));foe.Def.fire=1.5f;foe.Def.venom=.7f;foe.Def.salt=1.2f;Advance(oily,42);
+    string name=data.recipes.Single(r=>r.id==oilId).name;Check(oily.DamageBySkill.TryGetValue(name,out var oilDamage)&&oilDamage>0&&oily.MasteryXP>0&&oily.MasteryXP<=30,"elemental oil damage and actual mastery "+oilId);
+    float weaponDamage=oily.DamageBySkill.Where(k=>new[]{"Talho","Estocada","Ceifa","Golpe forte","Contra-ataque"}.Contains(k.Key)).Sum(k=>k.Value);
+    Check(Math.Abs(oilDamage/weaponDamage-.45f*(oilId=="fire"?1.5f:oilId=="venom"?.7f:1.2f))<.005,"oil weakness applied to weapon contact "+oilId);
 }
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 

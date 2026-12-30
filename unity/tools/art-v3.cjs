@@ -39,7 +39,7 @@ function hammer(a,hand,tip,c=steel){a.line(hand,tip,ink,4);a.line(hand,tip,leath
 function bow(a,hand,tip,glow){const [x,y]=hand;let u=tip[0];a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],ink,3);a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],leatherLight);a.line([x-4,y-9],[x-1,y+9],'#b7a99a');a.line([x-6,y],[u,y],glow);a.poly([[u-3,y-2],[u+2,y],[u-3,y+2]],steel)}
 // Edrik: weathered human sword-bearer. Hand-authored at the actual 96px
 // raster; silhouette, folds, leather and steel have independent pixel clusters.
-function edrik(dir,pose){
+function edrik(dir,pose,weapon="blade"){
  const a=new Art(96,96), side=dir===2, back=dir===1;
  const edge='#25251f', c0='#253b35',c1='#37554a',c2='#4d6b58',c3='#78947a',
        l0='#382e28',l1='#544136',l2='#735943',l3='#987b57',
@@ -154,11 +154,36 @@ function edrik(dir,pose){
  arm(-1,hl);arm(1,hr);
  // Hand-forged sword, two-tone blade and quiet brass crossguard.
  let [hx,hy]=hr,[tx,ty]=tip,dx=tx-hx,dy=ty-hy,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ if(weapon==="blade"){
  const V=(t,w)=>[Math.round(hx+dx*t+nx*w),Math.round(hy+dy*t+ny*w)];
  part([V(.16,-2),V(.82,-2),V(1,0),V(.82,3),V(.16,3)],blade0);
  L(V(.24,0),V(.92,0),blade1,2);L(V(.24,1),V(.76,1),m2);
  L(V(.13,-5),V(.13,5),edge,4);L(V(.13,-4),V(.13,4),brass,2);
  L(V(-.12,0),V(.10,0),l0,4);L(V(-.10,-1),V(.06,-1),l3);a.rect(hx-1,hy-1,3,3,skin1);
+ }else{
+  // Original silhouettes, all use the exact same hand and floor contact as the base pose.
+  // Keep the complete weapon within the 96px cell in every wind-up/strike direction.
+  let nx0=dx/len,ny0=dy/len;
+  const maxLen={sabre:24,fang:19,runeaxe:27,spear:39,greatsword:34,mace:25}[weapon];
+  let length=maxLen;
+  while(length>9&&(hx+nx0*length<10||hx+nx0*length>85||hy+ny0*length<10||hy+ny0*length>77))length--;
+  const V=(t,w)=>[Math.max(2,Math.min(93,Math.round(hx+nx0*length*t+nx*w))),Math.max(2,Math.min(80,Math.round(hy+ny0*length*t+ny*w)))];
+  const shaft=(end=1)=>{L(V(-.14,0),V(end,0),edge,5);L(V(-.14,0),V(end,0),l2,3);L(V(.18,-1),V(end,-1),l3);};
+  if(weapon==="sabre"){
+   shaft(.20);part([V(.18,-2),V(.65,-3),V(1,-6),V(.90,0),V(.52,3),V(.18,2)],blade0);L(V(.25,-1),V(.67,-2),blade1,2);L(V(.67,-2),V(.98,-5),blade1);L(V(.12,-4),V(.12,4),brass,3);
+  }else if(weapon==="fang"){
+   shaft(.23);part([V(.20,-3),V(.48,-4),V(.61,-2),V(.83,-4),V(1,0),V(.68,2),V(.50,5),V(.20,3)],"#718a69");L(V(.28,-1),V(.89,0),"#bfdb99",2);L(V(.12,-4),V(.12,4),brass,2);
+  }else if(weapon==="spear"){
+   shaft(.85);part([V(.62,-4),V(1,0),V(.62,4),V(.71,0)],blade0);L(V(.72,0),V(.96,0),blade1,2);L(V(.60,-3),V(.60,3),brass,2);
+  }else if(weapon==="greatsword"){
+   shaft(.23);part([V(.17,-5),V(.78,-5),V(1,0),V(.78,5),V(.17,5)],blade0);L(V(.25,-2),V(.82,-2),blade1,2);L(V(.24,1),V(.85,1),m2,2);L(V(.12,-7),V(.12,7),brass,3);
+  }else if(weapon==="runeaxe"){
+   shaft(.96);part([V(.56,-2),V(.54,-8),V(.75,-10),V(1,-7),V(.93,-2),V(.95,4),V(.68,4)],m1);L(V(.58,-7),V(.75,-9),blade1,2);L(V(.75,-9),V(.97,-7),blade1,2);L(V(.70,-4),V(.86,-1),"#b7d7cc",2);L(V(.66,-1),V(.86,-4),"#b7d7cc",2);
+  }else{
+   shaft(.9);part([V(.65,-5),V(.91,-6),V(1,-3),V(1,3),V(.91,6),V(.65,5),V(.58,2),V(.58,-2)],m1);L(V(.70,-4),V(.92,-4),blade1,2);L(V(.70,3),V(.93,3),m0,2);L(V(.79,-4),V(.79,4),brass,2);
+  }
+  a.rect(hx-1,hy-1,3,3,skin1);
+ }
  // A few wear pixels, not procedural noise; all detail follows materials.
  a.outline();return a;
 }
@@ -371,7 +396,8 @@ const heroFrames=[0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p)));
 const monsterFrames=enemyIds.flatMap(id=>enemyPoses.map(p=>monster(id,p)));
 const propVariants=['pine','rock','shrub'];
 const propFrames=props.map(id=>scenery(id)).concat(propVariants.map(id=>scenery(id,1)));
-atlas(heroFrames,'edrik-v3.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
+atlas(heroFrames,'edrik-v3.png',15);
+for(const weapon of ['sabre','runeaxe','fang','spear','greatsword','mace'])atlas([0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p,weapon))),'edrik-'+weapon+'.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
 function hash(x,y,seed=0){let n=Math.imul(x+13001,374761393)^Math.imul(y+17003,668265263)^Math.imul(seed+97,1274126177);n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0;}
 const ground=new Art(1550,1000);
 function noise(x,y,size,seed){const i=Math.floor(x/size),j=Math.floor(y/size),sx=x/size-i,sy=y/size-j;

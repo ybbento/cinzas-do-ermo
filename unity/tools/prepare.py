@@ -48,8 +48,8 @@ for i,key in enumerate(layout['propVariants']):
 # Exact catalog names/IDs; weak-element factors, attack/roster stats stay canonical.
 def named(d):return [dict(id=k,name=v['name'],desc=v.get('desc','')) for k,v in d.items()]
 upids={'blade','tempo','reach','vigor','swift','magnet','rune','crit','regen','heavy','potion','chain','vow','rift','voidseal','stormcrown','revenge'}
-data=dict(version='2.1-unity.5',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
-    enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),frame=45+i*8) for i,k in enumerate(ids)],
+data=dict(version='2.1-unity.6',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
+    enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),fire=c['monsters'][k]['weak'].get('fire',1),venom=c['monsters'][k]['weak'].get('venom',1),frame=45+i*8) for i,k in enumerate(ids)],
     waves=[dict(id=k,at=t,weight=w) for k,t,w in r['roster']],
     upgrades=[dict(u,max=u.get("max") if u.get("max") is not None else 2147483647,req=[dict(id=k,rank=v) for k,v in u.get("req",{}).items()],desc=u["desc"].replace("Q libera", "O Bastião libera")) for u in c['upgrades'] if u['id'] in upids],talents=[t for branch in c['talents']['edrik'] for t in branch],heroes=named(c['heroes']),regions=named(c['contracts']),bestiary=named(c['monsters']),frames=frames,terrainFrame=terrainFrame,trailFrame=trailFrame,props=props,story=dict(id='pilgrim',**c['stories']['pilgrim']),secret=dict(id='eclipse',**c['secretBosses']['eclipse']))
 # Arsenal: canonical data and explicit, calibrated Unity profiles. No imported external game assets.
@@ -72,6 +72,17 @@ data['materials']=[dict(id=k,**v) for k,v in c['materials'].items()]
 data['sets']=[dict(id=k,**v) for k,v in c['sets'].items()]
 for st in data['sets']:
     st['threeDesc']={'iron':'+5% defesa; Juramento dá escudo de 2,2 s','wind':'−8% intervalo; esquiva cura 7 HP e reinicia ataques','saltcircle':'+0,6 s escudo; Bastião recarrega em 7 s antes de talentos','twilight':'+15% dano Juramento; críticos 2× e cura 2 HP / 0,5 s'}[st['id']]
+data['affixes']=[dict(id=k,**v) for k,v in c['affixes'].items()]
+data['enchants']=[dict(id=k,**v) for k,v in c['enchants'].items()]
+data['recipes']=[dict(id=k,**{**v,'desc':v['desc'].replace('A espada ganha','A arma ganha'),'cost':[dict(id=m,count=q) for m,q in v['cost'].items()]}) for k,v in c['recipes'].items()]
+data['specializations']=c['specializations']['edrik']
+data['weaponPaths']=[]
+for wid,tree in c['weaponPaths'].items():
+    nodes=[]
+    for key,entry in [('root',tree['root'])]+[(branch+str(i+1),x) for branch in ('a','b') for i,x in enumerate(tree[branch])]:
+        name,desc,stats=entry
+        nodes.append(dict(id=key,name=name,desc=desc,stats=stats,**{**c['pathRequire'][key],'pre':c['pathRequire'][key]['pre'] or ''}))
+    data['weaponPaths'].append(dict(id=wid,name=tree['name'],nodes=nodes))
 Image.open(n/'assets/art/gear.webp').convert('RGBA').save(out/'gear-catalog.png')
 for f in ('data/catalog.json','data/pixel-art.json','design/world-inventory.json'):
     shutil.copyfile(n/f,out/Path(f).name)

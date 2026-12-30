@@ -7,21 +7,22 @@ using System.Text;
 namespace Ermo.Production {
     [Serializable] public sealed class ProfileData {
         public string format="ermo.unity.preview";
-        public int schema=2,revision,runs,wins,kills,earned=1,marks,secretWins;
+        public int schema=3,revision,runs,wins,kills,earned=1,marks,secretWins;
         public string pilgrimChoice="",lastOutcome="",lastStory="",lastReport="";
         public bool eclipseDiscovered, duskRecorded;
         public string[] nodes=new string[0],receipts=new string[0];
         public GearEntry[] gear=Arsenal.Starter(); public MaterialAmount[] materials=Arsenal.StarterMaterials();
+        public MasteryEntry[] mastery=new MasteryEntry[0]; public MaterialAmount[] supplies=new MaterialAmount[0]; public string oil="",specialization=""; public bool potion,tonic;
         public string weapon="blade",armor="leather",charm="ashcharm";
         public ProfileData Copy(){
-            var p=(ProfileData)MemberwiseClone();p.nodes=(string[])nodes.Clone();p.receipts=(string[])receipts.Clone();p.gear=Array.ConvertAll(gear,g=>g.Copy());p.materials=Array.ConvertAll(materials,m=>m.Copy());return p;
+            var p=(ProfileData)MemberwiseClone();p.nodes=(string[])nodes.Clone();p.receipts=(string[])receipts.Clone();p.gear=Array.ConvertAll(gear,g=>g.Copy());p.materials=Array.ConvertAll(materials,m=>m.Copy());p.mastery=Array.ConvertAll(mastery,m=>m.Copy());p.supplies=Array.ConvertAll(supplies,m=>m.Copy());return p;
         }
         public int FreePoints(Content c){
             int spent=0;foreach(var id in nodes){int i=Array.FindIndex(c.talents,t=>t.id==id);if(i>=0)spent+=i%3==2?2:1;}return earned-spent;
         }
         public bool Has(string id)=>Array.IndexOf(nodes,id)>=0;
         public bool Valid(Content c){
-            if(format!="ermo.unity.preview"||schema!=2||revision<0||runs<0||wins<0||wins>runs||kills<0||earned<1||marks<0||secretWins<0||nodes==null||receipts==null||receipts.Length>32||pilgrimChoice==null||lastOutcome==null||lastStory==null||lastReport==null)return false;
+            if(format!="ermo.unity.preview"||schema!=3||revision<0||runs<0||wins<0||wins>runs||kills<0||earned<1||marks<0||secretWins<0||nodes==null||receipts==null||receipts.Length>32||pilgrimChoice==null||lastOutcome==null||lastStory==null||lastReport==null)return false;
             if(pilgrimChoice!=""&&Array.Find(c.story.choices,x=>x.id==pilgrimChoice)==null)return false;
             if(lastStory!=""&&lastStory!=pilgrimChoice)return false;
             if(lastOutcome!=""&&lastOutcome!="won"&&lastOutcome!="lost"&&lastOutcome!="abandoned")return false;
@@ -29,7 +30,7 @@ namespace Ermo.Production {
             if(secretWins>0&&(!eclipseDiscovered||!duskRecorded))return false;
             var seen=new HashSet<string>();foreach(var id in nodes){int i=Array.FindIndex(c.talents,x=>x.id==id);if(i<0||!seen.Add(id)||(i%3!=0&&!Has(c.talents[i-1].id)))return false;}
             seen.Clear();foreach(var id in receipts)if(string.IsNullOrEmpty(id)||id.Length>100||!seen.Add(id))return false;
-            return FreePoints(c)>=0&&Arsenal.Valid(c,this)&&(!duskRecorded||Arsenal.Get(this,"dusk")!=null);
+            return FreePoints(c)>=0&&Arsenal.Valid(c,this)&&AncestralForge.Valid(c,this)&&(!duskRecorded||Arsenal.Get(this,"dusk")!=null);
         }
     }
     // Dedicated Unity-only file. Checksummed payload, validated schema, atomic replacement, last valid backup.
@@ -54,7 +55,12 @@ namespace Ermo.Production {
                 if(raw.Substring(i+1,j-i-1)!=Hash(Encoding.UTF8.GetBytes(payload)))return null;
                 var result=decode(payload);
                 if(result==null)return null;
-                if(migrate){if(result.schema!=1)return null;result.schema=2;result.gear=Arsenal.Starter();result.materials=Arsenal.StarterMaterials();result.weapon="blade";result.armor="leather";result.charm="ashcharm";if(result.duskRecorded)Arsenal.CreditGear(data,result,new GearEntry{template="dusk",rarity="legendary"});}
+                if(migrate){
+                    if(result.schema!=1&&result.schema!=2)return null;
+                    if(result.schema==1){result.gear=Arsenal.Starter();result.materials=Arsenal.StarterMaterials();result.weapon="blade";result.armor="leather";result.charm="ashcharm";if(result.duskRecorded)Arsenal.CreditGear(data,result,new GearEntry{template="dusk",rarity="legendary"});}
+                    result.schema=3;result.mastery=new MasteryEntry[0];result.supplies=new MaterialAmount[0];result.oil="";result.specialization="";result.potion=false;result.tonic=false;
+                    foreach(var g in result.gear){g.affixes=AncestralForge.Roll(data,g.template,g.rarity);g.enchant="";g.enchantLevel=0;}
+                }
                 return result.Valid(data)?result:null;
             }catch{return null;}
         }
@@ -66,7 +72,7 @@ namespace Ermo.Production {
                 if(legacyPath!=null&&(File.Exists(legacyPath)||File.Exists(legacyPath+".bak"))){
                     var legacy=Read(legacyPath,true)??Read(legacyPath+".bak",true);
                     if(legacy==null){readOnly=true;Notice="Perfil anterior inválido; nenhum arquivo substituído.";return;}
-                    State=legacy;Notice="Perfil anterior importado em memória. A primeira gravação cria o perfil v2; o original permanece intacto.";
+                    State=legacy;Notice="Perfil anterior importado em memória. A primeira gravação cria o perfil v3; o original permanece intacto.";
                 }
             }catch{readOnly=true;Notice="Não foi possível ler o perfil. Progresso bloqueado.";}
         }
@@ -104,14 +110,25 @@ namespace Ermo.Production {
         public bool Discover()=>State.eclipseDiscovered||Commit(p=>{if(p.pilgrimChoice=="")return false;p.eclipseDiscovered=true;return true;});
         public bool Equip(string id)=>Commit(p=>{var item=Arsenal.Get(p,id);if(item==null)return false;var slot=Arsenal.Def(data,id).slot;if(Arsenal.Equipped(p,slot)==id)return false;if(slot=="weapon")p.weapon=id;else if(slot=="armor")p.armor=id;else p.charm=id;return true;});
         public bool Forge(string id)=>Commit(p=>{if(!Arsenal.CanForge(data,p,id))return false;var item=Arsenal.Get(p,id);var q=Arsenal.Cost(data,item);p.marks-=q.marks;Array.Find(p.materials,m=>m.id==q.material).count-=q.count;item.forge++;return true;});
-        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null){
-            if(string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
+        public bool LearnWeapon(string weapon,string id)=>Commit(p=>{if(!AncestralForge.CanLearn(data,p,weapon,id))return false;var m=AncestralForge.Mastery(p,weapon);var n=Array.Find(AncestralForge.Path(data,weapon).nodes,x=>x.id==id);var list=new List<string>(m.nodes){id};m.nodes=list.ToArray();p.marks-=n.cost;return true;});
+        public bool Specialize(string id)=>Commit(p=>{if(p.specialization==id||id==null||id!=""&&(p.earned<3||Array.Find(data.specializations,s=>s.id==id)==null))return false;p.specialization=id;return true;});
+        public bool Enchant(string id)=>Commit(p=>{if(!AncestralForge.CanEnchant(data,p,id))return false;var g=Arsenal.Get(p,id);var q=AncestralForge.EnchantCost(data,g);p.marks-=q.marks;Array.Find(p.materials,m=>m.id==q.material).count-=q.count;g.enchant=AncestralForge.EnchantFor(data,id).id;g.enchantLevel++;return true;});
+        public bool Reforge(string id)=>Commit(p=>{if(!AncestralForge.CanReforge(data,p,id))return false;p.marks-=4;Array.Find(p.materials,m=>m.id=="essence").count--;AncestralForge.Reforge(data,Arsenal.Get(p,id));return true;});
+        public bool Craft(string id)=>Commit(p=>{if(!AncestralForge.CanCraft(data,p,id))return false;var r=Array.Find(data.recipes,x=>x.id==id);foreach(var m in r.cost)Array.Find(p.materials,x=>x.id==m.id).count-=m.count;AncestralForge.SetStock(p,id,AncestralForge.Stock(p,id)+1);return true;});
+        public bool SelectSupply(string id)=>Commit(p=>{var r=Array.Find(data.recipes,x=>x.id==id);if(r==null||AncestralForge.Stock(p,id)==0)return false;bool on=!AncestralForge.Selected(p,id);if(r.kind=="oil")p.oil=on?id:"";else if(r.kind=="potion")p.potion=on;else p.tonic=on;return true;});
+        public bool BeginRun(out RunSupplies supplies){
+            var planned=new RunSupplies{Oil=State.oil,Potion=State.potion,Tonic=State.tonic};supplies=planned;
+            if(planned.Oil==""&&!planned.Potion&&!planned.Tonic)return true;
+            return Commit(p=>{foreach(var r in data.recipes)if(AncestralForge.Selected(p,r.id)){int n=AncestralForge.Stock(p,r.id);if(n<=0)return false;AncestralForge.SetStock(p,r.id,n-1);if(n==1){if(r.kind=="oil")p.oil="";else if(r.kind=="potion")p.potion=false;else p.tonic=false;}}return true;});
+        }
+        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null,string masteryWeapon=null,int masteryXP=0){
+            if(masteryXP<0||masteryXP>30||masteryXP>0&&masteryWeapon==null||masteryWeapon!=null&&(AncestralForge.Path(data,masteryWeapon)==null||Arsenal.Get(State,masteryWeapon)==null)||string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
             if(Array.IndexOf(State.receipts,receipt)>=0)return true; // safe retry, not a second reward
             return Commit(p=>{
                 if((discovered||secretWins>0)&&p.pilgrimChoice=="")return false;
                 p.lastOutcome=abandoned?"abandoned":won?"won":"lost";p.lastStory=story??"";
                 p.lastReport=seconds+" s · "+kills+" abates · "+chests+" baús · "+secretWins+" guardiões ocultos";
-                if(!abandoned){p.runs++;if(won)p.wins++;p.kills+=kills;p.earned+=won?2:seconds>=60||kills>=35?1:0;p.marks+=chests*4+secretWins*data.secret.marks+(won?data.reward:0);p.secretWins+=secretWins;if(secretWins>0){p.duskRecorded=true;if(loot==null||!loot.Gear.Exists(g=>g.template=="dusk"))Arsenal.CreditGear(data,p,new GearEntry{template="dusk",rarity=p.secretWins==1?"legendary":"epic"});}
+                if(!abandoned){if(masteryWeapon!=null&&Arsenal.Get(p,masteryWeapon)!=null)AncestralForge.CreditMastery(p,masteryWeapon,masteryXP+(won?8:0));p.runs++;if(won)p.wins++;p.kills+=kills;p.earned+=won?2:seconds>=60||kills>=35?1:0;p.marks+=chests*4+secretWins*data.secret.marks+(won?data.reward:0);p.secretWins+=secretWins;if(secretWins>0){p.duskRecorded=true;if(loot==null||!loot.Gear.Exists(g=>g.template=="dusk"))Arsenal.CreditGear(data,p,new GearEntry{template="dusk",rarity=p.secretWins==1?"legendary":"epic"});}
                     if(loot!=null){foreach(var m in loot.Materials)Arsenal.CreditMaterial(p,m.Key,m.Value);foreach(var g in loot.Gear)Arsenal.CreditGear(data,p,g);p.lastReport+=" · "+loot.Found+" achados, "+loot.MaterialCount+" materiais";}
                 }
                 p.eclipseDiscovered|=discovered||secretWins>0;

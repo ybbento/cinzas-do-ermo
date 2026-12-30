@@ -33,8 +33,31 @@ for i,f in enumerate(data['frames']):
                 q=(x+dx,y+dy)
                 if q in pts:pts.remove(q);todo.append(q)
     assert not pts,(i,len(pts))
-assert data['version']=='2.1-unity.5' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.5"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+# Each weapon variant preserves silhouette connectivity, alpha, and original foot anchor.
+weapon_names=[p['id'] for p in data['weaponPaths']]
+assert len(weapon_names)==7 and len(set(weapon_names))==7 and 'blade' in weapon_names
+weapon_images={w:(images['edrik-v3'] if w=='blade' else Image.open(assets/f'edrik-{w}.png').convert('RGBA')) for w in weapon_names}
+for i in range(45):
+    f=data['frames'][i];variant_hashes=set()
+    for weapon in weapon_names:
+        im=weapon_images[weapon]
+        assert im.size==(1440,288)
+        cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
+        assert b and min(b[:2])>0 and max(b[2:])<96 and f['cy']*96>=b[3]-.001 and f['cy']*96-b[3]<=5,(weapon,i,b)
+        assert set(a.getdata())=={0,255}
+        digest=hashlib.sha256(cell.tobytes()).hexdigest();assert digest not in variant_hashes,(weapon,i);variant_hashes.add(digest)
+        pts={(x,y) for y in range(96) for x in range(96) if a.getpixel((x,y))};todo=[pts.pop()]
+        while todo:
+            x,y=todo.pop()
+            for dy in [-1,0,1]:
+                for dx in [-1,0,1]:
+                    q=(x+dx,y+dy)
+                    if q in pts:pts.remove(q);todo.append(q)
+        assert not pts,(weapon,i,len(pts))
+assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
+assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
+assert data['version']=='2.1-unity.6' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.6"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
 assert len(data['gear'])==15 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
 assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
 assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
@@ -62,4 +85,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 117 unique connected pixel sprites, fixed pivots, 118 frames, 13 props + 3 variants, continuous trail, manifest and build contract')
+print('STATIC PASS: 117 base + 270 variant pixel sprites, fixed pivots, 118 frames, 13 props + 3 variants, continuous trail, manifest and build contract')

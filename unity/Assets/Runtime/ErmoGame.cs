@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace Ermo.Production {
     public sealed class ErmoGame : MonoBehaviour {
-        private enum ScreenPage { Home, Talents, Bestiary, Codex, Arsenal, Run, Pause, Result }
+        private enum ScreenPage { Home, Talents, Bestiary, Codex, Arsenal, Workshop, Run, Pause, Result }
         private ScreenPage page; private Content data; private Run run; private Camera cam; private ProfileStore profile; private string receipt; private bool abandoned;
-        private Sprite[] sprites; private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
+        private Sprite[] sprites; private readonly Dictionary<string,Sprite[]> weaponSprites=new Dictionary<string,Sprite[]>(); private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
         private SpriteRenderer[] bodies,shadows,warnings,ground,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist;
         private readonly Dictionary<string,int> propFrames=new Dictionary<string,int>(),propVariants=new Dictionary<string,int>(); private bool detailed=true; private Point cameraPoint;
         private Texture2D portrait,freixo,white,gearArt;
-        private int arsenalSlot; private string selectedGear="blade"; private Run nowBuild,nextBuild;
+        private int workshopTab,workshopItem; private int arsenalSlot; private string selectedGear="blade"; private Run nowBuild,nextBuild;
         private static readonly string[] Slots={"weapon","armor","charm"};
         private GUIStyle heading,body,muted,small; private readonly Color gold=C("#d9bc82"),cream=C("#e8e0cf"),ink=C("#0e1816"),green=C("#5d8c63");
         private readonly Color panel=C("#172620"),border=C("#485f50"); private int focus,bestiaryPage,runNumber;
@@ -25,9 +25,10 @@ namespace Ermo.Production {
             smoke=!Application.isEditor&&Array.IndexOf(System.Environment.GetCommandLineArgs(),"-ermoSmoke")>=0;
             try{
                 data=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("ErmoContent/slice").text);
-                if(data==null||data.version!="2.1-unity.5"||data.gear.Length!=15||data.frames.Length!=VisualArt.FrameCount||data.enemies.Length!=7)throw new InvalidOperationException("Conteúdo de produção inválido.");
+                if(data==null||data.version!="2.1-unity.6"||data.gear.Length!=15||data.frames.Length!=VisualArt.FrameCount||data.enemies.Length!=7)throw new InvalidOperationException("Conteúdo de produção inválido.");
                 string legacyFile=smoke?null:Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v1.ermo-profile");
-                string profileFile=smoke?Path.Combine(Application.temporaryCachePath,"ErmoSmoke-"+Guid.NewGuid().ToString("N")+".ermo-profile"):Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v2.ermo-profile");
+                if(!smoke){string v2=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v2.ermo-profile");if(File.Exists(v2)||File.Exists(v2+".bak"))legacyFile=v2;}
+                string profileFile=smoke?Path.Combine(Application.temporaryCachePath,"ErmoSmoke-"+Guid.NewGuid().ToString("N")+".ermo-profile"):Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v3.ermo-profile");
                 profile=new ProfileStore(profileFile,data,p=>JsonUtility.ToJson(p),json=>JsonUtility.FromJson<ProfileData>(json),legacyFile);
                 detailed=smoke||PlayerPrefs.GetInt("Ermo.Unity21.ArtDetail",1)==1;
                 Application.targetFrameRate=60;QualitySettings.vSyncCount=0;
@@ -39,6 +40,10 @@ namespace Ermo.Production {
                     t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;textures[name]=t;
                 }
                 sprites=new Sprite[data.frames.Length];for(int i=0;i<sprites.Length;i++){var f=data.frames[i];var t=textures[f.sheet];sprites[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}
+                foreach(var path in data.weaponPaths){
+                    if(path.id=="blade")continue;var t=Resources.Load<Texture2D>("ErmoContent/edrik-"+path.id);if(t==null||t.width!=1440||t.height!=288)throw new InvalidOperationException("Atlas da arma ausente: "+path.id);t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;
+                    var sheet=new Sprite[45];for(int i=0;i<45;i++){var f=data.frames[i];sheet[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}weaponSprites[path.id]=sheet;
+                }
                 portrait=Resources.Load<Texture2D>("ErmoContent/edrik-portrait");freixo=Resources.Load<Texture2D>("ErmoContent/freixo");white=Texture2D.whiteTexture;gearArt=Resources.Load<Texture2D>("ErmoContent/gear-catalog");if(gearArt==null)throw new InvalidOperationException("Arsenal sem atlas.");
                 foreach(var p in data.props){propFrames[p.id]=p.frame;if(p.variantFrame>=0)propVariants[p.id]=p.variantFrame;}
                 shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);
@@ -84,8 +89,9 @@ namespace Ermo.Production {
         private SpriteRenderer[] Pool(int count,Sprite s,int order,string name){var rs=new SpriteRenderer[count];for(int i=0;i<count;i++)rs[i]=NewSprite(s,order,name);return rs;}
         private void HideWorld(){foreach(var pool in new[]{ground,bodies,shadows,warnings,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist})foreach(var r in pool)r.enabled=false;heroBody.enabled=heroShadow.enabled=heroRing.enabled=false;}
         private void Place(SpriteRenderer r,Point p,float sx,float sy,Color color){r.enabled=true;r.transform.position=new Vector3(p.X,-p.Y,0);r.transform.localScale=new Vector3(sx,sy,1);r.transform.localRotation=Quaternion.identity;r.color=color;}
-        private void Actor(SpriteRenderer bodyRenderer,SpriteRenderer sh,int f,Point p,float height,bool flip,Color tint,float shadowWidth=0){
-            var frame=data.frames[f];if(bodyRenderer.sprite!=sprites[f])bodyRenderer.sprite=sprites[f];bodyRenderer.flipX=flip;
+        private Sprite HeroSprite(int f)=>weaponSprites.TryGetValue(run.WeaponId,out var sheet)?sheet[f]:sprites[f];
+        private void Actor(SpriteRenderer bodyRenderer,SpriteRenderer sh,int f,Point p,float height,bool flip,Color tint,float shadowWidth=0,Sprite variant=null){
+            var frame=data.frames[f];var chosen=variant??sprites[f];if(bodyRenderer.sprite!=chosen)bodyRenderer.sprite=chosen;bodyRenderer.flipX=flip;
             // Pivot and shadow share the same floor contact, even after flip and animation.
             bodyRenderer.sortingOrder=10000+Mathf.RoundToInt(p.Y*4);
             float grade=VisualArt.Light(p,detailed);float warm=detailed?VisualArt.Warm(p,new Point(-320,-210),235)*.09f:0;
@@ -155,11 +161,11 @@ namespace Ermo.Production {
             int face=VisualArt.Face(dir);
             int fhero=VisualArt.HeroFrame(dir,run.DashLeft>0,run.Moving,run.StepDistance,run.Tick,run.Animation>0?run.ActionPose:-1,run.Anticipating,run.ImpactVisualLeft);
             Color heroTint=run.DashLeft>0?C("#c8e9ff"):run.PlayerFlash>0?C("#ffc2ac"):Color.white;
-            Actor(heroBody,heroShadow,fhero,run.Pos,96,dir.X<0&&face==2,heroTint,VisualArt.ShadowWidth(18,true));
+            Actor(heroBody,heroShadow,fhero,run.Pos,96,dir.X<0&&face==2,heroTint,VisualArt.ShadowWidth(18,true),HeroSprite(fhero));
             heroRing.sprite=ring;Place(heroRing,run.Pos,44f/64,25f/64,run.Shield>0?C("#f1db9c"):C("#9cccac"));
             for(int i=0;i<ghosts.Length;i++){
                 ghosts[i].enabled=detailed&&i<run.Trails.Count;if(!ghosts[i].enabled)continue;
-                var g=run.Trails[i];int f=g.Aim.Y<0?1:0;if(Mathf.Abs(g.Aim.X)>Mathf.Abs(g.Aim.Y))f=2;ghosts[i].sprite=sprites[f*VisualArt.HeroStride+8];ghosts[i].flipX=g.Aim.X<0&&f==2;
+                var g=run.Trails[i];int f=g.Aim.Y<0?1:0;if(Mathf.Abs(g.Aim.X)>Mathf.Abs(g.Aim.Y))f=2;ghosts[i].sprite=HeroSprite(f*VisualArt.HeroStride+8);ghosts[i].flipX=g.Aim.X<0&&f==2;
                 ghosts[i].sortingOrder=9990+Mathf.RoundToInt(g.Pos.Y*4);Place(ghosts[i],g.Pos,1,1,new Color(.63f,.81f,.82f,g.Left/.28f*.40f));
             }
             for(int i=0;i<pickups.Length;i++){pickups[i].enabled=i<run.Pickups.Count;if(pickups[i].enabled){pickups[i].sprite=diamond;Place(pickups[i],run.Pickups[i].Pos,.65f,.65f,C("#91c5bd"));}}
@@ -180,7 +186,7 @@ namespace Ermo.Production {
         }
         private bool Confirm()=>Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.JoystickButton0);
         private bool Back()=>Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.JoystickButton1)||Input.GetKeyDown(KeyCode.JoystickButton7);
-        private void SetPage(ScreenPage p){page=p;focus=0;nextNav=Time.unscaledTime+.22f;if(p==ScreenPage.Arsenal){arsenalSlot=0;selectedGear=profile.State.weapon;RefreshBuild();}}
+        private void SetPage(ScreenPage p){page=p;focus=0;nextNav=Time.unscaledTime+.22f;if(p==ScreenPage.Workshop){workshopTab=0;workshopItem=0;}if(p==ScreenPage.Arsenal){arsenalSlot=0;selectedGear=profile.State.weapon;RefreshBuild();}}
         private List<GearEntry> GearList(){var entries=new List<GearEntry>();foreach(var g in data.gear){if(g.slot!=Slots[arsenalSlot])continue;var owned=Arsenal.Get(profile.State,g.id);if(owned!=null)entries.Add(owned);}return entries;}
         private void RefreshBuild(){
             var p=profile.State;nowBuild=new Run(data,1,p.nodes,p.pilgrimChoice,false,p);
@@ -212,27 +218,88 @@ namespace Ermo.Production {
             var inventory=profile.State;string mats="Marcas "+inventory.marks;foreach(var m in data.materials)mats+=" · "+m.name+" "+Arsenal.Quantity(inventory,m.id);
             Label(66,621,1148,29,mats,small);Label(66,647,1148,24,"* Resistências de fogo/gelo/veneno reservadas a futuras ameaças. Equipamentos persistem; melhorias de nível reiniciam.",small);
         }
+        private List<GearEntry> WorkshopItems(){
+            var list=new List<GearEntry>();foreach(var d in data.gear){if(workshopTab==0&&d.slot!="weapon")continue;var g=Arsenal.Get(profile.State,d.id);if(g!=null)list.Add(g);}return list;
+        }
+        private int WorkshopCount()=>workshopTab==0?12:workshopTab==1?9:workshopTab==2?15:8;
+        private void WorkshopAction(int i){
+            if(i<4){workshopTab=i;workshopItem=0;focus=i;return;}
+            if(i==WorkshopCount()-1){SetPage(ScreenPage.Home);return;}
+            var p=profile.State;
+            if(workshopTab<2){
+                var list=WorkshopItems();if(i==4||i==5){workshopItem=(workshopItem+(i==4?-1:1)+list.Count)%list.Count;return;}
+                var id=list[workshopItem].template;
+                if(workshopTab==0){var path=AncestralForge.Path(data,id);if(i>=6&&i<11)profile.LearnWeapon(id,path.nodes[i-6].id);}
+                else if(i==6)profile.Enchant(id);else if(i==7)profile.Reforge(id);
+            }else if(workshopTab==2){if(i>=4&&i<9)profile.Craft(data.recipes[i-4].id);else if(i>=9&&i<14)profile.SelectSupply(data.recipes[i-9].id);}
+            else if(i>=4&&i<=6)profile.Specialize(i==6?"":data.specializations[i-4].id);
+        }
+        private string MaterialName(string id)=>Array.Find(data.materials,m=>m.id==id)?.name??id;
+        private void WorkshopPage(){
+            var p=profile.State;string[] tabs={"Maestria","Encantamentos","Alquimia","Especialização"};
+            for(int i=0;i<4;i++)Btn(66+i*290,106,280,46,(workshopTab==i?"◆ ":"")+tabs[i],i);
+            string mats="Marcas "+p.marks;foreach(var m in data.materials)mats+=" · "+m.name+" "+Arsenal.Quantity(p,m.id);
+            Label(66,628,1140,43,mats,small);
+            Btn(1000,574,216,46,"Voltar",WorkshopCount()-1);
+            if(workshopTab<2){
+                var list=WorkshopItems();workshopItem=Mathf.Clamp(workshopItem,0,list.Count-1);
+                var g=list[workshopItem];var d=Arsenal.Def(data,g.template);
+                Btn(66,165,130,47,"Anterior",4,list.Count>1);Btn(1086,165,130,47,"Próximo",5,list.Count>1);
+                Label(208,172,860,38,d.name+" · "+(workshopItem+1)+"/"+list.Count+" · "+data.rarities[Arsenal.Rank(data,g.rarity)].name,body);
+                if(workshopTab==0){
+                    var m=AncestralForge.Mastery(p,d.id);int xp=m?.xp??0;var path=AncestralForge.Path(data,d.id);
+                    Label(67,218,1140,37,path.name+" · Maestria "+AncestralForge.Rank(xp)+"/4 · "+xp+"/125 XP"+(xp<125?" · próximo "+AncestralForge.Next(xp):" · máxima"),body);
+                    Label(68,254,1140,28,"Acertos confirmados: até 30 XP por incursão; vitória +8. Escolhe apenas uma das duas ramificações.",small);
+                    for(int n=0;n<path.nodes.Length;n++){var node=path.nodes[n];float x=n==0?66:n<3?66:650,y=n==0?288:361+((n-1)%2)*100,w=n==0?1150:566,h=n==0?67:94;
+                        Box(new Rect(x,y,w,h),panel);Label(x+11,y+4,w-220,30,(n==0?"Raiz · ":n<3?"Ramo A · ":"Ramo B · ")+node.name,body);Label(x+11,y+34,w-220,h-34,node.desc,small);
+                        bool learned=AncestralForge.Has(m,node.id),ready=profile.CanWrite&&AncestralForge.CanLearn(data,p,d.id,node.id);Btn(x+w-208,y+9,196,49,learned?"Aprendido":ready?"Aprender · "+node.cost:"MA "+node.rank+" · "+node.cost+" marcas",6+n,ready);}
+                }else{
+                    var seal=AncestralForge.EnchantFor(data,d.id);var q=AncestralForge.EnchantCost(data,g);
+                    Box(new Rect(66,226,560,330),panel);DrawGearIcon(d,new Rect(80,244,90,90));Label(186,246,424,46,seal.name+" · "+g.enchantLevel+"/3",body);
+                    Label(186,296,424,54,"Por nível: "+seal.stats.Describe(),small);Label(82,358,527,72,"Atributos do item: "+Arsenal.Stats(data,g).Describe(),small);
+                    Btn(82,462,527,64,g.enchantLevel==3?"Encantamento completo":"Encantar · "+q.marks+" marcas + "+q.count+" "+MaterialName(q.material),6,profile.CanWrite&&AncestralForge.CanEnchant(data,p,d.id));
+                    Box(new Rect(640,226,576,330),panel);Label(656,242,540,46,"Afixos",body);string stats=g.affixes.Length==0?"Disponíveis a partir da raridade rara.":"";
+                    foreach(var id in g.affixes){var a=Array.Find(data.affixes,x=>x.id==id);stats+=a.name+" · "+a.stats.Describe()+"\n";}
+                    Label(656,289,540,95,stats,body);Label(656,386,540,54,"Reconfiguração alterna afixos válidos do mesmo tipo, sem repetir o conjunto.",small);
+                    Btn(656,462,544,64,"Reforjar · 4 marcas + 1 essência",7,profile.CanWrite&&AncestralForge.CanReforge(data,p,d.id));
+                }
+            }else if(workshopTab==2){
+                Label(66,160,1140,37,"Equipa um óleo, um tônico e um elixir. Movimentação e esquiva manuais; ataques e cura automáticos.",muted);
+                for(int i=0;i<data.recipes.Length;i++){var r=data.recipes[i];float y=202+i*71;
+                    Box(new Rect(66,y,1150,67),panel);Label(79,y+3,365,29,r.name+" · "+AncestralForge.Stock(p,r.id)+" em estoque",body);Label(79,y+30,665,37,r.desc,small);
+                    string cost="";foreach(var m in r.cost)cost+=(cost==""?"":" + ")+m.count+" "+MaterialName(m.id);
+                    Btn(752,y+6,255,55,"Criar · "+cost,4+i,profile.CanWrite&&AncestralForge.CanCraft(data,p,r.id));
+                    Btn(1018,y+6,185,55,AncestralForge.Selected(p,r.id)?"Equipado ✓":"Equipar",9+i,profile.CanWrite&&AncestralForge.Stock(p,r.id)>0);
+                }
+            }else{
+                Label(67,165,1140,51,p.earned<3?"Bloqueado: conquista 3 pontos de talento totais para especializar Edrik.":"Uma especialização ativa por vez. Troca gratuitamente entre incursões.",body);
+                for(int i=0;i<data.specializations.Length;i++){var spec=data.specializations[i];float x=66+584*i;Box(new Rect(x,230,566,314),panel);Label(x+16,245,534,52,spec.name,heading);Label(x+16,304,534,38,spec.role,muted);Label(x+16,350,534,100,spec.desc,body);Btn(x+16,470,534,56,p.specialization==spec.id?"Ativa ✓":"Escolher",4+i,profile.CanWrite&&p.earned>=3&&p.specialization!=spec.id);}
+                Btn(66,574,400,46,"Sem especialização",6,profile.CanWrite&&p.specialization!="");
+            }
+        }
         private void StartRun(){
-            run=new Run(data,unchecked(1313+profile.State.runs*7919+ ++runNumber),profile.State.nodes,profile.State.pilgrimChoice,true,profile.State);
+            if(!profile.BeginRun(out var supplies))return;
+            run=new Run(data,unchecked(1313+profile.State.runs*7919+ ++runNumber),profile.State.nodes,profile.State.pilgrimChoice,true,profile.State,supplies);
             receipt=Guid.NewGuid().ToString("N");accumulator=0;dashQueued=false;settled=false;abandoned=false;SetPage(ScreenPage.Run);Visuals();
         }
         private void Camp(){HideWorld();run=null;SetPage(ScreenPage.Home);}
         private void Settle(){
             if(settled)return;
-            settled=profile.Settle(receipt,run.State==RunState.Won,abandoned,run.Kills,Mathf.FloorToInt(run.Time),run.OpenedChests,run.SecretWins,run.EclipseDiscovered,run.StoryChoiceId,run.Loot);
+            settled=profile.Settle(receipt,run.State==RunState.Won,abandoned,run.Kills,Mathf.FloorToInt(run.Time),run.OpenedChests,run.SecretWins,run.EclipseDiscovered,run.StoryChoiceId,run.Loot,run.WeaponId,run.MasteryXP);
             SetPage(ScreenPage.Result);
         }
         private bool Ready(int i){
             int cost=i%3==2?2:1;return profile.CanWrite&&!profile.State.Has(data.talents[i].id)&&profile.State.FreePoints(data)>=cost&&(i%3==0||profile.State.Has(data.talents[i-1].id));
         }
         private int Count(){
-            if(page==ScreenPage.Home)return 5;if(page==ScreenPage.Arsenal)return 6+GearList().Count;if(page==ScreenPage.Talents)return 8;if(page==ScreenPage.Bestiary)return 3;if(page==ScreenPage.Codex)return 1;
+            if(page==ScreenPage.Home)return 6;if(page==ScreenPage.Workshop)return WorkshopCount();if(page==ScreenPage.Arsenal)return 6+GearList().Count;if(page==ScreenPage.Talents)return 8;if(page==ScreenPage.Bestiary)return 3;if(page==ScreenPage.Codex)return 1;
             if(page==ScreenPage.Pause)return 3;if(page==ScreenPage.Result)return 2;
             if(page==ScreenPage.Run){if(run.State==RunState.Upgrade)return run.Choices.Count;if(run.State==RunState.Story)return 3;if(run.State==RunState.Secret)return 2;}return 0;
         }
         private void Act(int i){
             switch(page){
-                case ScreenPage.Home:if(i==0)StartRun();else if(i==1)SetPage(ScreenPage.Talents);else if(i==2)SetPage(ScreenPage.Bestiary);else if(i==3)SetPage(ScreenPage.Codex);else SetPage(ScreenPage.Arsenal);break;
+                case ScreenPage.Home:if(i==0)StartRun();else if(i==1)SetPage(ScreenPage.Talents);else if(i==2)SetPage(ScreenPage.Bestiary);else if(i==3)SetPage(ScreenPage.Codex);else if(i==4)SetPage(ScreenPage.Arsenal);else SetPage(ScreenPage.Workshop);break;
+                case ScreenPage.Workshop:WorkshopAction(i);break;
                 case ScreenPage.Arsenal:
                     if(i<3){arsenalSlot=i;selectedGear=Arsenal.Equipped(profile.State,Slots[i]);focus=i;RefreshBuild();}
                     else{var list=GearList();int action=3+list.Count;if(i<action){selectedGear=list[i-3].template;RefreshBuild();}
@@ -283,7 +350,7 @@ namespace Ermo.Production {
                 while(accumulator>=Run.Dt&&run.State==RunState.Running){run.Step(move,dashQueued);dashQueued=false;accumulator-=Run.Dt;}
                 Visuals();if(run.State==RunState.Won||run.State==RunState.Lost)Settle();else if(run.State!=RunState.Running){focus=0;accumulator=0;dashQueued=false;nextNav=Time.unscaledTime+.18f;}return;
             }
-            if(Back()){if(page==ScreenPage.Pause)SetPage(ScreenPage.Run);else if(page==ScreenPage.Talents||page==ScreenPage.Bestiary||page==ScreenPage.Codex||page==ScreenPage.Arsenal)SetPage(ScreenPage.Home);else if(page==ScreenPage.Result&&settled)Camp();else if(page==ScreenPage.Run&&(run.State==RunState.Story||run.State==RunState.Secret))run.DismissSite();return;}
+            if(Back()){if(page==ScreenPage.Pause)SetPage(ScreenPage.Run);else if(page==ScreenPage.Talents||page==ScreenPage.Bestiary||page==ScreenPage.Codex||page==ScreenPage.Arsenal||page==ScreenPage.Workshop)SetPage(ScreenPage.Home);else if(page==ScreenPage.Result&&settled)Camp();else if(page==ScreenPage.Run&&(run.State==RunState.Story||run.State==RunState.Secret))run.DismissSite();return;}
             int n=Count();if(n==0)return;Point axis=Move();
             if(Time.unscaledTime>=nextNav&&(Mathf.Abs(axis.Y)>.5f||Mathf.Abs(axis.X)>.5f)){int d=Mathf.Abs(axis.Y)>.5f?(axis.Y>0?1:-1):(axis.X>0?1:-1);focus=(focus+d+n)%n;nextNav=Time.unscaledTime+.18f;}
             if(Confirm())Act(focus);
@@ -307,16 +374,16 @@ namespace Ermo.Production {
         private void Menu(){
             Box(new Rect(0,0,1280,720),ink);if(freixo!=null){GUI.color=new Color(1,1,1,.3f);GUI.DrawTexture(new Rect(0,0,1280,720),freixo,ScaleMode.ScaleAndCrop);GUI.color=Color.white;}
             Box(new Rect(38,32,1204,656),new Color(.035f,.065f,.055f,.91f));
-            Label(64,48,1100,55,page==ScreenPage.Home?"Cinzas do Ermo · Pedra do Freixo":page==ScreenPage.Talents?"Talentos · Edrik":page==ScreenPage.Codex?"Códice · Vale das Brumas":page==ScreenPage.Arsenal?"Arsenal dos Vigias":"Bestiário do Ermo",heading);
+            Label(64,48,1100,55,page==ScreenPage.Home?"Cinzas do Ermo · Pedra do Freixo":page==ScreenPage.Talents?"Talentos · Edrik":page==ScreenPage.Codex?"Códice · Vale das Brumas":page==ScreenPage.Arsenal?"Arsenal dos Vigias":page==ScreenPage.Workshop?"A Forja Ancestral":"Bestiário do Ermo",heading);
             if(page==ScreenPage.Home){
                 if(portrait!=null)GUI.DrawTexture(new Rect(66,120,390,510),portrait,ScaleMode.ScaleToFit);
                 Label(486,126,720,52,data.heroName+" · "+data.heroTitle,heading);Label(486,190,720,80,data.heroDesc,body);
                 Label(486,280,720,45,data.regionName,heading);Label(486,333,700,69,data.regionDesc,body);
                 Label(486,405,700,45,profile.State.pilgrimChoice==""?"Explora a trilha e procura o peregrino.":data.secret.hint,muted);
                 Btn(486,465,690,58,"Iniciar contrato · Vale das Brumas",0);
-                Btn(486,534,161,50,"Talentos",1);Btn(657,534,161,50,"Bestiário",2);Btn(828,534,161,50,"Códice",3);Btn(999,534,177,50,"Arsenal",4);
+                Btn(486,534,130,50,"Talentos",1);Btn(624,534,130,50,"Bestiário",2);Btn(762,534,130,50,"Códice",3);Btn(900,534,130,50,"Arsenal",4);Btn(1038,534,138,50,"Forja",5);
                 Label(486,594,720,58,$"{profile.State.runs} incursões · {profile.State.wins} vitórias · {profile.State.marks} marcas\n{(profile.CanWrite?"Perfil Unity local":"Perfil protegido — sem gravação")} · {data.version}",muted);
-            }else if(page==ScreenPage.Arsenal){ArsenalPage();return;}else if(page==ScreenPage.Talents){
+            }else if(page==ScreenPage.Workshop){WorkshopPage();return;}else if(page==ScreenPage.Arsenal){ArsenalPage();return;}else if(page==ScreenPage.Talents){
                 Label(65,105,1100,40,$"{profile.State.FreePoints(data)} pontos livres • {profile.State.earned} conquistados",body);
                 for(int i=0;i<6;i++){int branch=i/3,order=i%3;float x=65+branch*590,y=162+order*137;var t=data.talents[i];
                     Box(new Rect(x,y,562,128),panel);Label(x+12,y+6,538,34,t.name,body);Label(x+12,y+39,538,42,t.desc,muted);
@@ -352,6 +419,7 @@ namespace Ermo.Production {
             float x=1160;for(int i=0;i<6;i++)Box(new Rect(x+i*14,16,10,19),i<run.Bravery?gold:border);
             foreach(var e in run.Enemies)if(e.Boss){Label(420,96,450,28,e.Def.name+" · fase "+e.Phase,body);Bar(420,129,440,12,e.Hp/e.MaxHp,C("#ac6960"));break;}
             MiniMap();
+            if(run.Oil!=""||run.Tonic||run.Kit.Specialization!=""){string active=(run.Oil!=""?Array.Find(data.recipes,r=>r.id==run.Oil).name+" · ":"")+(run.Tonic?"Tônico ativo · ":"")+(run.Kit.Specialization!=""?Array.Find(data.specializations,z=>z.id==run.Kit.Specialization).name:"");Label(18,101,380,38,active,small);}
             if(run.NoticeTime>0){Box(new Rect(290,626,700,51),new Color(.035f,.065f,.055f,.92f));Label(306,633,668,39,run.ExplorationNotice,muted);}
             Box(new Rect(0,686,1280,34),new Color(.035f,.065f,.055f,.75f));Label(18,689,1250,28,"WASD / setas / analógico · Espaço / A: esquiva · Esc / B: pausa · F / Y: visual · aproxima-te dos marcos",small);
         }
@@ -393,7 +461,7 @@ namespace Ermo.Production {
             bool pause=page==ScreenPage.Pause;Label(300,162,680,55,pause?"Incursão pausada":abandoned?"Contrato abandonado":run.State==RunState.Won?"Contrato concluído":"Fim da incursão",heading);
             if(!pause){
                 Label(300,225,680,112,$"{run.Kills} abates · {Mathf.FloorToInt(run.Time)} s · {run.Reflexes} esquivas perfeitas\n{run.OpenedChests}/2 baús · {run.SecretWins} guardião oculto derrotado\n{(settled?"Relato registrado · "+profile.State.FreePoints(data)+" pontos livres":"Falha ao gravar · progresso ainda não aplicado")}",body);
-                Label(300,322,680,58,$"Combos {run.ComboFinishes} · Aparos {run.Parries} · Maior dano: {run.TopSkill}\n"+(abandoned?"Saques descartados (abandono)":$"{run.Loot.Found} achados · {run.Loot.MaterialCount} materiais · {run.Loot.Salvaged} duplicados convertidos"),muted);if(run.StoryOutcome!="")Label(300,379,680,30,run.StoryOutcome,small);
+                Label(300,322,680,58,$"Combos {run.ComboFinishes} · Aparos {run.Parries} · Maior dano: {run.TopSkill}\n"+(abandoned?"Saques descartados (abandono)":$"{run.Loot.Found} achados · {run.Loot.MaterialCount} materiais · {run.Loot.Salvaged} duplicados convertidos"),muted);Label(300,379,680,30,abandoned?"Maestria não registrada":$"Maestria da arma: {run.MasteryXP+(run.State==RunState.Won?8:0)} XP brutos (limite total 125)",small);
             }
             if(pause){
                 Btn(300,350,680,55,"Continuar",0);

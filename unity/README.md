@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.5
+# Cinzas do Ermo · 2.1-unity.6
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.4 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.5 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,15 @@ Continuação de 2.1-unity.4 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.6 — A Forja Ancestral
+- Maestria individual das sete armas: 1 XP por contato confirmado do ataque básico/forte, até 30 por incursão e +8 na vitória; nenhuma recompensa no abandono. Graus em 12/35/75/125 XP. Uma raiz e dois ramos por arma, cada um com dois níveis; escolha exclusiva permanente, requisitos e custo canônicos do catálogo native.13. Bônus só da arma equipada: dano, pressão, cadência, alcance, golpe forte, amplificação elemental ou cura por abate.
+- Encantamentos canônicos (Brasa/arma, Pedra/armadura, Crepúsculo/talismã), até nível 3; custo em marcas e materiais e atributo linear por nível. Mantêm-se a forja +5 de armas, conjuntos e raridades da .5. Nove afixos do catálogo, um em raro e dois em épico/lendário; escolha determinística isolada do RNG de combate, afixos novos em raridade superior mantendo forja/encantamento. Reforja alterna a combinação de uma categoria por 4 marcas + 1 essência (regra de design da Unity).
+- Alquimia: três óleos com 45% do dano base elemental em contatos de arma que deixam o inimigo vivo, usando fraqueza de fogo, sal e veneno do catálogo e amplificação da build. Óleo não crita separadamente. Elixir Rubro +1 poção de cura automática; Tônico do Vigia +15 HP e redução multiplicativa de 12% no dano recebido. Até 99 unidades por receita, um óleo e até um elixir e tônico ativos, débito transacional antes da incursão. Seleções continuam enquanto houver estoque; consumidos mesmo se abandonar. Nenhum botão de combate manual novo.
+- Edrik: Duelista da Aurora (+6 dano, +35% Juramento, Ceifa reduz recarga do forte em 0,8s, Juramento libera relógio de ataque básico); Vanguarda do Ermo (+20 HP, +0,6s Bastião, Juramento concede no mínimo 1,2s +0,2s por Bravura). Requer 3 pontos totais conquistados na árvore, alternância gratuita no acampamento.
+- Seis atlases adicionais de 45 poses 96×96 (sabre, machado rúnico, presa, lança, espadão, maça), além do original da espada. Silhuetas/empunhaduras e cadência de preparação/recuperação ajustadas ao tipo; mesma pose/impacto reais e âncora de piso; sombras não mudam de posição. Padrão artístico original do projeto. As poses corporais são reutilizadas por categoria, não novas animações esqueléticas. Modo leve preserva legibilidade.
+- Novo menu Forja com quatro abas para teclado/controle/mouse; mostra requisitos, custos, estoque, maestria, afixos e especialização. Preparação de alquimia pré-caçada, efeitos visíveis no HUD e maestria bruta no resultado.
+- Perfil v3 separado: primeiro lê v2 válido/backup, ou v1 se não houver v2. Preserva os dados originais, acrescenta campos vazios e distribui afixos determinísticos a itens raros ou superiores; não inventa maestria ou itens consumíveis retroativos. Não há sincronização reversa. A primeira gravação cria v3; arquivos antigos não são alterados. Os testes de domínio são independentes do Unity Editor; build .exe, FPS e aceitação visual/controle real ainda dependem do teste local na Unity 6.3 LTS.
 
 ## 2.1-unity.5 — Arsenal dos Vigias
 - 15 equipamentos canônicos: 7 armas, 4 armaduras, 4 amuletos; raridades Comum/Incomum/Raro/Épico/Lendário (1/1,30/1,65/2,08/2,65×). Coleção de uma peça por modelo: raridade maior substitui mantendo forja; duplicatas inferiores ou iguais rendem materiais. Três slots equipados e atributos reais na entrada da caçada. Arma inicial, couro e selo são os itens do perfil original.
