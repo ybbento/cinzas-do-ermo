@@ -615,6 +615,14 @@ var scribe10=spell10.Spawn("scribe",new Point(210,0));scribe10.Recover=0;scribe1
 Check(scribe10.Wind>0&&scribe10.AttackRadius==CryptRules.CurseRadius,"scribe casts readable curse");
 for(int f10=0;f10<90&&!spell10.Hazards.Any(h=>h.Owner==scribe10.Uid);f10++)spell10.Step(new Point(0,0),false);
 Check(spell10.Hazards.Any(h=>h.Owner==scribe10.Uid&&h.Radius==CryptRules.CurseRadius&&h.Element=="arcane"),"scribe curse creates matching hazard");
+var boss10=new Run(cryptData,29,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};
+var keeper10=boss10.Spawn("cryptwarden",new Point(155,0));keeper10.Hp=keeper10.MaxHp*.2f;keeper10.Phase=3;keeper10.BreakLock=100;keeper10.NextPattern=3;keeper10.Recover=0;
+boss10.Step(new Point(0,0),false);
+Check(keeper10.Wind>0&&keeper10.Pattern==3&&keeper10.Phase==3,"archive boss third-phase rune warning");
+var runePositions10=Enumerable.Range(0,3).Select(j=>CryptRules.BoneRune(keeper10.Target,keeper10.Aim,j)).ToArray();
+for(int f10=0;f10<100&&!boss10.Hazards.Any(h=>h.Owner==keeper10.Uid);f10++)boss10.Step(new Point(0,0),false);
+var runeHazards10=boss10.Hazards.Where(h=>h.Owner==keeper10.Uid).ToArray();
+Check(runeHazards10.Length==3&&runeHazards10.All(h=>h.Radius==CryptRules.BoneRadius)&&runePositions10.All(q=>runeHazards10.Any(h=>(h.Pos-q).Len<.001f))&&runeHazards10.Select(h=>h.Total).Distinct().Count()==3,"archive rune detonation positions and warning geometry agree");
 var archiveRun=new Run(cryptData,52,enableCampaign:true);archiveRun.Pos=CryptRules.Cache;archiveRun.Step(new Point(0,0),false);
 Check(archiveRun.SecretVisited&&archiveRun.State==RunState.Evidence&&archiveRun.PendingClue.id=="archiveCache"&&archiveRun.ConfirmClue("archiveCache")&&archiveRun.ArchiveCacheFound&&!archiveRun.ConfirmClue("archiveCache"),"secret branch discovered and recorded once");
 string archiveDir=Path.Combine(Path.GetTempPath(),"ermo-archive-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(archiveDir);
@@ -644,7 +652,7 @@ for(int f10=0;f10<90&&vestRun.ArchiveProcs==0;f10++){vestRun.Step(new Point(-1,0
 Check(vestRun.ArchiveProcs>0&&vestRun.DamageBySkill.ContainsKey("Voto do Inventário"),"archive vest with mace and guard talent triggers riposte pulse");
 // Walk actual corridors with a normal progressed build, no fixture HP or damage override. Hold for each seal.
 foreach(int seed10 in new[]{25,73}){
-    var normal10=collection.Copy();normal10.weapon="runeaxe";normal10.armor="mantle";normal10.charm="ashcharm";normal10.nodes=new[]{"edge","heart","guard"};normal10.campaign.clues=data.clues.Select(x=>x.id).ToArray();normal10.campaign.faction="veil";normal10.campaign.reputation=30;normal10.campaign.vigilProven=true;normal10.campaign.buildings=new[]{new BuildingLevel{id="forge",level=1}};
+    var normal10=collection.Copy();normal10.weapon="runeaxe";normal10.armor="mantle";normal10.charm="ashcharm";normal10.nodes=new[]{"edge","heart","guard"};normal10.earned=5;normal10.campaign.clues=data.clues.Select(x=>x.id).ToArray();normal10.campaign.faction="veil";normal10.campaign.reputation=30;normal10.campaign.vigilProven=true;normal10.campaign.buildings=new[]{new BuildingLevel{id="forge",level=1}};
     var natural10=new Run(cryptData,seed10,normal10.nodes,equipped:normal10,enableCampaign:true);
     int waypoint=0;var route=new[]{CryptRules.Rooms[1],CryptRules.Rooms[3],CryptRules.Rooms[1],CryptRules.Rooms[0],CryptRules.Rooms[2],CryptRules.Rooms[4],CryptRules.Rooms[2],CryptRules.Rooms[6]};
     bool bounded10=true;
@@ -652,13 +660,24 @@ foreach(int seed10 in new[]{25,73}){
         if(natural10.State==RunState.Upgrade)natural10.Choose((natural10.Choices.FirstOrDefault(x=>x.id=="regen"||x.id=="rune"||x.id=="vigor")??natural10.Choices[0]).id);
         if(natural10.State==RunState.Evidence)natural10.ConfirmClue(natural10.PendingClue.id);
         Point delta10=route[Math.Min(waypoint,route.Length-1)]-natural10.Pos;
+        var liveTargets=natural10.Enemies.Where(e=>!e.Dead&&(natural10.ActiveSeal>=0&&e.Encounter=="seal-"+natural10.ActiveSeal||natural10.CryptSeals==3&&e.Boss||waypoint>=4&&(e.Pos-natural10.Pos).Len<270)).OrderBy(e=>(e.Pos-natural10.Pos).Len-(e.Def.id=="scribe"?60:0)).ToArray();
         if(delta10.Len<35&&natural10.ActiveSeal<0&&waypoint<route.Length-1){waypoint++;delta10=route[waypoint]-natural10.Pos;}
-        var drive10=delta10.Len<25?new Point(0,0):delta10.Unit;
-        natural10.Step(drive10,false);
+        var drive10=delta10.Len<25?new Point(0,0):delta10.Unit;bool evade10=false;
+        if(liveTargets.Length>0){var enemy10=liveTargets[0];Point pursuit10=enemy10.Pos-natural10.Pos;
+            if(pursuit10.Len>78)drive10=natural10.Map.Clear(natural10.Pos,enemy10.Pos,18)?pursuit10.Unit:(CryptRules.Waypoint(natural10.Pos,enemy10.Pos)-natural10.Pos).Unit;
+            else drive10=pursuit10.Unit.Rotate(1.57f)*.35f;
+        }
+        var danger10=natural10.Hazards.FirstOrDefault(h=>h.Left<.43f&&(natural10.Pos-h.Pos).Len<h.Radius+35);
+        if(danger10!=null){var escape10=(natural10.Pos-danger10.Pos).Unit;if(escape10.Len2<.01f)escape10=new Point(1,0);
+            if(!natural10.Map.Free(natural10.Pos+escape10*100,18))escape10=escape10.Rotate(1.57f);
+            if(!natural10.Map.Free(natural10.Pos+escape10*100,18))escape10=escape10.Rotate(3.14159f);
+            drive10=escape10;evade10=natural10.DashClock<=0;
+        }
+        natural10.Step(drive10,evade10);
         if(f10%120==0)bounded10&=natural10.Map.Free(natural10.Pos,18)&&natural10.Enemies.Count<=Run.Cap&&natural10.Hazards.Count<=64;
     }
     Check(bounded10&&natural10.Tick>60&&natural10.CryptSeals<=3,"natural crypt run bounds "+seed10);
-    Console.WriteLine($"CRYPT TRACE seed={seed10} state={natural10.State} seconds={natural10.Time:F2} seals={natural10.CryptSeals} kills={natural10.Kills} hp={natural10.Hp:F2}");
+    Console.WriteLine($"CRYPT TRACE seed={seed10} state={natural10.State} seconds={natural10.Time:F2} seals={natural10.CryptSeals} kills={natural10.Kills} hp={natural10.Hp:F2} last={natural10.LastThreat}");
 }
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 
