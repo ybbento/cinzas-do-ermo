@@ -415,9 +415,14 @@ var ecoVariants=new Run(data,45,enableExploration:false){Damage=0,RunePower=0,Re
 var ecoIron=ecoVariants.Spawn("husk",new Point(120,0),"iron");var ecoFury=ecoVariants.Spawn("wolf",new Point(-120,0),"fury");
 Check(Math.Abs(ecoIron.MaxHp/ecoIron.Def.hp-1.65f)<.001&&Math.Abs(ecoFury.AttackDamage/ecoFury.Def.damage-1.35f)<.001&&EcosRules.Speed("fury")==1.3f,"variant physical stats");
 var ecoRegen=ecoVariants.Spawn("brute",new Point(250,0),"regen");ecoRegen.Hp=ecoRegen.MaxHp*.5f;ecoRegen.SinceHit=3;float regenStart=ecoRegen.Hp;EcoAdvance(ecoVariants,30);Check(ecoRegen.Hp>regenStart,"regenerating enemy restores actual HP");
+var ecoVolatile=new Run(data,28,enableExploration:false){Damage=10000,RunePower=0,Crit=0,Regen=100,Defense=.75f};
+var volatileUnit=ecoVolatile.Spawn("husk",new Point(35,0),"volatile");volatileUnit.Hp=.01f;volatileUnit.Recover=100;
+for(int j=0;j<90&&ecoVolatile.VariantKills==0;j++)EcoAdvance(ecoVolatile,1);
+var volatileZone=ecoVolatile.Hazards.Find(h=>h.Source=="Eco Volátil");
+Check(ecoVolatile.VariantKills==1&&volatileZone!=null&&volatileZone.Radius==EcosRules.VolatileRadius&&volatileZone.Left>1,"volatile death creates delayed warning");
 var ecoSpider=new Run(data,19,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};
-var poisoner=ecoSpider.Spawn("spider",new Point(120,0));poisoner.Recover=0;EcoAdvance(ecoSpider,2);Check(poisoner.Wind>0&&poisoner.AttackRadius==EcosRules.VenomRadius,"venom telegraph locks radius");EcoAdvance(ecoSpider,45);Check(ecoSpider.Hazards.Any(h=>h.Element=="venom"&&h.Radius==EcosRules.VenomRadius),"venom hazard uses exact warning radius");
-var ecoBoss=new Run(data,19,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};var seals=ecoBoss.Spawn("boss",new Point(100,0));seals.Phase=3;seals.Hp=seals.MaxHp*.2f;seals.NextPattern=3;seals.Recover=0;EcoAdvance(ecoBoss,2);
+var poisoner=ecoSpider.Spawn("spider",new Point(120,0));poisoner.Recover=0;poisoner.BreakLock=100;EcoAdvance(ecoSpider,2);Check(poisoner.Wind>0&&poisoner.AttackRadius==EcosRules.VenomRadius,"venom telegraph locks radius");EcoAdvance(ecoSpider,45);Check(ecoSpider.Hazards.Any(h=>h.Element=="venom"&&h.Radius==EcosRules.VenomRadius),"venom hazard uses exact warning radius");
+var ecoBoss=new Run(data,19,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};var seals=ecoBoss.Spawn("boss",new Point(100,0));seals.Phase=3;seals.Hp=seals.MaxHp*.2f;seals.NextPattern=3;seals.Recover=0;seals.BreakLock=100;EcoAdvance(ecoBoss,2);
 Check(seals.Pattern==3&&seals.Wind>0,"phase three seal windup");var sealCenters=Enumerable.Range(0,3).Select(j=>EcosRules.BossSeal(seals.Target,seals.Aim,j)).ToArray();EcoAdvance(ecoBoss,45);
 Check(sealCenters.All(c=>ecoBoss.Hazards.Exists(h=>(h.Pos-c).Len<.01f&&h.Radius==EcosRules.BossSealRadius)),"three staggered seal zones match geometry");
 string ecoDir=Path.Combine(Path.GetTempPath(),"ermo-ecos-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(ecoDir);

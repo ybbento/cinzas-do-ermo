@@ -7,7 +7,7 @@ namespace Ermo.Production {
     public sealed class ErmoGame : MonoBehaviour {
         private enum ScreenPage { Home, Talents, Bestiary, Codex, Arsenal, Workshop, Run, Pause, Result }
         private ScreenPage page; private Content data; private Run run; private Camera cam; private ProfileStore profile; private string receipt; private bool abandoned;
-        private Sprite[] sprites; private readonly Dictionary<string,Sprite[]> weaponSprites=new Dictionary<string,Sprite[]>(); private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
+        private Sprite[] sprites; private readonly Dictionary<string,Sprite[]> weaponSprites=new Dictionary<string,Sprite[]>(); private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow,triangle,cross; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
         private SpriteRenderer[] bodies,shadows,warnings,ground,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist,variantMarks,fragments,objectiveRing;
         private readonly Dictionary<string,int> propFrames=new Dictionary<string,int>(),propVariants=new Dictionary<string,int>(); private bool detailed=true; private Point cameraPoint;
         private Texture2D portrait,freixo,white,gearArt,weaponIcons;
@@ -46,7 +46,7 @@ namespace Ermo.Production {
                 }
                 portrait=Resources.Load<Texture2D>("ErmoContent/edrik-portrait");freixo=Resources.Load<Texture2D>("ErmoContent/freixo");white=Texture2D.whiteTexture;gearArt=Resources.Load<Texture2D>("ErmoContent/gear-catalog");weaponIcons=Resources.Load<Texture2D>("ErmoContent/weapon-icons");if(gearArt==null||weaponIcons==null)throw new InvalidOperationException("Arsenal sem atlas.");
                 foreach(var p in data.props){propFrames[p.id]=p.frame;if(p.variantFrame>=0)propVariants[p.id]=p.variantFrame;}
-                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);
+                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);triangle=Primitive(11);cross=Primitive(12);
                 foreach(int radius in new[]{60,82,125,190})annuli[radius]=AnnulusSprite(radius);
                 ground=Pool(1,sprites[data.terrainFrame],-300,"Mapa contínuo");lights=Pool(10,glow,-270,"Luz ambiental");mist=Pool(6,glow,-265,"Bruma baixa");props=Pool(ForestMap.MaxProps,sprites[data.props[0].frame],1000,"Cenário");propShadows=Pool(ForestMap.MaxProps,shadow,-110,"Sombra do cenário");marks=Pool(Run.Cap,diamond,19000,"Marca");ghosts=Pool(6,sprites[0],9000,"Rastro");bodies=Pool(Run.Cap,sprites[45],100,"Criatura");shadows=Pool(Run.Cap,shadow,-100,"Sombra");warnings=Pool(Run.Cap,ring,17500,"Aviso");
                 pickups=Pool(400,dot,-80,"Éter");shots=Pool(128,dot,20000,"Orbe");hazards=Pool(64,ring,17400,"Zona");effects=Pool(32,ring,16500,"Habilidade");
@@ -58,7 +58,7 @@ namespace Ermo.Production {
             }catch(Exception ex){error=ex.Message;Debug.LogException(ex);if(smoke)Application.Quit(2);}
         }
         private Sprite Primitive(int kind){
-            int size=kind==2||kind==9?16:kind==8?32:64;var t=new Texture2D(size,size,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            int size=kind==2||kind==9||kind==11||kind==12?16:kind==8?32:64;var t=new Texture2D(size,size,TextureFormat.RGBA32,false,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             var a=new Color32[size*size];for(int y=0;y<size;y++)for(int x=0;x<size;x++){int dx=2*x+1-size,dy=2*y+1-size,d=dx*dx+dy*dy;
                 float u=dx/(float)size,v=dy/(float)size,len=Mathf.Sqrt(u*u+v*v);
                 int alpha=0;
@@ -72,6 +72,8 @@ namespace Ermo.Production {
                 else if(kind==8)alpha=(Mathf.Abs(dx)<3||Mathf.Abs(dy)<3||Mathf.Abs(Mathf.Abs(dx)-Mathf.Abs(dy))<2)&&len<.95f?235:0;
                 else if(kind==9)alpha=Mathf.Abs(u)+Mathf.Abs(v)<.86f?255:0;
                 else if(kind==10)alpha=(int)(Mathf.Pow(Mathf.Clamp01(1-len),2)*255);
+                else if(kind==11)alpha=v>=-.8f&&v<=.8f&&Mathf.Abs(u)<=(.8f-v)*.55f?255:0;
+                else if(kind==12)alpha=(Mathf.Abs(u)<.27f&&Mathf.Abs(v)<.85f||Mathf.Abs(v)<.27f&&Mathf.Abs(u)<.85f)?255:0;
                 a[x+y*size]=new Color32(255,255,255,(byte)alpha);}
             t.SetPixels32(a);t.Apply(false,true);return Sprite.Create(t,new Rect(0,0,size,size),new Vector2(.5f,.5f),1,0,SpriteMeshType.FullRect);
         }
@@ -147,7 +149,7 @@ namespace Ermo.Production {
                 bool active=i<run.Enemies.Count;bodies[i].enabled=shadows[i].enabled=active;warnings[i].enabled=marks[i].enabled=variantMarks[i].enabled=false;if(!active)continue;var e=run.Enemies[i];
                 int f=VisualArt.EnemyFrame(e);
                 float height=e.Def.radius*(e.Boss?2.65f:2.45f);Color tint=e.Flash>0?C("#ffd7b5"):e.Stagger>0?C("#eee0b5"):Color.white;
-                if(e.Variant!=""){var v=Array.Find(data.variants,z=>z.id==e.Variant);if(v!=null){Color vc=C(v.color);tint=Color.Lerp(tint,vc,.23f);variantMarks[i].sprite=e.Variant=="volatile"?spark:e.Variant=="regen"?ring:e.Variant=="iron"?dot:diamond;float sz=e.Variant=="regen"?.18f:e.Variant=="volatile"?.34f:.65f;Place(variantMarks[i],e.Pos+new Point(0,-height*.95f),sz,sz,vc);}}
+                if(e.Variant!=""){var v=Array.Find(data.variants,z=>z.id==e.Variant);if(v!=null){Color vc=C(v.color);tint=Color.Lerp(tint,vc,.23f);variantMarks[i].sprite=e.Variant=="volatile"?spark:e.Variant=="regen"?cross:e.Variant=="iron"?diamond:triangle;float sz=e.Variant=="volatile"?.34f:.65f;Place(variantMarks[i],e.Pos+new Point(0,-height*.95f),sz,sz,vc);}}
                 Actor(bodies[i],shadows[i],f,e.Pos,height,(e.Wind>0||e.StrikeLeft>0?e.Aim.X:run.Pos.X-e.Pos.X)<0,tint,VisualArt.ShadowWidth(e.Def.radius));
                 if(e.Mark>0){marks[i].sprite=diamond;Place(marks[i],e.Pos+new Point(0,-height*.82f),.6f,.6f,C("#d7a956"));}
                 if(e.Wind>0){
@@ -428,7 +430,7 @@ namespace Ermo.Production {
             MiniMap();
             var eco=run.ActiveEncounter;
             if(eco!=null){Box(new Rect(18,146,350,112),new Color(.035f,.065f,.055f,.92f));Label(28,151,330,32,eco.Def.name,body);Label(28,187,330,28,eco.Report+" · "+Mathf.CeilToInt(eco.Left)+" s",small);Bar(28,224,330,8,eco.Left/eco.Def.time,C(eco.Def.color));Label(28,234,330,23,"Recompensa: +"+eco.Def.reward+" marcas",small);}
-            foreach(var foe in run.Enemies){if(foe.Variant==""||(foe.Pos-run.Pos).Len>240)continue;var v=Array.Find(data.variants,z=>z.id==foe.Variant);if(v!=null){Box(new Rect(18,273,330,55),new Color(.035f,.065f,.055f,.86f));Label(28,276,310,28,v.name+" · "+v.symbol,small);Label(28,300,310,25,v.desc,small);}break;}
+            foreach(var foe in run.Enemies){if(foe.Variant==""||(foe.Pos-run.Pos).Len>240)continue;var v=Array.Find(data.variants,z=>z.id==foe.Variant);if(v!=null){Box(new Rect(18,273,330,82),new Color(.035f,.065f,.055f,.86f));Label(28,276,310,28,v.name+" · "+v.symbol,small);Label(28,300,310,49,v.desc,small);}break;}
             if(run.Oil!=""||run.Tonic||run.Kit.Specialization!=""){string active=(run.Oil!=""?Array.Find(data.recipes,r=>r.id==run.Oil).name+" · ":"")+(run.Tonic?"Tônico ativo · ":"")+(run.Kit.Specialization!=""?Array.Find(data.specializations,z=>z.id==run.Kit.Specialization).name:"");Label(18,101,380,38,active,small);}
             if(run.NoticeTime>0){Box(new Rect(290,626,700,51),new Color(.035f,.065f,.055f,.92f));Label(306,633,668,39,run.ExplorationNotice,muted);}
             Box(new Rect(0,686,1280,34),new Color(.035f,.065f,.055f,.75f));Label(18,689,1250,28,"WASD / setas / analógico · Espaço / A: esquiva · Esc / B: pausa · F / Y: visual · aproxima-te dos marcos",small);
