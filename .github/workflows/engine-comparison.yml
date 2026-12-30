@@ -1,0 +1,121 @@
+name: Isolated engine lab
+on:
+  push:
+    branches: ['study/engine-comparison']
+    paths:
+      - 'study/engine-comparison/**'
+      - '.github/workflows/engine-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  LAB: study/engine-comparison
+jobs:
+  linux-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install Godot and software display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgl1
+          curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          find /tmp/godot -type f -name 'Godot*' -exec chmod +x {} \;
+          echo "GODOT=$(find /tmp/godot -type f -name 'Godot*' | head -1)" >> "$GITHUB_ENV"
+      - name: Prepare pinned assets and reference
+        run: |
+          mkdir -p "$RUNNER_TEMP/lab-results"
+          python "$LAB/tools/prepare.py"
+          python "$LAB/tools/reference.py" > "$RUNNER_TEMP/lab-results/oracle.json"
+          diff "$LAB/shared/oracle.json" "$RUNNER_TEMP/lab-results/oracle.json"
+          "$GODOT" --headless --path "$LAB/godot" --editor --import --quit
+      - name: Godot versus independent C sharp core
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/lab-results"
+          lscpu > "$out/cpu.txt"
+          "$GODOT" --headless --path "$LAB/godot" -- --core "--out=$out/godot-core.jsonl" 2>&1 | tee "$out/godot-core.log"
+          ! grep -Eq 'SCRIPT ERROR:|ERROR:|RESULT FAIL' "$out/godot-core.log"
+          dotnet run -c Release --project "$LAB/dotnet/ErmoCoreBench.csproj" -- "$LAB/shared/scenarios.json" "$out/dotnet-core.jsonl" 2>&1 | tee "$out/dotnet-core.log"
+          python "$LAB/tools/verify.py" "$out/godot-core.jsonl" "$out/dotnet-core.jsonl" --json-out "$out/core-summary.json"
+      - name: Godot actual software-rendered graphics smoke (not hardware performance)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/lab-results"
+          xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT" --audio-driver Dummy --rendering-method gl_compatibility --path "$LAB/godot" --resolution 1280x720 --disable-vsync -- --bench --quick "--out=$out/godot-graphics.jsonl" "--captures=$out/captures" 2>&1 | tee "$out/godot-graphics.log"
+          ! grep -Eq 'SCRIPT ERROR:|ERROR:|RESULT FAIL' "$out/godot-graphics.log"
+          python "$LAB/tools/verify.py" "$out/godot-graphics.jsonl" --json-out "$out/graphics-summary.json"
+          python -c 'import pathlib,struct,sys; p=list(pathlib.Path(sys.argv[1]).glob("*.png")); assert len(p)==6; assert all(struct.unpack(">II",f.read_bytes()[16:24])==(1280,720) for f in p)' "$out/captures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-lab-linux-results
+          path: ${{ runner.temp }}/lab-results
+          if-no-files-found: error
+  windows-package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:LAB/windows" -Filter '*.ps1' | ForEach-Object {
+            $tokens=$null; $errors=$null
+            $null=[System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
+            if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+          }
+      - name: Prepare assets
+        run: python study/engine-comparison/tools/prepare.py
+      - name: Install Godot editor and Windows release template
+        shell: pwsh
+        run: |
+          $version = '4.8-stable'
+          $download = "https://github.com/godotengine/godot-builds/releases/download/$version"
+          curl.exe --fail --location --retry 3 --output "$env:RUNNER_TEMP/godot.zip" "$download/Godot_v${version}_win64.exe.zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive "$env:RUNNER_TEMP/godot.zip" "$env:RUNNER_TEMP/godot"
+          $editor = (Get-ChildItem "$env:RUNNER_TEMP/godot" -Recurse -Filter '*console.exe' | Select-Object -First 1).FullName
+          if (-not $editor) { throw 'Godot console executable missing' }
+          "GODOT=$editor" >> $env:GITHUB_ENV
+          curl.exe --fail --location --retry 3 --output "$env:RUNNER_TEMP/templates.tpz" "$download/Godot_v${version}_export_templates.tpz"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dest = "$env:APPDATA/Godot/export_templates/4.8.stable"
+          New-Item -Path $dest -ItemType Directory -Force | Out-Null
+          python -c "import zipfile,shutil,sys,pathlib; z=zipfile.ZipFile(sys.argv[1]); name=next(x for x in z.namelist() if x.endswith('/windows_release_x86_64.exe')); out=pathlib.Path(sys.argv[2])/'windows_release_x86_64.exe'; f=z.open(name); h=out.open('wb'); shutil.copyfileobj(f,h); h.close(); f.close()" "$env:RUNNER_TEMP/templates.tpz" $dest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Export Godot standalone and package both projects
+        shell: pwsh
+        run: |
+          $lab = (Resolve-Path $env:LAB).Path
+          $package = "$env:RUNNER_TEMP/engine-lab"
+          New-Item -ItemType Directory -Force "$package/bin" | Out-Null
+          & $env:GODOT --headless --path "$lab/godot" --editor --import --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT --headless --path "$lab/godot" --export-release "Windows Desktop" "$package/bin/ErmoBench_Godot.exe"
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$package/bin/ErmoBench_Godot.exe")) { throw 'Godot export failed' }
+          $log="$package/godot-smoke.log"
+          $out="$package/godot-smoke.jsonl"
+          $p=Start-Process "$package/bin/ErmoBench_Godot.exe" -ArgumentList @('--headless','--log-file',"`"$log`"",'--','--core',"`"--out=$out`"") -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Smoke timeout' }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $out)) { throw 'Smoke failed' }
+          $text=Get-Content $log -Raw
+          if ($text -match 'SCRIPT ERROR:|RESULT FAIL' -or $text -notmatch 'CORE RESULT PASS') { throw 'Smoke log failure' }
+          python "$lab/tools/verify.py" $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$lab/README.md","$lab/windows","$lab/shared","$lab/unity","$lab/godot","$lab/tools","$lab/dotnet" -Recurse -Destination $package
+          Remove-Item "$package/godot/.godot" -ErrorAction SilentlyContinue -Recurse -Force
+          Get-FileHash "$package/bin/ErmoBench_Godot.exe" | Out-String | Set-Content "$package/godot-exe-sha256.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-lab-windows
+          path: ${{ runner.temp }}/engine-lab
+          if-no-files-found: error
+          retention-days: 30

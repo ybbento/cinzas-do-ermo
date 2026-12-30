@@ -1,0 +1,203 @@
+{
+  "spec": "ermo-engine-lab-v1",
+  "oracle": [
+    {
+      "count": 160,
+      "seed": 1313,
+      "steps": 150,
+      "checksum": 993158269,
+      "kills": 11,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 69,
+      "casts": 8
+    },
+    {
+      "count": 160,
+      "seed": 1313,
+      "steps": 720,
+      "checksum": 320160408,
+      "kills": 66,
+      "deaths": 2,
+      "hits": 19,
+      "winds": 378,
+      "casts": 41
+    },
+    {
+      "count": 160,
+      "seed": 2407,
+      "steps": 150,
+      "checksum": 971808431,
+      "kills": 9,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 54,
+      "casts": 8
+    },
+    {
+      "count": 160,
+      "seed": 2407,
+      "steps": 720,
+      "checksum": 1100412176,
+      "kills": 65,
+      "deaths": 2,
+      "hits": 19,
+      "winds": 374,
+      "casts": 41
+    },
+    {
+      "count": 160,
+      "seed": 9973,
+      "steps": 150,
+      "checksum": 431502439,
+      "kills": 9,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 54,
+      "casts": 8
+    },
+    {
+      "count": 160,
+      "seed": 9973,
+      "steps": 720,
+      "checksum": 659458556,
+      "kills": 68,
+      "deaths": 2,
+      "hits": 18,
+      "winds": 367,
+      "casts": 41
+    },
+    {
+      "count": 300,
+      "seed": 1313,
+      "steps": 150,
+      "checksum": 1896719075,
+      "kills": 17,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 136,
+      "casts": 8
+    },
+    {
+      "count": 300,
+      "seed": 1313,
+      "steps": 720,
+      "checksum": 763268480,
+      "kills": 119,
+      "deaths": 2,
+      "hits": 19,
+      "winds": 719,
+      "casts": 41
+    },
+    {
+      "count": 300,
+      "seed": 2407,
+      "steps": 150,
+      "checksum": 185452205,
+      "kills": 16,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 105,
+      "casts": 8
+    },
+    {
+      "count": 300,
+      "seed": 2407,
+      "steps": 720,
+      "checksum": 1296921476,
+      "kills": 107,
+      "deaths": 2,
+      "hits": 21,
+      "winds": 697,
+      "casts": 41
+    },
+    {
+      "count": 300,
+      "seed": 9973,
+      "steps": 150,
+      "checksum": 1352833950,
+      "kills": 16,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 118,
+      "casts": 8
+    },
+    {
+      "count": 300,
+      "seed": 9973,
+      "steps": 720,
+      "checksum": 66727637,
+      "kills": 108,
+      "deaths": 2,
+      "hits": 21,
+      "winds": 709,
+      "casts": 41
+    },
+    {
+      "count": 500,
+      "seed": 1313,
+      "steps": 150,
+      "checksum": 107193144,
+      "kills": 25,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 207,
+      "casts": 8
+    },
+    {
+      "count": 500,
+      "seed": 1313,
+      "steps": 720,
+      "checksum": 820736281,
+      "kills": 194,
+      "deaths": 2,
+      "hits": 20,
+      "winds": 1196,
+      "casts": 41
+    },
+    {
+      "count": 500,
+      "seed": 2407,
+      "steps": 150,
+      "checksum": 1765320346,
+      "kills": 27,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 187,
+      "casts": 8
+    },
+    {
+      "count": 500,
+      "seed": 2407,
+      "steps": 720,
+      "checksum": 1798299424,
+      "kills": 181,
+      "deaths": 2,
+      "hits": 22,
+      "winds": 1210,
+      "casts": 41
+    },
+    {
+      "count": 500,
+      "seed": 9973,
+      "steps": 150,
+      "checksum": 429990651,
+      "kills": 24,
+      "deaths": 0,
+      "hits": 4,
+      "winds": 197,
+      "casts": 8
+    },
+    {
+      "count": 500,
+      "seed": 9973,
+      "steps": 720,
+      "checksum": 1385577818,
+      "kills": 186,
+      "deaths": 2,
+      "hits": 23,
+      "winds": 1204,
+      "casts": 41
+    }
+  ]
+}

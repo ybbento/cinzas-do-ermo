@@ -1,0 +1,14 @@
+{
+  "spec": "ermo-engine-lab-v1",
+  "width": 1280,
+  "height": 720,
+  "tick_hz": 60,
+  "warmup": 120,
+  "samples": 600,
+  "repeats": 3,
+  "seeds": [1313, 2407, 9973],
+  "counts": [160, 300, 500],
+  "fx": ["full", "reduced"],
+  "asset_source": "e06025c0bbb74c6dfa50a67c122090844329ac8c",
+  "core_scope": "integer fixed-step synthetic arena; not full game, no engine-specific physics"
+}
