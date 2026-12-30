@@ -5,12 +5,13 @@ namespace Ermo.Production {
     [Serializable] public sealed class FactionDef : Named { public string symbol,color,perk,speaker,voice,priorities,consequence;public string[] regions;public CouncilStats stats; }
     [Serializable] public sealed class BuildingDef : Named { public string icon,mat,color;public int @base;public CouncilStats stats; }
     [Serializable] public sealed class ClueDef : Named { public string prop,source;public float x; }
-    [Serializable] public sealed class ChronicleDef : Named { public string nextName,nextObjective;public int tracksReward,trialReward; }
+    [Serializable] public sealed class ChronicleDef : Named { public string nextName,nextObjective,heartName,archiveName;public int tracksReward,trialReward,frozenGoal,frozenReward,heartReward; }
     [Serializable] public sealed class BuildingLevel { public string id;public int level; public BuildingLevel Copy()=>new BuildingLevel{id=id,level=level}; }
     [Serializable] public sealed class CampaignProgress {
         public string[] clues=new string[0];public string faction="";public int reputation;public bool vigilProven;
         public BuildingLevel[] buildings=new BuildingLevel[0];
-        public CampaignProgress Copy()=>new CampaignProgress{clues=(string[])clues.Clone(),faction=faction,reputation=reputation,vigilProven=vigilProven,buildings=Array.ConvertAll(buildings,b=>b.Copy())};
+        public int winterKills,winterRuns,winterWins;public bool heartCleared,winterCache;
+        public CampaignProgress Copy()=>new CampaignProgress{clues=(string[])clues.Clone(),faction=faction,reputation=reputation,vigilProven=vigilProven,buildings=Array.ConvertAll(buildings,b=>b.Copy()),winterKills=winterKills,winterRuns=winterRuns,winterWins=winterWins,heartCleared=heartCleared,winterCache=winterCache};
         public int Level(string id)=>Array.Find(buildings,b=>b.id==id)?.level??0;
         public int TotalLevels{get{int n=0;foreach(var b in buildings)n+=b.level;return n;}}
         public int Stage=>clues.Length<3?0:faction==""?1:!vigilProven?2:TotalLevels==0?3:4;
@@ -37,6 +38,7 @@ namespace Ermo.Production {
             else if(Faction(c,p.faction)==null||p.clues.Length!=3||p.reputation<10)return false;
             if(!p.vigilProven&&p.buildings.Length>0)return false;
             seen.Clear();foreach(var b in p.buildings)if(b==null||Building(c,b.id)==null||!seen.Add(b.id)||b.level<1||b.level>MaxLevel)return false;
+            if(p.winterKills<0||p.winterKills>WinterRules.Goal||p.winterRuns<0||p.winterWins<0||p.winterWins>p.winterRuns||p.heartCleared&&(p.winterKills!=WinterRules.Goal||p.winterWins==0)||p.Stage<4&&(p.winterRuns!=0||p.winterKills!=0||p.winterCache)||p.winterRuns==0&&(p.winterKills>0||p.winterCache))return false;
             return true;
         }
         public static bool Choose(Content c,ProfileData p,string id){
@@ -48,14 +50,14 @@ namespace Ermo.Production {
             var seen=new HashSet<string>();foreach(var id in clues)if(Clue(c,id)==null||!seen.Add(id))return false;return true;
         }
         // Same atomic receipt as loot. No reward for showing UI or re-reading a clue.
-        public static void Settle(Content c,ProfileData p,string[] clues,bool won,int eventMarks){
+        public static void Settle(Content c,ProfileData p,string[] clues,bool won,int eventMarks,string regionId="forest"){
             var q=p.campaign;int before=q.clues.Length;
             var found=new List<string>(q.clues);foreach(var id in clues)if(!found.Contains(id))found.Add(id);q.clues=found.ToArray();
             if(before<3&&q.clues.Length==3){p.marks+=c.chronicle.tracksReward;p.lastReport+=" · Marcas na trilha: concluída (+"+c.chronicle.tracksReward+" marcas)";}
             if(q.clues.Length>before&&q.clues.Length<3)p.lastReport+=" · pistas "+q.clues.Length+"/3";
             if(q.faction!=""){
                 var f=Faction(c,q.faction);int completed=eventMarks==16?2:eventMarks>0?1:0;
-                int gain=completed*3+(won?(Array.IndexOf(f.regions,c.regionId)>=0?8:5):0);
+                int gain=completed*3+(won?(Array.IndexOf(f.regions,regionId)>=0?8:5):0);
                 q.reputation=Math.Min(RepCap,q.reputation+gain);
                 if(gain>0)p.lastReport+=" · reputação +"+gain;
                 if(!q.vigilProven&&(won||completed>0)){q.vigilProven=true;p.marks+=c.chronicle.trialReward;p.lastReport+=" · Prova da vigília concluída (+"+c.chronicle.trialReward+" marcas)";}
@@ -75,6 +77,6 @@ namespace Ermo.Production {
             else level.level++;
             return true;
         }
-        public static string Objective(CampaignProgress p)=>p.Stage==0?"Marcas na trilha · "+p.clues.Length+"/3 pistas":p.Stage==1?"Escuta o Conselho e firma uma aliança":p.Stage==2?"Prova da vigília · conclui um Eco ou derrota o guardião":p.Stage==3?"Reconstrói uma estrutura da Pedra do Freixo":"Capítulo do Vale concluído · rota da cordilheira aguarda";
+        public static string Objective(CampaignProgress p)=>p.Stage==0?"Marcas na trilha · "+p.clues.Length+"/3 pistas":p.Stage==1?"Escuta o Conselho e firma uma aliança":p.Stage==2?"Prova da vigília · conclui um Eco ou derrota o guardião":p.Stage==3?"Reconstrói uma estrutura da Pedra do Freixo":WinterRules.Objective(p);
     }
 }

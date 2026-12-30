@@ -16,7 +16,7 @@ for i,f in enumerate(data['frames']):
     im=images[f['sheet']];w,h=im.size
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
-    if f['sheet']=='vale-ground':continue
+    if f['sheet'] in ('vale-ground','frost-ground'):continue
     cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
     assert b and min(b[:2])>0 and max(b[2:])<96,(i,b)
     assert set(a.getdata())=={0,255},i
@@ -57,8 +57,8 @@ for i in range(45):
 assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
-assert data['version']=='2.1-unity.8' and len(data['frames'])==141 and len(data['enemies'])==9 and len(hashes)==140
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.8"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+assert data['version']=='2.1-unity.9' and len(data['frames'])==173 and len(data['enemies'])==12 and len(hashes)==171
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.9"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
 assert [f['id'] for f in data['factions']]==['iron','ash','veil'] and len(data['buildings'])==5
 assert data['chronicle']['id']=='lament' and data['chronicle']['tracksReward']==7 and len(data['clues'])==3
 assert len(data['gear'])==15 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
@@ -76,10 +76,21 @@ for x in range(25,2025,19):
     wx=x*2-2050; y=int((1300+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
     samples.append(ground.getpixel((x,y))[:3] in trail_colors)
 assert sum(samples)/len(samples)>.9
-assert len(data['props'])==20 and len({f['id'] for f in data['props']})==20
-assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props') for p in data['props'])
+assert len(data['props'])==27 and len({f['id'] for f in data['props']})==27
+assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props') for p in data['props'])
 assert len([p for p in data['props'] if p['variantFrame']>=0])==3
 assert all(data['frames'][p['frame']]['cy']==data['frames'][p['variantFrame']]['cy'] for p in data['props'] if p['variantFrame']>=0)
+# The visual ice footprint matches the source coordinates and the second canonical contract.
+f=data['frost'];assert f['id']=='frost' and f['bossId']=='frostboss' and f['duration']==250 and f['reward']==20 and [w['id'] for w in f['waves']]==['frostling','snowhound','shade','knight']
+assert f['terrainFrame']==165 and data['frames'][165]['sheet']=='frost-ground'
+assert data['chronicle']['frozenGoal']==14 and data['chronicle']['frozenReward']==10 and data['chronicle']['heartReward']==16
+snow=images['frost-ground'];assert snow.size==(2050,1300) and snow.getchannel('A').getextrema()==(255,255)
+for wx,wy in [(-910,-400),(380,460),(1110,-460)]:
+    x=(wx+2050)//2;y=(wy+1300)//2
+    assert snow.getpixel((x,y))[2]>120
+    assert snow.getpixel((x+70,y))[2]>130
+    assert snow.getpixel((x+78,y))[2]<125
+imports=(root/'Assets/Editor/PixelImports.cs').read_text();assert 'maxTextureSize=4096' in imports and 'TextureImporterNPOTScale.None' in imports and 'TextureImporterCompression.Uncompressed' in imports
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
 assert 'CinzasDoErmo_Data' in cmd and 'build_%RANDOM%_%RANDOM%' in cmd
@@ -88,4 +99,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 140 base + 270 variant pixel sprites, fixed pivots, 141 frames, 20 props + 3 variants, continuous trail, manifest and build contract')
+print('STATIC PASS: 171 base + 270 variant pixel sprites, fixed pivots, 173 frames, 27 props + 3 variants, two terrains, ice footprints, manifest and build contract')

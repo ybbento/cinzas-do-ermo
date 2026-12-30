@@ -10,12 +10,13 @@ namespace Ermo.Production {
         const string RequiredVersion="6000.3.30f1";
         [MenuItem("Ermo/Prepare Playable Scene")]
         public static void Prepare(){
+            PixelImports.Ensure();
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             if(!EditorSceneManager.SaveScene(scene,"Assets/ErmoProduction.unity"))throw new Exception("Não foi possível salvar a cena.");
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/ErmoProduction.unity",true)};
             PlayerSettings.companyName="Ermo";
             PlayerSettings.productName="Cinzas do Ermo Unity Preview";
-            PlayerSettings.bundleVersion="2.1.8";
+            PlayerSettings.bundleVersion="2.1.9";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.colorSpace=ColorSpace.Gamma;

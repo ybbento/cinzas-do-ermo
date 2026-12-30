@@ -507,5 +507,105 @@ for(let y=8;y<ground.h-7;y+=7)for(let x=8;x<ground.w-7;x+=7){
  else {let c=grassL[r%3];ground.path([[px-2,py-2],[px,py],[px,py-3]],c);if(r%4===0)ground.path([[px,py],[px+3,py-3]],'#52644c');if(r%13===0){ground.rect(px+2,py+2,2,1,'#737558');}}
 }
 png(ground,path.join(out,'vale-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,ground:[2050,1300]},null,2)+'\n');
+// Cordilheira: three original actor silhouettes and six regional props.
+// Draw at the 48-logical pixel scale directly to 96 physical pixels.
+function frozenActor(id,pose){
+ const a=new Art(48,48,2),walk=pose.startsWith('step'),step=pose==='stepA'||pose==='stepC'?1:-1,pass=pose==='stepC'||pose==='stepD',wind=pose==='wind',atk=pose==='attack',rec=pose==='recover';
+ const shift=wind?-2:atk?2:rec?1:walk&&pass?-1:0, stride=walk?step*(pass?2:5):atk?4:0;
+ const dark='#283c50',mid='#52788a',ice='#8fb5c2',hi='#d0e4e3',glow='#dff6ed',blue='#70a5b1';
+ if(id==='snowhound'){
+  const bx=24+shift,by=wind?25:atk?21:rec?26:walk?24+(pass?0:1):24;
+  // Far legs and tail attach to the trunk; angular crystal plates read against snow.
+  for(const [x,t] of [[bx-10,-1],[bx+8,1]]){limb(a,[[x,by+3],[x+t*stride,by+10],[x+t*stride,42-(walk&&t*step>0?3:0)]],dark,3);}
+  a.part([[bx-14,by+2],[bx-20,by-3],[bx-21,by-10],[bx-16,by-6],[bx-10,by-5]],mid);
+  a.part([[bx-15,by-5],[bx-7,by-10],[bx+7,by-9],[bx+13,by-4],[bx+12,by+6],[bx+4,by+9],[bx-8,by+8],[bx-15,by+4]],ice);
+  a.poly([[bx-13,by-5],[bx-7,by-9],[bx+5,by-8],[bx+2,by-3],[bx-7,by-1]],hi);
+  a.part([[bx-6,by-8],[bx-1,by-14],[bx+3,by-7],[bx+7,by-12],[bx+9,by-5]],blue);
+  for(const [x,t] of [[bx-9,1],[bx+8,-1]]){limb(a,[[x,by+4],[x+t*stride,by+11],[x+t*stride+t,44-(walk&&t*step>0?2:0)]],mid,4,true);}
+  const hx=bx+(atk?9:10),hy=by+(wind?0:-5);
+  a.part([[hx-5,hy-2],[hx-5,hy-11],[hx,hy-7],[hx+3,hy-10],[hx+6,hy-4],[hx+9,hy],[hx+8,hy+4],[hx+1,hy+5],[hx-4,hy+3]],mid);
+  a.poly([[hx-4,hy-2],[hx,hy-6],[hx+5,hy-2],[hx+6,hy+1]],hi);a.rect(hx+2,hy-1,2,2,glow);a.rect(hx+7,hy+1,2,2,dark);
+ }else if(id==='frostling'){
+  const x=24+shift,y=wind?10:atk?13:rec?14:walk&&pass?11:12;
+  for(const [sign,z] of [[-1,0],[1,1]]){const fx=x+sign*(7+stride),fy=44-(walk&&step===sign?3:0);
+   a.part([[x+sign*4,y+18],[x+sign*9,y+16],[fx,fy-5],[fx+sign*4,fy],[fx-sign*4,fy]],mid);a.line([x+sign*6,y+19],[fx,fy-3],ice,2);}
+  a.part([[x-11,y+4],[x-5,y],[x+5,y+1],[x+10,y+7],[x+7,y+19],[x,y+25],[x-8,y+19]],mid);
+  a.poly([[x-10,y+6],[x-4,y+1],[x+1,y+4],[x-1,y+15],[x-7,y+18]],ice);
+  a.part([[x-6,y+3],[x-5,y-6],[x-1,y-10],[x+5,y-5],[x+7,y+4],[x+1,y+9]],ice);
+  a.poly([[x-4,y-5],[x-1,y-9],[x+1,y-2],[x-2,y+3]],hi);
+  a.rect(x+1,y+1,3,2,dark);a.rect(x+2,y+1,1,1,glow);
+  for(const sign of [-1,1]){
+   const hx=x+sign*(atk?15:wind?14:11),hy=y+(wind?1:atk?10:rec?19:15+sign*stride*.5);
+   a.part([[x+sign*6,y+5],[x+sign*12,y+6],[hx+sign*2,hy-3],[hx+sign*4,hy+1],[hx,hy+5],[hx-sign*4,hy+1]],mid);
+   a.line([x+sign*9,y+7],[hx,hy],hi,2);}
+  a.part([[x-2,y+8],[x+4,y+10],[x+2,y+16],[x-3,y+13]],blue);a.line([x-1,y+9],[x+1,y+13],glow);
+ }else{
+  const x=24+shift,y=wind?13:atk?14:rec?15:walk&&pass?13:14;
+  // Broad asymmetrical elemental: stepped crown, faceted shoulders, suspended heart inset.
+  for(const sign of [-1,1]){
+   const fx=x+sign*(9+stride*.4),fy=44-(walk&&step===sign?2:0);
+   a.part([[x+sign*4,y+18],[x+sign*11,y+18],[fx+sign*5,fy-3],[fx+sign*6,fy],[fx-sign*6,fy],[fx-sign*7,fy-5]],dark);
+   a.poly([[x+sign*7,y+20],[fx+sign*4,fy-4],[fx-sign*2,fy-4]],ice);}
+  a.part([[x-14,y+4],[x-9,y-3],[x+7,y-3],[x+14,y+4],[x+12,y+16],[x+5,y+26],[x-7,y+25],[x-13,y+17]],mid);
+  a.poly([[x-13,y+5],[x-8,y],[x-1,y+4],[x-4,y+15],[x-11,y+18]],ice);
+  a.poly([[x+1,y+2],[x+10,y+2],[x+11,y+15],[x+3,y+21]],blue);
+  a.part([[x-9,y+2],[x-10,y-6],[x-5,y-11],[x-1,y-7],[x+2,y-11],[x+8,y-5],[x+9,y+3],[x+2,y+7],[x-4,y+6]],ice);
+  a.poly([[x-7,y-5],[x-4,y-10],[x-3,y-1],[x-7,y+1]],hi);
+  a.rect(x+1,y,4,2,dark);a.rect(x+2,y,2,1,glow);a.rect(x-6,y,3,2,dark);a.rect(x-5,y,1,1,glow);
+  for(const sign of [-1,1]){
+   const hx=x+sign*(atk?16:wind?17:16),hy=y+(wind?3:atk?14:rec?24:21+sign*stride*.6);
+   a.part([[x+sign*9,y+4],[x+sign*15,y+1],[x+sign*18,y+6],[hx+sign*4,hy-5],[hx+sign*4,hy+4],[hx-sign*3,hy+7],[hx-sign*6,hy+1],[x+sign*10,y+12]],mid);
+   a.poly([[x+sign*14,y+3],[x+sign*17,y+6],[hx+sign*3,hy-4],[hx-sign*2,hy]],ice);
+   a.line([x+sign*14,y+5],[hx+sign*2,hy-4],hi,2);}
+  a.part([[x,y+7],[x+5,y+12],[x+3,y+19],[x,y+22],[x-5,y+16],[x-4,y+10]],dark);
+  a.part([[x,y+9],[x+3,y+13],[x,y+19],[x-3,y+14]],wind||atk?glow:blue);a.line([x,y+10],[x,y+15],hi,1);
+ }
+ a.outline();return anchorFeet(a);
+}
+function winterProp(id){
+ const a=new Art(48,48,2),edge='#233541',dark='#3d5968',mid='#688692',ice='#b2cbd0',snow='#d4dfd9';
+ if(id==='iceSpire'){
+  a.part([[8,41],[5,31],[13,17],[20,27],[22,17],[25,3],[32,14],[35,31],[41,22],[43,40],[30,45],[18,44]],dark);
+  a.poly([[25,4],[31,16],[29,37],[23,42],[21,18]],mid);a.poly([[25,4],[26,26],[23,38],[21,18]],ice);
+  a.poly([[14,17],[18,29],[18,40],[9,37]],ice);a.poly([[41,22],[40,37],[33,41],[35,31]],mid);a.line([26,8],[27,22],snow,1);
+ }else if(id==='frozenPine'){
+  a.part([[19,44],[20,32],[9,34],[4,28],[13,23],[9,19],[19,12],[24,4],[29,12],[39,20],[35,22],[43,31],[29,34],[29,44]],dark);
+  a.poly([[24,6],[20,14],[11,19],[23,17],[30,19],[37,20],[28,12]],snow);a.poly([[21,20],[10,26],[5,28],[22,26],[29,27],[38,29],[33,23]],ice);
+  a.rect(22,34,5,10,'#665e58');
+ }else if(id==='snowBoulder'){
+  a.part([[4,37],[8,24],[18,18],[30,19],[38,25],[44,37],[38,43],[14,44]],dark);
+  a.poly([[8,24],[17,18],[30,19],[38,25],[34,29],[24,26],[17,28],[11,33]],snow);a.poly([[14,34],[22,28],[35,30],[38,40],[26,42]],mid);
+ }else if(id==='snowRuin'){
+  a.part([[6,43],[6,17],[13,10],[20,14],[27,8],[36,12],[41,24],[42,43],[29,44],[29,28],[19,27],[18,44]],dark);
+  a.poly([[6,17],[13,10],[20,14],[27,8],[36,12],[39,19],[32,18],[27,16],[20,22],[13,20],[8,24]],snow);
+  a.rect(9,27,8,6,mid);a.rect(31,30,8,6,mid);a.line([19,16],[17,25],edge,2);
+ }else if(id==='winterBeacon'){
+  a.part([[12,43],[16,22],[13,14],[24,8],[35,14],[32,22],[36,43]],dark);
+  a.part([[16,14],[22,5],[29,8],[32,16],[27,21],[20,21]],mid);a.poly([[22,6],[27,9],[28,15],[23,18],[19,14]],ice);
+  a.rect(21,25,6,12,'#b9a175');a.rect(23,26,2,7,snow);
+ }else if(id==='snowDrift'){
+  a.part([[3,35],[10,28],[18,25],[27,26],[36,23],[43,31],[45,39],[34,43],[16,43],[6,40]],mid);a.poly([[4,35],[13,28],[25,31],[36,24],[43,32],[37,36],[23,35],[15,39]],snow);
+ }else{
+  a.part([[5,43],[6,27],[13,15],[19,10],[37,13],[43,28],[42,43]],dark);
+  a.poly([[6,27],[13,15],[19,10],[37,13],[43,28],[31,23],[22,21],[13,29]],snow);
+  a.part([[12,40],[14,30],[22,28],[31,32],[34,41]],'#5b4a40');a.rect(16,32,13,3,'#a28965');a.rect(22,33,4,7,'#c5aa77');a.rect(19,37,9,2,ice);
+ }
+ a.outline();return a;
+}
+const winterEnemyIds=['frostling','snowhound','frostboss'],winterProps=['iceSpire','frozenPine','snowBoulder','snowRuin','winterBeacon','snowDrift','buriedCache'];
+atlas(winterEnemyIds.flatMap(id=>enemyPoses.map(p=>frozenActor(id,p))),'winter-creatures.png',8);
+atlas(winterProps.map(winterProp),'winter-props.png',7);
+const snowGround=new Art(2050,1300),winterIce=[[-910,-400],[380,460],[1110,-460]];
+const snowPal=['#3c515e','#425864','#475d69','#4d646f','#546a75'],pathPal=['#626b6b','#677272','#707b79','#77817e','#7d8783'],icePal=['#547b8a','#5a8493','#63909d','#6e9ea7','#7baab2'];
+function frostRoute(x){return 155*Math.sin(x/530)-65*Math.sin(x/230);}
+for(let y=0;y<snowGround.h;y++)for(let x=0;x<snowGround.w;x++){
+ const wx=x*2-2050,wy=y*2-1300,onIce=winterIce.some(([a,b])=>(wx-a)**2+(wy-b)**2<=142*142),roadDist=Math.abs(wy-frostRoute(wx));
+ const v=noise(x,y,45,89)*.60+noise(x,y,13,37)*.18+noise(x,y,110,43)*.22,ix=Math.min(4,Math.floor(v*5));
+ let pal=onIce?icePal:roadDist<111?pathPal:snowPal;
+ if(onIce&&winterIce.some(([a,b])=>Math.abs(Math.hypot(wx-a,wy-b)-142)<5))pal=['#8eaeb4','#8eaeb4','#8eaeb4','#8eaeb4','#8eaeb4'];
+ snowGround.rawDot(x,y,pal[ix]);
+}
+for(let y=7;y<snowGround.h-8;y+=9)for(let x=7;x<snowGround.w-8;x+=9){let r=hash(x,y,92);if(r%100>44)continue;let wx=x*2-2050,wy=y*2-1300,icy=winterIce.some(([a,b])=>(wx-a)**2+(wy-b)**2<138*138);if(icy&&r%3===0)snowGround.path([[x-3,y-1],[x,y],[x+4,y-2]],'#a6bac0');else if(!icy&&r%5===0)snowGround.path([[x-2,y],[x+2,y],[x+3,y-1]],'#77888a');}
+png(snowGround,path.join(out,'frost-ground.png'));
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);

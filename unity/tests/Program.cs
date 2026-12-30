@@ -7,7 +7,7 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==39,"full catalog index");
-Check(data.frames.Length==141&&data.props.Length==20&&data.enemies.Length==9&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
+Check(data.frames.Length==173&&data.props.Length==27&&data.enemies.Length==12&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
@@ -120,9 +120,9 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.8"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.9"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
-Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:118+(i-7)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"nine creature roots fixed across poses");
+Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:141+(i-9)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"twelve creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
 foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
     int b=VisualArt.Face(facing)*15;
@@ -235,7 +235,7 @@ foreach(int seed in new[]{11,29,73}){
 // Arsenal: immutable loadout snapshots, loot, atomic equipment/forge and migration.
 Check(data.gear.Length==15&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
 Check(data.gear.Select(g=>g.id).Distinct().Count()==15&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
-var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==4,"starter inventory and v4 schema");
+var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==5,"starter inventory and v5 schema");
 var starterRun=new Run(data,1,new[]{"edge"},equipped:starter,enableExploration:false);
 Check(starterRun.WeaponId=="blade"&&starterRun.Damage==39&&starterRun.MaxHp==106&&starterRun.RunePower==73&&starterRun.Range==111,"equipped stats plus character talents");
 var collection=starter.Copy();foreach(var item in data.gear)Arsenal.CreditGear(data,collection,new GearEntry{template=item.id,rarity="rare"});
@@ -265,7 +265,7 @@ try{
     string payload=JsonSerializer.Serialize(v1,opts),hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     File.WriteAllText(path1,"ERMO-UNITY-PROFILE/1\n"+hash+"\n"+payload);byte[] oldBytes=File.ReadAllBytes(path1);
     ProfileStore Store2()=>new ProfileStore(path2,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
-    var migrated=Store2();Check(migrated.State.schema==4&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
+    var migrated=Store2();Check(migrated.State.schema==5&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
     Check(migrated.Equip("dusk")&&File.ReadAllBytes(path1).SequenceEqual(oldBytes)&&File.Exists(path2),"migration writes new path only");
     var q=Arsenal.Cost(data,Arsenal.Get(migrated.State,"blade"));int oldMarks=migrated.State.marks,oldResin=Arsenal.Quantity(migrated.State,"resin");
     Check(q.marks==5&&q.count==1&&migrated.Forge("blade")&&migrated.State.marks==oldMarks-q.marks&&Arsenal.Quantity(migrated.State,"resin")==oldResin-q.count&&Arsenal.Get(migrated.State,"blade").forge==1,"forge cost and atomic debit");
@@ -325,7 +325,7 @@ try{
     File.WriteAllText(v2Path,"ERMO-UNITY-PROFILE/1\n"+hash2+"\n"+payload2);var original=File.ReadAllBytes(v2Path);
     ProfileStore Open3()=>new ProfileStore(v3Path,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),v2Path);
     var forge=Open3();
-    Check(forge.State.schema==4&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
+    Check(forge.State.schema==5&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
     Check(!forge.LearnWeapon("blade","root")&&!forge.LearnWeapon("plate","root"),"no mastery purchase before rank");
     Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==30,"confirmed mastery rewards on defeat");
     int firstRev=forge.State.revision;Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&forge.State.revision==firstRev&&AncestralForge.Mastery(forge.State,"blade").xp==30,"mastery receipt idempotence");
@@ -378,7 +378,7 @@ bool EcoReach(ForestMap m){
         foreach(var d in dirs){var n=(k.Item1+d.Item1,k.Item2+d.Item2);if(ecoSeen.Contains(n))continue;var q=new Point(n.Item1*step,n.Item2*step);
             if(m.Free(q,18)&&m.Clear(p,q,18)){ecoSeen.Add(n);queue.Enqueue(n);}}
     }
-    return ForestMap.Clearings.All(c=>m.Free(c,35)&&ecoSeen.Any(n=>{var q=new Point(n.Item1*step,n.Item2*step);return (q-c).Len<105&&m.Clear(q,c,18);}));
+    return m.EventClearings.All(c=>m.Free(c,35)&&ecoSeen.Any(n=>{var q=new Point(n.Item1*step,n.Item2*step);return (q-c).Len<105&&m.Clear(q,c,18);}));
 }
 for(int es=1;es<=24;es++){var em=new ForestMap(es*7919);Check(em.Props.Count<=ForestMap.MaxProps&&EcoReach(em),"connected clearing seed "+es);}
 var ecoIds=new HashSet<string>();
@@ -457,7 +457,7 @@ string campaignDir=Path.Combine(Path.GetTempPath(),"ermo-campaign-"+Guid.NewGuid
 try{
     var campaignPath=Path.Combine(campaignDir,"p4");ProfileStore OpenCampaign(string priorPath=null)=>new ProfileStore(campaignPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),priorPath);
     var journal=OpenCampaign();
-    Check(journal.State.schema==4&&journal.State.campaign.Stage==0&&!journal.ChooseFaction("iron")&&!journal.Build("forge"),"fresh campaign gates all durable choices");
+    Check(journal.State.schema==5&&journal.State.campaign.Stage==0&&!journal.ChooseFaction("iron")&&!journal.Build("forge"),"fresh campaign gates all durable choices");
     Check(!journal.Settle("bad-evidence",false,false,0,20,0,0,false,"",clues:new[]{"bogus"})&&!journal.Settle("repeat-evidence",false,false,0,20,0,0,false,"",clues:new[]{"ledger","ledger"}),"invalid run evidence rejected");
     Check(journal.Settle("abandon-evidence",false,true,0,20,0,0,false,"",clues:campaignRun.Clues.ToArray())&&journal.State.campaign.clues.Length==0,"abandon cannot persist evidence");
     Check(journal.Settle("evidence-one",false,false,0,20,0,0,false,"",clues:new[]{"ledger"})&&journal.State.campaign.clues.Length==1&&journal.State.marks==0,"defeat carries knowledge without victory");
@@ -493,7 +493,7 @@ try{
     string oldPayload=JsonSerializer.Serialize(oldCampaign,opts);string oldHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(oldPayload))).ToLowerInvariant();
     File.WriteAllText(previousPath,"ERMO-UNITY-PROFILE/1\n"+oldHash+"\n"+oldPayload);var oldBytes=File.ReadAllBytes(previousPath);
     var restoredCampaign=new ProfileStore(newPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),previousPath);
-    Check(restoredCampaign.CanWrite&&restoredCampaign.State.schema==4&&restoredCampaign.State.revision==70&&restoredCampaign.State.marks==142&&restoredCampaign.State.gear.Length==oldCampaign.gear.Length&&AncestralForge.Mastery(restoredCampaign.State,"blade").xp==12&&restoredCampaign.State.receipts.Contains("old-receipt")&&restoredCampaign.State.campaign.Stage==0&&!File.Exists(newPath),"v3 migration preserves progression without retroactive campaign");
+    Check(restoredCampaign.CanWrite&&restoredCampaign.State.schema==5&&restoredCampaign.State.revision==70&&restoredCampaign.State.marks==142&&restoredCampaign.State.gear.Length==oldCampaign.gear.Length&&AncestralForge.Mastery(restoredCampaign.State,"blade").xp==12&&restoredCampaign.State.receipts.Contains("old-receipt")&&restoredCampaign.State.campaign.Stage==0&&!File.Exists(newPath),"v3 migration preserves progression without retroactive campaign");
     Check(restoredCampaign.Settle("new-receipt",false,false,0,23,0,0,false,"",clues:new[]{"ledger"})&&File.ReadAllBytes(previousPath).SequenceEqual(oldBytes)&&File.Exists(newPath),"v4 commit leaves v3 byte-exact");
 }finally{Directory.Delete(campaignDir,true);}
 foreach(string factionId in new[]{"iron","ash","veil"}){
@@ -502,6 +502,66 @@ foreach(string factionId in new[]{"iron","ash","veil"}){
     var f=CampaignRules.Faction(data,factionId);Check(pledged.Valid(data)&&Math.Abs(full.Damage-neutral.Damage-f.stats.damage*3)<.001f&&Math.Abs(full.MaxHp-neutral.MaxHp-f.stats.maxhp*3)<.001f&&Math.Abs(full.RunePower-neutral.RunePower-f.stats.runePower*3)<.001f&&Math.Abs(full.AbilityCut-neutral.AbilityCut-f.stats.abilityCut*3)<.001f&&Math.Abs(full.Defense-neutral.Defense-f.stats.defense*3)<.001f,"actual rank three bonuses "+factionId);
 }
 
+// 2.1-unity.9 — second region, ice, unique boss, canonical chain and v4 migration.
+var winterContent=data.ForRegion("frost");
+Check(WinterRules.ContentValid(data)&&winterContent.regionId=="frost"&&winterContent.duration==250&&winterContent.reward==20&&winterContent.bossId=="frostboss"&&data.regionId=="forest"&&data.duration==210,"region selection is isolated and canonical");
+Check(winterContent.waves.Select(w=>w.id).SequenceEqual(new[]{"frostling","snowhound","shade","knight"}),"canonical winter roster");
+Check(Array.Find(data.enemies,e=>e.id=="frostboss").hp==1840&&Array.Find(data.enemies,e=>e.id=="frostling").fire==1.7f&&Array.Find(data.enemies,e=>e.id=="snowhound").fire==1.55f,"winter stats and fire weaknesses");
+for(int w9=1;w9<=24;w9++){
+    var winterMap=new ForestMap(w9*16777,"frost");var winterTwin=new ForestMap(w9*16777,"frost");
+    Check(winterMap.Props.Count<=144&&winterMap.Props.Count(p=>p.Radius>0)<=58&&winterMap.Free(new Point(0,0),35)&&EcoReach(winterMap),"winter reach and cap seed "+w9);
+    Check(winterMap.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y,p.Radius)).SequenceEqual(winterTwin.Props.Select(p=>(p.Id,p.Pos.X,p.Pos.Y,p.Radius))),"winter deterministic seed "+w9);
+    Check(WinterRules.Patches.All(p=>winterMap.Free(p,35)&&WinterRules.OnIce(p))&&winterMap.Free(WinterRules.CachePos,35)&&Enumerable.Range(-19,39).All(i=>winterMap.Free(new Point(i*100,winterMap.RouteY(i*100)),35)),"winter ice cache and passage seed "+w9);
+}
+var winterIceRun=new Run(winterContent,71,enableExploration:false);
+winterIceRun.Pos=WinterRules.Patches[0];var iceOrigin=winterIceRun.Pos;winterIceRun.Step(new Point(1,0),false);
+Check(winterIceRun.OnIce&&Math.Abs((winterIceRun.Pos-iceOrigin).Len-winterIceRun.Speed*Run.Dt*.78f)<.001f,"ice slows walking 22 percent");
+var winterRoadRun=new Run(winterContent,71,enableExploration:false);winterRoadRun.Step(new Point(1,0),false);
+Check(!winterRoadRun.OnIce&&Math.Abs(winterRoadRun.Pos.Len-winterRoadRun.Speed*Run.Dt)<.001f,"normal passage full speed");
+iceOrigin=winterIceRun.Pos;winterIceRun.Step(new Point(1,0),true);Check(Math.Abs((winterIceRun.Pos-iceOrigin).Len-winterIceRun.Speed*Run.Dt*3.3f)<.001f,"dodge unaffected by ice");
+Check(!WinterRules.OnIce(WinterRules.Patches[0]+new Point(143,0))&&WinterRules.OnIce(WinterRules.Patches[0]+new Point(141,0)),"ice footprint exact boundary");
+var winterStoryRun=new Run(winterContent,82,storyChoice:"mercy",enableCampaign:true);
+Check(winterStoryRun.Sites.Count==1&&winterStoryRun.Sites[0].Id=="winterCache"&&!winterStoryRun.Sites.Any(s=>s.Kind=="story"||s.Kind=="secret"),"winter does not spawn forest secrets");
+winterStoryRun.Pos=winterStoryRun.Sites[0].Pos;winterStoryRun.Step(new Point(0,0),false);int winterEvidenceTick=winterStoryRun.Tick;
+Check(winterStoryRun.State==RunState.Evidence&&winterStoryRun.PendingClue.id=="winterCache","buried shelter opens evidence");
+winterStoryRun.Step(new Point(1,0),true);Check(winterStoryRun.Tick==winterEvidenceTick&&!winterStoryRun.ConfirmClue("ledger")&&winterStoryRun.ConfirmClue("winterCache")&&!winterStoryRun.ConfirmClue("winterCache")&&winterStoryRun.WinterCacheFound&&winterStoryRun.Clues.Count==0,"shelter unique paused report");
+var winterFight=new Run(winterContent,111,enableExploration:false){Damage=9999,RunePower=9999,Defense=.75f,Regen=100};
+foreach(var wk in new[]{"frostling","snowhound","shade"}){var wfoe=winterFight.Spawn(wk,new Point(50,0));wfoe.Hp=1;wfoe.Recover=100;}
+for(int wi=0;wi<28;wi++){if(winterFight.State==RunState.Upgrade)winterFight.Choose(winterFight.Choices[0].id);winterFight.Step(new Point(0,0),false);}
+Check(winterFight.Kills==3&&winterFight.WinterKills==2&&winterFight.Loot.Gear.All(g=>WinterRules.LootPool.Contains(g.template)),"only target glass creatures count in actual combat");
+var winterBossRun=new Run(winterContent,91,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};var winterBoss=winterBossRun.Spawn("frostboss",new Point(150,0));
+winterBoss.Phase=3;winterBoss.BreakLock=100;winterBoss.Recover=0;winterBoss.NextPattern=0;
+winterBossRun.Step(new Point(0,0),false);
+Check(winterBoss.Boss&&winterBoss.Wind>0&&winterBoss.Pattern==0&&Run.BossVolleyCount(winterBoss)==9&&Run.BossProjectileReach(winterBoss)==696,"frost boss phase three volley telegraph");
+for(int wi=0;wi<90&&winterBoss.Wind>0;wi++)winterBossRun.Step(new Point(0,0),false);
+var winterVolley=winterBossRun.Shots.Where(s=>s.Owner==winterBoss.Uid).ToArray();
+Check(winterVolley.Length==9&&winterVolley.All(s=>Math.Abs(s.Vel.Len-290)<.01f)&&winterVolley.Select((s,i)=>(s.Vel.Unit-Run.BossVolleyAim(winterBoss,i)).Len<.001f).All(x=>x),"frost projectile geometry matches telegraph");
+winterBossRun.Shots.Clear();winterBoss.Wind=Run.Dt*.5f;winterBoss.Pattern=3;winterBoss.Aim=new Point(1,0);winterBoss.Target=new Point(0,0);winterBossRun.Step(new Point(0,0),false);
+var winterCrystals=winterBossRun.Hazards.Where(h=>h.Owner==winterBoss.Uid).ToArray();
+Check(winterCrystals.Length==3&&winterCrystals.Select((h,i)=>(h.Pos-WinterRules.Crystal(winterBoss.Target,winterBoss.Aim,i)).Len<.001f&&h.Radius==WinterRules.CrystalRadius).All(x=>x)&&winterCrystals[0].Left<winterCrystals[1].Left&&winterCrystals[1].Left<winterCrystals[2].Left,"three staggered crystals match warning footprints");
+var winterWinRun=new Run(winterContent,19,enableExploration:false){Damage=9999,RunePower=9999,Defense=.75f,Regen=100};var winterVictim=winterWinRun.Spawn("frostboss",new Point(50,0));winterVictim.Hp=1;winterVictim.Recover=100;
+for(int wi=0;wi<30&&winterWinRun.State!=RunState.Won;wi++){if(winterWinRun.State==RunState.Upgrade)winterWinRun.Choose(winterWinRun.Choices[0].id);winterWinRun.Step(new Point(0,0),false);}
+Check(winterWinRun.State==RunState.Won&&winterWinRun.Loot.Gear.Count==1&&WinterRules.LootPool.Contains(winterWinRun.Loot.Gear[0].template),"regional boss victory and guaranteed equipment");
+string winterTestDir=Path.Combine(Path.GetTempPath(),"ermo-winter-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(winterTestDir);
+try{
+    string winterOldPath=Path.Combine(winterTestDir,"p4"),winterNewPath=Path.Combine(winterTestDir,"p5");
+    ProfileStore WinterOpen(string destination,string previous=null)=>new ProfileStore(destination,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),previous);
+    var winterLocked=WinterOpen(Path.Combine(winterTestDir,"locked"));Check(!WinterRules.Open(winterLocked.State.campaign)&&!winterLocked.Settle("locked",true,false,14,250,0,0,false,"",region:"frost",winterKills:14),"reject locked contract report");
+    var winterLegacy=new ProfileData{schema=4,runs=4,wins=1,marks=30,revision=22,receipts=new[]{"prior4"}};
+    winterLegacy.campaign.clues=data.clues.Select(x=>x.id).ToArray();winterLegacy.campaign.faction="veil";winterLegacy.campaign.reputation=30;winterLegacy.campaign.vigilProven=true;winterLegacy.campaign.buildings=new[]{new BuildingLevel{id="forge",level=1}};
+    string winterPayload=JsonSerializer.Serialize(winterLegacy,opts);string winterHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(winterPayload))).ToLowerInvariant();
+    File.WriteAllText(winterOldPath,"ERMO-UNITY-PROFILE/1\n"+winterHash+"\n"+winterPayload);byte[] winterLegacyBytes=File.ReadAllBytes(winterOldPath);
+    var winterJournal=WinterOpen(winterNewPath,winterOldPath);
+    Check(winterJournal.CanWrite&&winterJournal.State.schema==5&&winterJournal.State.revision==22&&winterJournal.State.campaign.Stage==4&&WinterRules.Open(winterJournal.State.campaign)&&winterJournal.State.campaign.faction=="veil"&&winterJournal.State.campaign.Level("forge")==1&&winterJournal.State.receipts.Contains("prior4")&&!File.Exists(winterNewPath),"v4 campaign and unlock preserved");
+    Check(!winterJournal.Settle("bad-frost",false,false,2,20,0,0,false,"",region:"frost",winterKills:3)&&!winterJournal.Settle("bad-region",false,false,2,20,0,0,false,"",region:"crypt")&&!winterJournal.Settle("bad-forest",false,false,2,20,0,0,false,"",winterKills:2)&&!winterJournal.Settle("bad-chest",false,false,2,20,1,0,false,"",region:"frost"),"cross-region report validation");
+    Check(winterJournal.Settle("leave-winter",false,true,9,90,0,0,false,"",region:"frost",winterKills:9,winterCache:true)&&winterJournal.State.campaign.winterKills==0&&!winterJournal.State.campaign.winterCache&&winterJournal.State.marks==30,"abandon does not register glass or shelter");
+    Check(winterJournal.Settle("glass-part",false,false,8,70,0,0,false,"",region:"frost",winterKills:8,winterCache:true)&&winterJournal.State.campaign.winterKills==8&&winterJournal.State.campaign.winterCache&&winterJournal.State.marks==34&&Arsenal.Quantity(winterJournal.State,"salt")==6,"defeat records partial objective and one-time shelter");
+    var noShelter=new Run(winterContent,44,equipped:winterJournal.State,enableCampaign:true);Check(!noShelter.Sites.Any(s=>s.Id=="winterCache"),"recorded shelter no longer spawns");
+    Check(winterJournal.Settle("glass-finish",true,false,6,250,0,0,false,"",region:"frost",winterKills:6,winterCache:true)&&winterJournal.State.campaign.winterKills==14&&winterJournal.State.campaign.heartCleared&&winterJournal.State.campaign.winterWins==1&&winterJournal.State.marks==80&&winterJournal.State.campaign.reputation==38&&Arsenal.Get(winterJournal.State,"spear")?.rarity=="rare"&&Arsenal.Get(winterJournal.State,"mantle")?.rarity=="epic","two canonical quest rewards and regional reputation in one victory");
+    int winterRevision=winterJournal.State.revision;Check(winterJournal.Settle("glass-finish",true,false,6,250,0,0,false,"",region:"frost",winterKills:6)&&winterJournal.State.revision==winterRevision&&winterJournal.State.marks==80,"retry cannot repeat winter rewards");
+    Check(winterJournal.Settle("again",true,false,20,250,0,0,false,"",region:"frost",winterKills:20,winterCache:true)&&winterJournal.State.marks==100&&winterJournal.State.campaign.winterWins==2&&winterJournal.State.campaign.winterKills==14,"subsequent victory gives contract only");
+    Check(WinterRules.Stage(WinterOpen(winterNewPath).State.campaign)==3&&File.ReadAllBytes(winterOldPath).SequenceEqual(winterLegacyBytes),"persistent winter progression and byte-exact v4");
+}finally{Directory.Delete(winterTestDir,true);}
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 
 var unityRoot=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(args[0]),"../../.."));

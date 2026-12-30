@@ -23,8 +23,13 @@ namespace Ermo.Production {
         public readonly List<Prop> Props=new List<Prop>();
         private readonly List<Prop> solids=new List<Prop>();
         private uint rng;
-        public ForestMap(int seed){
+        public readonly string Region;public Point[] EventClearings=>Region=="frost"?WinterRules.Clearings:Clearings;
+        public float RouteY(float x)=>Region=="frost"?WinterRules.TrailY(x):TrailY(x);
+        public string Zone(Point p)=>Region=="frost"?WinterRules.Sector(p):Sector(p);
+        public ForestMap(int seed,string region="forest"){
+            Region=region;
             rng=(uint)(seed==0?1:seed)^0x9e3779b9u;if(rng==0)rng=1;
+            if(region=="frost"){BuildWinter();return;}
             // Authored landmarks from the original forest props: no additional lore.
             Add("shrine",-380,-255,23,96);Add("column",-430,-280,24,103);Add("column",-330,-285,24,95);
             Add("ruin",465,310,46,103);Add("rock",540,263,26,70);Add("stump",-560,190,16,53);
@@ -55,6 +60,20 @@ namespace Ermo.Production {
                 float radius=id=="column"?24:id=="ruin"?38:id=="rock"?26:id=="deadTree"?20:id=="pine"?21:0;
                 if(radius>0&&solids.Count>=64)continue;
                 Add(id,x,y,radius,id=="pine"?132:id=="deadTree"?125:id=="column"||id=="ruin"?105:id=="rock"?65:46,(int)(Rand()*4));
+            }
+        }
+        private void BuildWinter(){
+            // Pass, cliff fields and ice lake pockets. The broad central passage and four
+            // event chambers stay free; decoration cannot narrow the actual route.
+            Add("winterBeacon",-470,-330,23,108);Add("iceSpire",690,390,28,128);
+            Add("snowRuin",1630,-620,44,112);Add("frozenPine",-1730,340,21,142);
+            for(int i=0;i<900&&Props.Count<144;i++){
+                float x=-1960+Rand()*3920,y=-1210+Rand()*2420;Point q=new Point(x,y);
+                if(q.Len<260||Math.Abs(y-RouteY(x))<155||Array.Exists(EventClearings,c=>(q-c).Len<260)||Array.Exists(WinterRules.Patches,c=>(q-c).Len<WinterRules.IceRadius+70)||(q-WinterRules.CachePos).Len<155||Props.Exists(p=>(q-p.Pos).Len<92))continue;
+                float v=Rand();string id=Math.Abs(y)>880?(v<.42f?"iceSpire":v<.69f?"snowBoulder":"snowDrift"):x>1100?(v<.5f?"snowRuin":v<.7f?"iceSpire":"snowDrift"):(v<.35f?"frozenPine":v<.57f?"snowBoulder":v<.78f?"iceSpire":"snowDrift");
+                float radius=id=="iceSpire"?28:id=="snowRuin"?44:id=="snowBoulder"?30:id=="frozenPine"?21:0;
+                if(radius>0&&solids.Count>=58)continue;
+                Add(id,x,y,radius,id=="frozenPine"?128+Rand()*22:id=="snowRuin"?108:id=="iceSpire"?100+Rand()*22:id=="snowBoulder"?72:44,(int)(Rand()*4));
             }
         }
         private float Rand(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xffffff)/16777216f;}

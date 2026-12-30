@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.8
+# Cinzas do Ermo · 2.1-unity.9
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.7 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.8 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,13 @@ Continuação de 2.1-unity.7 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.9 — As Mandíbulas do Inverno
+- Segundo contrato: **Cordilheira do Inverno**, aberto após concluir o capítulo do Vale (três pistas, aliança, Prova da Vigília e primeira obra no Freixo). Escolha em Contratos com teclado/controle/mouse; Vale continua acessível. Duração canônica 250 s, recompensa 20 marcas, Coração da Geleira 1840 HP, quatro ondas canônicas. O mapa mede 4100 × 2600 unidades, terreno próprio 2050 × 1300 px, quatro clareiras e até 144 objetos/58 sólidos. Caminho sinuoso livre, Passo dos Ausentes, Dentes da Geleira e Encostas do Inverno. Três círculos de gelo de raio 142: caminhada −22%, esquiva intacta, sem dano. Silhueta e minimapa sinalizam a área real. A seed de layout é isolada.
+- Estilhaço Vivo (garra), Cão de Vidro (bote), Coração da Geleira (3 fases com rajadas em leque de 5/7/9 projéteis, ondas em anéis, esmagamento de raio 116, terceira fase com três cristais em linha transversal e detonações escalonadas). Avisos usam a mesma geometria do combate. Fogo: fatores 1,70/1,55/1,80 conforme catálogo. Umbral, Guardião Carcomido e Sentinela Oca reaproveitados com seus atributos. Eventos/baú usam inimigos da Cordilheira, sem o Cervo ou o peregrino do Vale.
+- Missões canônicas: abater 14 Estilhaços Vivos/Cães de Vidro acumulados entre resultados não abandonados (+10 marcas + Lança do Batedor rara); vencer o Coração após atingir o objetivo (+16 marcas + Manto Inscrito épico). Se ambos forem alcançados na mesma vitória, ambos contam. Abrigo dos Ausentes é segredo ambiental opcional (+4 marcas, 3 sal, uma vez), relata a origem das vozes; não é novo chefe oculto. Loot regional de 7 modelos existentes (lança, sabre, machado, manto inscrito, manto das trilhas, amuleto da lua, fragmento do sino); não acrescenta equipamentos fora do catálogo. Patentes usam a região real da vitória; Ordem da Vigília favorece frost. Próxima missão nas Catacumbas permanece bloqueada.
+- Perfil v5 independente: importa v4 preservando pistas, aliança, reputação, obras e demais progressões; mantém originais, inclusive v1/v2/v3. Primeira gravação cria v5. Abates, segredo, missões/recompensas e saque persistem via mesmo recibo atômico; abandono não consolida. 24 poses novas de criaturas, 7 props inéditas, 173 frames no total (171 sprites + dois terrenos), 270 poses alternativas de armas. Importador de pixel art corrige limite de 2048/NPOT e mantém ponto, sem compressão ou mipmaps. Smoke local passa pelos dois mapas (ainda precisa do Editor real).
+- Calibração inicial, não equilíbrio final: duas regiões jogáveis, um herói, sem física de deslizamento inercial/clima danoso; neve e bruma são cosméticas. Assets e domínio testados separadamente do Unity. Compilação, execução standalone, controle físico e FPS permanecem pendentes.
 
 ## 2.1-unity.8 — Os Sussurros do Ermo
 - Início da crônica canônica **O Eco sob as Neves** no Vale. Três vestígios ambientais inéditos na trilha: caderno, inscrição e estaca do batedor. A aproximação abre relato com confirmação ou adiamento, pausando tempo e combate. O registro só é consolidado no resultado não abandonado, inclusive derrota; completar Marcas na trilha concede 7 marcas uma única vez. Pistas já registradas não reaparecem.
