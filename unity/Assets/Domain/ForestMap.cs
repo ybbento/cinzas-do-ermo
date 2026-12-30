@@ -31,7 +31,7 @@ namespace Ermo.Production {
             Add("brazier",-320,-210,0,56);Add("bones",475,371,0,46);Add("deadTree",800,-520,25,137);
             for(int i=0;i<420&&Props.Count<112;i++){
                 float x=-1470+Rand()*2940,y=-940+Rand()*1880;
-                if(x*x+y*y<240*240||Math.Abs(y-TrailY(x))<125||Math.Abs(x+220)<55)continue;
+                if(x*x+y*y<240*240||(new Point(x-280,y-280)).Len2<95*95||(new Point(x-420,y+260)).Len2<95*95||(new Point(x-650,y-350)).Len2<120*120||Math.Abs(y-TrailY(x))<125||Math.Abs(x+220)<55)continue;
                 float pick=Rand();string id=pick<.41f?"pine":pick<.59f?"rock":pick<.83f?"shrub":pick<.93f?"deadTree":"stump";
                 float r=id=="pine"?21:id=="rock"?26:id=="deadTree"?20:id=="stump"?16:0;
                 if(r>0&&solids.Count>=44)continue;

@@ -14,9 +14,11 @@ for f in data['frames']:
     w,h=sizes[f['sheet']]
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
+assert data['version']=='2.1-unity.2' and len(data['frames'])==86 and len(data['enemies'])==7
+assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
 assert data['frames'][data['terrainFrame']]['sheet']=='terreno'
 assert data['frames'][data['trailFrame']]['sheet']=='terreno'
-assert len(data['props'])==10 and len({f['id'] for f in data['props']})==10
+assert len(data['props'])==13 and len({f['id'] for f in data['props']})==13
 assert all(data['frames'][p['frame']]['sheet']=='objetos' for p in data['props'])
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text()
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
@@ -27,4 +29,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text()).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print(f'STATIC PASS: 78 frame bounds, pivots, scenery registry, pinned UPM manifest, source hashes (checkout), Windows builder contract')
+print(f'STATIC PASS: 86 frame bounds, pivots, scenery registry, pinned UPM manifest, source hashes (checkout), Windows builder contract')
