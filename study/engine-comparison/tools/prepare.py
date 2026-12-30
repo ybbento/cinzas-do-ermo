@@ -3,11 +3,13 @@ No third-party assets and no image processing required to prepare the project.
 """
 import argparse, hashlib, json, shutil
 from pathlib import Path
+from validate_unity_manifest import validate_manifest
 lab = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument("--source", type=Path, default=lab.parents[1] / "native")
 args = ap.parse_args()
 source = args.source.resolve()
+validate_manifest(lab / "unity/Packages/manifest.json")
 meta = json.loads((lab / "shared/frames.json").read_text())
 for name, sha in meta["sha256"].items():
     f = source / "assets/v208" / name
