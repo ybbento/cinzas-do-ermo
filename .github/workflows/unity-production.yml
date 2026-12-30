@@ -21,7 +21,9 @@ jobs:
           dotnet-version: '8.0.x'
       - run: pip install Pillow==11.3.0
       - run: python unity/tools/prepare.py
-      - run: dotnet run --project unity/tests/Ermo.Domain.Tests.csproj -- unity/Assets/Resources/ErmoContent/slice.json
+      - name: Run domain checks under .NET 8 SDK
+        working-directory: unity
+        run: dotnet run --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json
       - name: Check Windows build script and content
         run: python unity/tools/validate.py
       - name: Package importable source project (not an executable)
