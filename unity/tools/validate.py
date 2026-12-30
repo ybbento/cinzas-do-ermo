@@ -33,7 +33,12 @@ for i,f in enumerate(data['frames']):
                 q=(x+dx,y+dy)
                 if q in pts:pts.remove(q);todo.append(q)
     assert not pts,(i,len(pts))
-assert data['version']=='2.1-unity.4' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
+assert data['version']=='2.1-unity.5' and len(data['frames'])==118 and len(data['enemies'])==7 and len(hashes)==117
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text() and 'bundleVersion="2.1.5"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text()
+assert len(data['gear'])==15 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
+assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
+assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
+assert Image.open(assets/'gear-catalog.png').size==(1254,1254)
 assert len(layout['heroPoses'])==15 and len(layout['enemyPoses'])==8
 assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
 assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(1550,1000)

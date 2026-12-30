@@ -1,4 +1,4 @@
-name: Unity production combat and AI
+name: Unity production arsenal
 on:
   push:
     branches: ['production/unity']
@@ -35,9 +35,9 @@ jobs:
           mkdir -p package/Cinzas_do_Ermo_Unity
           cp -R unity/Assets unity/Packages unity/ProjectSettings unity/README.md unity/Gerar_Executavel_Windows.cmd package/Cinzas_do_Ermo_Unity/
           cd package
-          zip -qr Cinzas_do_Ermo_2.1-unity.4_Projeto.zip Cinzas_do_Ermo_Unity
+          zip -qr Cinzas_do_Ermo_2.1-unity.5_Projeto.zip Cinzas_do_Ermo_Unity
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
         with:
           name: cinzas-do-ermo-unity-production-source
-          path: package/Cinzas_do_Ermo_2.1-unity.4_Projeto.zip
+          path: package/Cinzas_do_Ermo_2.1-unity.5_Projeto.zip

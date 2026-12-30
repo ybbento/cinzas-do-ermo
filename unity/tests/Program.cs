@@ -120,7 +120,7 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.4"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.5"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
 Check(data.enemies.Select((e,i)=>e.frame==45+i*8&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"seven creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
@@ -231,6 +231,84 @@ foreach(int seed in new[]{11,29,73}){
     }
     Check(bounds&&game.Tick>0 ,"natural-stats simulation bounds "+seed);
     Console.WriteLine($"SIM seed={seed} time={game.Time:0.0} state={game.State} kills={game.Kills} level={game.Level} peak={peak} HP={game.Hp:0.0} combos={game.ComboFinishes}");
+}
+// Arsenal: immutable loadout snapshots, loot, atomic equipment/forge and migration.
+Check(data.gear.Length==15&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
+Check(data.gear.Select(g=>g.id).Distinct().Count()==15&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
+var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==2,"starter inventory and v2 schema");
+var starterRun=new Run(data,1,new[]{"edge"},equipped:starter,enableExploration:false);
+Check(starterRun.WeaponId=="blade"&&starterRun.Damage==39&&starterRun.MaxHp==106&&starterRun.RunePower==73&&starterRun.Range==111,"equipped stats plus character talents");
+var collection=starter.Copy();foreach(var item in data.gear)Arsenal.CreditGear(data,collection,new GearEntry{template=item.id,rarity="rare"});
+Check(collection.Valid(data)&&collection.gear.Length==15&&starter.gear.Length==3,"inventory clone and unique canonical templates");
+var sample=Arsenal.Get(collection,"blade");sample.forge=2;float mult=Arsenal.Multiplier(data,sample);
+Check(Math.Abs(mult-1.65f*1.26f)<.0001f,"rarity and forge multiplier");
+Arsenal.CreditGear(data,collection,new GearEntry{template="blade",rarity="epic"});
+Check(sample.rarity=="epic"&&sample.forge==2&&collection.gear.Length==15,"higher rarity retains forging");
+int salv=Arsenal.Quantity(collection,"resin");Arsenal.CreditGear(data,collection,new GearEntry{template="blade",rarity="common"});
+Check(sample.rarity=="epic"&&Arsenal.Quantity(collection,"resin")==salv+1,"weaker duplicate salvaged");
+var invalidGear=collection.Copy();invalidGear.weapon="plate";Check(!invalidGear.Valid(data),"reject wrong equipped slot");
+invalidGear=collection.Copy();Arsenal.Get(invalidGear,"blade").forge=6;Check(!invalidGear.Valid(data),"reject out-of-range forge");
+invalidGear=collection.Copy();Arsenal.Get(invalidGear,"plate").rarity="mythical";Check(!invalidGear.Valid(data),"reject unknown rarity");
+var iron=collection.Copy();iron.weapon="blade";iron.armor="plate";iron.charm="bellcharm";
+var ironKit=Arsenal.Calculate(data,iron);Check(ironKit.Sets.Contains("iron")&&ironKit.Stats.defense>.05f,"three-piece set combines with rarity");
+var comparator=Arsenal.Calculate(data,iron,"leather");Check(!comparator.Sets.Contains("iron")&&iron.armor=="plate","comparison breaks set without changing profile");
+var immutable=new Run(data,1,equipped:iron,enableExploration:false);float baseDmg=immutable.Damage;Arsenal.Get(iron,"blade").forge=0;
+Check(immutable.Damage==baseDmg,"run snapshot isolated from profile edits");
+var bundle=new LootBundle();bundle.AddGear(data,"sabre","common");bundle.AddGear(data,"sabre","rare");bundle.AddGear(data,"sabre","uncommon");
+Check(bundle.Valid(data)&&bundle.Found==3&&bundle.Gear.Count==1&&bundle.Gear[0].rarity=="rare"&&bundle.Salvaged==2&&bundle.MaterialCount==3,"loot consolidation and duplicate salvage");
+var winLoot=win.Loot;Check(winLoot.Valid(data)&&winLoot.Found==1&&(winLoot.Gear[0].rarity=="epic"||winLoot.Gear[0].rarity=="legendary")&&winLoot.MaterialCount==3,"boss guaranteed epic or legendary gear and material");
+Check(storyRun.Loot.Gear.Exists(g=>g.template=="dusk"&&g.rarity=="legendary"),"secret boss grants canonical relic");
+string arsenalDir=Path.Combine(Path.GetTempPath(),"ermo-arsenal-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(arsenalDir);
+try{
+    string path2=Path.Combine(arsenalDir,"profile-v2.ermo-profile"),path1=Path.Combine(arsenalDir,"profile-v1.ermo-profile");
+    var v1=new ProfileData{schema=1,revision=8,runs=3,wins=1,earned=3,marks=60,kills=90,pilgrimChoice="mercy",lastStory="mercy",eclipseDiscovered=true,duskRecorded=true,secretWins=1,nodes=new[]{"edge"},receipts=new[]{"old-run"}};
+    string payload=JsonSerializer.Serialize(v1,opts),hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+    File.WriteAllText(path1,"ERMO-UNITY-PROFILE/1\n"+hash+"\n"+payload);byte[] oldBytes=File.ReadAllBytes(path1);
+    ProfileStore Store2()=>new ProfileStore(path2,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
+    var migrated=Store2();Check(migrated.State.schema==2&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
+    Check(migrated.Equip("dusk")&&File.ReadAllBytes(path1).SequenceEqual(oldBytes)&&File.Exists(path2),"migration writes new path only");
+    var q=Arsenal.Cost(data,Arsenal.Get(migrated.State,"blade"));int oldMarks=migrated.State.marks,oldResin=Arsenal.Quantity(migrated.State,"resin");
+    Check(q.marks==5&&q.count==1&&migrated.Forge("blade")&&migrated.State.marks==oldMarks-q.marks&&Arsenal.Quantity(migrated.State,"resin")==oldResin-q.count&&Arsenal.Get(migrated.State,"blade").forge==1,"forge cost and atomic debit");
+    oldMarks=migrated.State.marks;Check(!migrated.Forge("dusk")&&!migrated.Equip("not-owned")&&migrated.State.marks==oldMarks,"reject armor/charm forge and missing gear safely");
+    Check(migrated.Forge("blade")&&!migrated.Forge("blade"),"material insufficiency prevents purchase");
+    var st=Store2();Check(st.State.charm=="dusk"&&Arsenal.Get(st.State,"blade").forge==2&&st.State.Has("edge"),"loadout and forging reload");
+    Check(st.Settle("loot-1",false,false,50,65,0,0,false,"mercy",bundle),"loot commits on defeat");
+    int revision=st.State.revision,resin=Arsenal.Quantity(st.State,"resin");
+    Check(st.Settle("loot-1",false,false,50,65,0,0,false,"mercy",bundle)&&st.State.revision==revision&&Arsenal.Quantity(st.State,"resin")==resin&&Arsenal.Get(st.State,"sabre").rarity=="rare","loot receipt prevents duplication");
+    var abandonedLoot=new LootBundle();abandonedLoot.AddGear(data,"greatsword","legendary");
+    Check(st.Settle("loot-abandon",false,true,50,65,0,0,false,"mercy",abandonedLoot)&&Arsenal.Get(st.State,"greatsword")==null,"abandon cannot claim loot");
+    Check(!migrated.Equip("ashcharm")&&migrated.Notice.Contains("outra instância"),"stale store cannot overwrite arsenal");
+    Check(File.ReadAllBytes(path1).SequenceEqual(oldBytes),"original save unchanged throughout migration");
+    var failedArsenal=new ProfileStore(Path.Combine(arsenalDir,"failed.ermo-profile"),data,v=>throw new IOException("fixture"),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
+    int funds=failedArsenal.State.marks;Check(!failedArsenal.Forge("blade")&&failedArsenal.State.marks==funds&&Arsenal.Get(failedArsenal.State,"blade").forge==0,"failed forge rolls back item and materials");
+}finally{Directory.Delete(arsenalDir,true);}
+var bladeKit=collection.Copy();bladeKit.weapon="blade";
+var bladeRun=new Run(data,12,equipped:bladeKit,enableExploration:false);
+var sabreKit=collection.Copy();sabreKit.weapon="sabre";var sabreRun=new Run(data,12,equipped:sabreKit,enableExploration:false);
+var spearKit=collection.Copy();spearKit.weapon="spear";var spearRun=new Run(data,12,equipped:spearKit,enableExploration:false);
+var maceKit=collection.Copy();maceKit.weapon="mace";var maceRun=new Run(data,12,equipped:maceKit,enableExploration:false);
+Check(sabreRun.Interval<bladeRun.Interval&&sabreRun.Speed>bladeRun.Speed,"sabre faster attack and movement");
+Check(spearRun.Range>bladeRun.Range&&maceRun.Range<bladeRun.Range,"weapon reach tradeoff");
+Check(Arsenal.Def(data,"mace").pressure>Arsenal.Def(data,"blade").pressure&&Arsenal.Def(data,"greatsword").attackInterval>1,"pressure and heavy cadence tradeoffs");
+var plateKit=collection.Copy();plateKit.armor="plate";Arsenal.Get(plateKit,"plate").rarity="legendary";
+var stand=new Run(data,9,equipped:plateKit,enableExploration:false);stand.Hit(10000);Check(stand.State==RunState.Running&&Math.Abs(stand.Hp-stand.MaxHp*.25f)<.001f,"legendary plate prevents one fatal blow");Advance(stand,100);stand.Hit(10000);Check(stand.State==RunState.Lost,"legendary plate single-use");
+var legSabre=collection.Copy();legSabre.weapon="sabre";Arsenal.Get(legSabre,"sabre").rarity="legendary";
+var quick=new Run(data,9,equipped:legSabre,enableExploration:false);quick.Step(new Point(1,0),true);Check(Math.Abs(quick.DashClock-2)<.001f,"legendary sabre dash cadence");
+var hiddenRelic=collection.Copy();hiddenRelic.charm="dusk";Arsenal.Get(hiddenRelic,"dusk").rarity="legendary";Check(new Run(data,1,equipped:hiddenRelic).CriticalMultiplier==2.05f,"legendary relic critical multiplier");
+foreach(string weaponId in new[]{"blade","sabre","runeaxe","fang","spear","greatsword","mace"}){
+    var setup=new ProfileData();if(weaponId!="blade")Arsenal.CreditGear(data,setup,new GearEntry{template=weaponId,rarity="common"});setup.weapon=weaponId;
+    var game=new Run(data,31,setup.nodes,enableExploration:false,equipped:setup){Defense=.75f,Regen=100,Crit=0};var dummyGear=Training(game,"brute",new Point(60,0));
+    Advance(game,1800);float dealt=100000-dummyGear.Hp;
+    Check(dealt>0&&game.Loot.Valid(data)&&game.State!=RunState.Lost,"weapon combat "+weaponId);
+    if(weaponId=="runeaxe")Check(game.WeaponProcs>0&&game.DamageBySkill.ContainsKey("Inscrição do machado"),"runeaxe confirmed combo proc");
+    Console.WriteLine($"ARSENAL weapon={weaponId} damage30={dealt:0.0} kills={game.Kills} combos={game.ComboFinishes} breaks={game.Breaks}");
+}
+foreach(var styleId in new[]{"blade","sabre","runeaxe"}){
+    var setup=new ProfileData();if(styleId!="blade")Arsenal.CreditGear(data,setup,new GearEntry{template=styleId,rarity="common"});setup.weapon=styleId;
+    var game=new Run(data,29,setup.nodes,enableExploration:false,equipped:setup);
+    for(int j=0;j<60*270;j++){if(game.State==RunState.Upgrade)game.Choose(game.Choices.OrderByDescending(x=>x.req?.Length??0).ThenByDescending(x=>x.id=="blade"||x.id=="rune"||x.id=="chain").First().id);if(game.State!=RunState.Running)break;game.Step(new Point((float)Math.Cos(j*.012),(float)Math.Sin(j*.012)),j%180==0);}
+    Check(game.Loot.Valid(data)&&game.Tick>0&&game.Hp>=0&&game.Hp<=game.MaxHp,"equipped natural simulation "+styleId);
+    Console.WriteLine($"BUILD weapon={styleId} time={game.Time:0.0} state={game.State} kills={game.Kills} HP={game.Hp:0.0} level={game.Level} drops={game.Loot.Found} materials={game.Loot.MaterialCount}");
 }
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 

@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.4
+# Cinzas do Ermo · 2.1-unity.5
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.3 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.4 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,15 @@ Continuação de 2.1-unity.3 na branch `production/unity`, sem substituir native
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.5 — Arsenal dos Vigias
+- 15 equipamentos canônicos: 7 armas, 4 armaduras, 4 amuletos; raridades Comum/Incomum/Raro/Épico/Lendário (1/1,30/1,65/2,08/2,65×). Coleção de uma peça por modelo: raridade maior substitui mantendo forja; duplicatas inferiores ou iguais rendem materiais. Três slots equipados e atributos reais na entrada da caçada. Arma inicial, couro e selo são os itens do perfil original.
+- Armas: Lâmina equilibrada; Sabre rápido/fraco; Machado com onda ritual ao confirmar Ceifa; Ferro Serrilhado com consumo de marca ampliado; Lança de cone e alcance longo; Espadão com Talho circular, cadência menor; Maça de curto alcance e pressão elevada. Parâmetros de primeira calibração no preparador de dados. Kit de Edrik permanece automático. Animações corporais anteriores reutilizadas (arma visual ainda não separada); VFX de cone/disco adaptados e ícones do atlas do próprio jogo (12 itens; três armas usam rótulo).
+- 4 conjuntos canônicos: Juramento do Ferro, Trilhas da Lua, Círculo de Sal e Véu do Crepúsculo; bônus de 2 e 3 peças. Poderes lendários adaptados para triggers automáticos, com janelas de segurança, sem teclas Q/R. Resistência aço/arcano aplicada; fogo/gelo/veneno catalogados, sem ataques desses elementos neste recorte. Atributos do equipamento somam-se aos talentos existentes e à escolha narrativa. Bônus de raridade/forja = stats × raridade × (1+0,13 × nível), antes de conjuntos; limites crítico 70%, defesa 75%, resistências do arsenal 60% e corte do Juramento 50%. Ainda não implementados afixos/encantamentos/árvore de maestria de arma separada, comércio, consumíveis de alquimia e demais personagens.
+- Loot por abate com RNG separado do combate. 24% de chance de material comum, elite 2 materiais, chefe 3; equipamento garantido a cada 24 abates e 1,2% de chance adicional nos outros abates comuns (Comum 40%, Incomum 37%, Raro 17%, Épico 5%, Lendário 1%). Elite garante Raro/Épico (82/18%); chefe Épico/Lendário (75/25%). Cervo: Gema do Crepúsculo lendária na primeira vitória, épica nas seguintes. Loot é recolhido diretamente na bolsa da expedição e confirmado na vitória/derrota, não no abandono; não há pickup manual de itens. Recibo impede repetição. Teto de 15 modelos e 5000 de cada material.
+- Ferreiro até +5 somente para armas, custo canônico: 3 + 2×próximo nível + 2×rank de raridade (rank 0 a 4) marcas e próximo nível em resina (machado sal; ferro serrilhado presa). Compra atômica, sem débito se inválida ou falha de disco. Tela Arsenal acessível pelo menu inicial, tabs por slot, equipamento/forja/voltar; comparação de atributos iniciais com talentos/perfil, estado de conjunto e poder lendário.
+- Persistência: novo perfil **profile-v2.ermo-profile** no mesmo diretório. Se não existe v2, carrega v1 válido ou backup, copia progresso, recibos, talentos/marcas e decisões, concede itens iniciais e converte descoberta da relíquia em Gema lendária se já conquistada. Primeira gravação cria v2, v1 permanece byte a byte; não há sincronização reversa. Corrigida guarda de versão do runtime que ainda exigia 2.1-unity.3; versão do builder atualizada. Nenhuma alteração na branch main/native.13 ou nos saves externos.
+- Testes de catálogo, migração, transações, loot/raridades, efeitos e comparações de builds; simulações de 30 s em alvo de treino e 270 s em arena. Calibração inicial, não playtest humano. Editor/licença ausentes neste ambiente; projeto-fonte e gerador local, não EXE pré-compilado.
 
 ## Mudanças em 2.1-unity.4 — combate, sinergias e IA
 - Talho → Estocada → Ceifa: só avança com acerto, marca dura 4 s, janela de combo 3 s; estocada consome e amplifica marca. Bravura por acerto, esquiva perfeita ou primeira guarda. Guarda abre contra-ataque de 1,4 s; esquiva conserva 0,35 s de imunidade e 0,2 s de janela perfeita. Contra-ataque exige acerto para recompensar. Pressão decai após 1,7 s; chefes têm quebra de 0,38 s e resistência temporária de 3,4 s. Sal e ondas respeitam a linha de visão. Os controles continuam apenas movimento/esquiva durante combate.

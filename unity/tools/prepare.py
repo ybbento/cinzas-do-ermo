@@ -48,10 +48,31 @@ for i,key in enumerate(layout['propVariants']):
 # Exact catalog names/IDs; weak-element factors, attack/roster stats stay canonical.
 def named(d):return [dict(id=k,name=v['name'],desc=v.get('desc','')) for k,v in d.items()]
 upids={'blade','tempo','reach','vigor','swift','magnet','rune','crit','regen','heavy','potion','chain','vow','rift','voidseal','stormcrown','revenge'}
-data=dict(version='2.1-unity.4',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
-    enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),frame=45+i*8) for i,k in enumerate(ids)],
+data=dict(version='2.1-unity.5',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
+    enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),frame=45+i*8) for i,k in enumerate(ids)],
     waves=[dict(id=k,at=t,weight=w) for k,t,w in r['roster']],
     upgrades=[dict(u,max=u.get("max") if u.get("max") is not None else 2147483647,req=[dict(id=k,rank=v) for k,v in u.get("req",{}).items()],desc=u["desc"].replace("Q libera", "O Bastião libera")) for u in c['upgrades'] if u['id'] in upids],talents=[t for branch in c['talents']['edrik'] for t in branch],heroes=named(c['heroes']),regions=named(c['contracts']),bestiary=named(c['monsters']),frames=frames,terrainFrame=terrainFrame,trailFrame=trailFrame,props=props,story=dict(id='pilgrim',**c['stories']['pilgrim']),secret=dict(id='eclipse',**c['secretBosses']['eclipse']))
+# Arsenal: canonical data and explicit, calibrated Unity profiles. No imported external game assets.
+styles={
+ 'blade':dict(behavior='Equilíbrio: Talho, Estocada e Ceifa padrão.'),
+ 'sabre':dict(behavior='Cadência rápida, dano por golpe menor.',attackPower=.84,attackInterval=.80,pressure=.82,heavyPower=.86),
+ 'runeaxe':dict(behavior='Ceifa confirmada libera onda de sal.',attackPower=.90,attackInterval=1.12,pressure=1.10,heavyPower=1.04),
+ 'fang':dict(behavior='Consumo de marca mais forte.',attackPower=.91,attackInterval=.92,pressure=.85,heavyPower=.92),
+ 'spear':dict(behavior='Estocadas em cone estreito e alcance longo.',attackPower=1.03,attackInterval=1.04,pressure=.95,reachBonus=18,heavyRange=84),
+ 'greatsword':dict(behavior='Talho e Ceifa circulares, mais lentos e fortes.',attackPower=1.13,attackInterval=1.34,pressure=1.12,heavyPower=1.17,heavyRange=74),
+ 'mace':dict(behavior='Alcance curto e impacto com alta pressão.',attackPower=.97,attackInterval=1.13,pressure=1.45,heavyPower=1.08,reachBonus=-18,heavyRange=42)}
+legend_desc={'runeaxe':'Bastião: +28 alcance e +30% dano ritual.','mantle':'Juramento concede escudo de 1,8 s.','ashcharm':'Bastião cura 8 HP.','dusk':'Críticos de aço causam 2,05× dano.','greatsword':'Golpe forte causa +20% dano da arma.'}
+icons=list(c['gear'])[:12]
+data['gear']=[dict(id=k,name=v['name'],slot=v['slot'],desc=v['desc'],stats=v['stats'],icon=icons.index(k) if k in icons else -1,legendName=c['legendary'][k]['name'],legendDesc=legend_desc.get(k,c['legendary'][k]['desc']),**styles.get(k,{})) for k,v in c['gear'].items()]
+# Explicit defaults for Unity JsonUtility (does not rely on field initializers).
+for g in data['gear']:
+    for k,v in dict(attackPower=1,attackInterval=1,pressure=1,heavyPower=1,reachBonus=0,heavyRange=60,behavior='').items():g.setdefault(k,v)
+data['rarities']=[dict(id=k,**v) for k,v in c['rarities'].items()]
+data['materials']=[dict(id=k,**v) for k,v in c['materials'].items()]
+data['sets']=[dict(id=k,**v) for k,v in c['sets'].items()]
+for st in data['sets']:
+    st['threeDesc']={'iron':'+5% defesa; Juramento dá escudo de 2,2 s','wind':'−8% intervalo; esquiva cura 7 HP e reinicia ataques','saltcircle':'+0,6 s escudo; Bastião recarrega em 7 s antes de talentos','twilight':'+15% dano Juramento; críticos 2× e cura 2 HP / 0,5 s'}[st['id']]
+Image.open(n/'assets/art/gear.webp').convert('RGBA').save(out/'gear-catalog.png')
 for f in ('data/catalog.json','data/pixel-art.json','design/world-inventory.json'):
     shutil.copyfile(n/f,out/Path(f).name)
 Image.open(n/'assets/portraits/edrik.webp').convert('RGBA').save(out/'edrik-portrait.png')
@@ -63,5 +84,6 @@ for old in ('vigias','criaturas','edrik-kit','terreno','objetos'):
     (out/(old+'.png')).unlink(missing_ok=True)
 print(f"Content PASS: {len(c['heroes'])} heroes, {len(c['monsters'])} enemies, {len(c['contracts'])} regions, {len(frames)} frames, {len(data['upgrades'])} upgrades")
 Image.open(n/'assets/pedra-do-freixo.png').convert('RGB').resize((1280,720),Image.Resampling.LANCZOS).save(out/'freixo.jpg',quality=91)
+manifest['assets/art/gear.webp']=hashlib.sha256((n/'assets/art/gear.webp').read_bytes()).hexdigest()
 manifest['assets/pedra-do-freixo.png']=hashlib.sha256((n/'assets/pedra-do-freixo.png').read_bytes()).hexdigest()
 (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
