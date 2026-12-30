@@ -208,9 +208,9 @@ Check(seal.Shield>0&&!seal.DamageBySkill.ContainsKey("Selo do Vazio"),"seal seco
 Advance(seal,50);
 Check(seal.EvolutionTriggers==1&&seal.DamageBySkill.ContainsKey("Selo do Vazio")&&seal.Shield>0,"seal delayed pulse and renewed shield");
 var ai=Fixture();var shooter=ai.Spawn("shade",new Point(210,0));shooter.Recover=0;ai.Step(new Point(0,0),false);
-Point locked=shooter.Target,origin=shooter.Pos;
+Point lockedAim=shooter.Target,origin=shooter.Pos;
 Check(shooter.Wind>0,"ranged tell begins");for(int j=0;j<10;j++)ai.Step(new Point(0,1),false);
-Check((shooter.Target-locked).Len<.001&&(shooter.Pos-origin).Len<.001,"ranged tell stays locked while player moves");
+Check((shooter.Target-lockedAim).Len<.001&&(shooter.Pos-origin).Len<.001,"ranged tell stays locked while player moves");
 var retreat=Fixture();var ghost=retreat.Spawn("shade",new Point(90,0));ghost.Recover=5;float initial=(ghost.Pos-retreat.Pos).Len;
 Advance(retreat,20);Check((ghost.Pos-retreat.Pos).Len>initial,"shade kites at close range");
 var flank=Fixture();var wolf=flank.Spawn("wolf",new Point(210,0));wolf.Recover=5;float initialY=wolf.Pos.Y;
