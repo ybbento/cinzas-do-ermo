@@ -72,6 +72,25 @@ jobs:
             $null=[System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
             if ($errors.Count -gt 0) { throw ($errors | Out-String) }
           }
+      - name: Check version pin and Windows runner missing-editor preflight
+        shell: pwsh
+        run: |
+          $pin=(Get-Content "$env:LAB/unity/ProjectSettings/ProjectVersion.txt" -Raw).Trim()
+          if ($pin -ne 'm_EditorVersion: 6000.7.1f1') { throw "Unexpected Unity project pin: $pin" }
+          if (-not (Select-String -Path "$env:LAB/unity/Assets/Editor/EditorBuilder.cs" -SimpleMatch 'ExpectedVersion="6000.7.1f1"' -Quiet)) { throw 'Unity build guard mismatch' }
+          $fixture="$env:RUNNER_TEMP/preflight-test"
+          New-Item -ItemType Directory -Force "$fixture/bin","$fixture/windows","$fixture/unity/ProjectSettings" | Out-Null
+          Copy-Item "$env:LAB/windows/Run-Benchmark.ps1" "$fixture/windows/"
+          Copy-Item "$env:LAB/unity/ProjectSettings/ProjectVersion.txt" "$fixture/unity/ProjectSettings/"
+          New-Item -ItemType File "$fixture/bin/ErmoBench_Godot.exe" | Out-Null
+          $caught=$false
+          try { & "$fixture/windows/Run-Benchmark.ps1" -UnityEditor "$fixture/does-not-exist.exe" -Quick }
+          catch {
+            if ($_.Exception.Message -notlike '*Unity 6000.7.1f1 not found*') { throw }
+            $caught=$true
+          }
+          if (-not $caught) { throw 'Expected missing-editor error was not raised' }
+          if (Test-Path "$fixture/results") { throw 'Preflight should not start benchmarks' }
       - name: Prepare assets
         run: python study/engine-comparison/tools/prepare.py
       - name: Install Godot editor and Windows release template
