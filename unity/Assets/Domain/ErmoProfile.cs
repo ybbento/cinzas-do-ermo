@@ -7,7 +7,7 @@ using System.Text;
 namespace Ermo.Production {
     [Serializable] public sealed class ProfileData {
         public string format="ermo.unity.preview";
-        public int schema=7,revision,runs,wins,kills,earned=1,marks,secretWins;
+        public int schema=8,revision,runs,wins,kills,earned=1,marks,secretWins;
         public string pilgrimChoice="",lastOutcome="",lastStory="",lastReport="";
         public bool eclipseDiscovered, duskRecorded;
         public string[] nodes=new string[0],receipts=new string[0];
@@ -23,7 +23,7 @@ namespace Ermo.Production {
         }
         public bool Has(string id)=>Array.IndexOf(nodes,id)>=0;
         public bool Valid(Content c){
-            if(format!="ermo.unity.preview"||schema!=7||revision<0||runs<0||wins<0||wins>runs||kills<0||earned<1||marks<0||secretWins<0||nodes==null||receipts==null||receipts.Length>32||pilgrimChoice==null||lastOutcome==null||lastStory==null||lastReport==null)return false;
+            if(format!="ermo.unity.preview"||schema!=8||revision<0||runs<0||wins<0||wins>runs||kills<0||earned<1||marks<0||secretWins<0||nodes==null||receipts==null||receipts.Length>32||pilgrimChoice==null||lastOutcome==null||lastStory==null||lastReport==null)return false;
             if(pilgrimChoice!=""&&Array.Find(c.story.choices,x=>x.id==pilgrimChoice)==null)return false;
             if(lastStory!=""&&lastStory!=pilgrimChoice)return false;
             if(lastOutcome!=""&&lastOutcome!="won"&&lastOutcome!="lost"&&lastOutcome!="abandoned")return false;
@@ -31,7 +31,7 @@ namespace Ermo.Production {
             if(secretWins>0&&(!eclipseDiscovered||!duskRecorded))return false;
             var seen=new HashSet<string>();foreach(var id in nodes){int i=Array.FindIndex(c.talents,x=>x.id==id);if(i<0||!seen.Add(id)||(i%3!=0&&!Has(c.talents[i-1].id)))return false;}
             seen.Clear();foreach(var id in receipts)if(string.IsNullOrEmpty(id)||id.Length>100||!seen.Add(id))return false;
-            return FreePoints(c)>=0&&Arsenal.Valid(c,this)&&AncestralForge.Valid(c,this)&&(!duskRecorded||Arsenal.Get(this,"dusk")!=null)&&CampaignRules.Valid(c,campaign)&&campaign.winterRuns+campaign.cryptRuns+campaign.ruinsRuns<=runs&&campaign.winterWins+campaign.cryptWins+campaign.ruinsWins<=wins;
+            return FreePoints(c)>=0&&Arsenal.Valid(c,this)&&AncestralForge.Valid(c,this)&&(!duskRecorded||Arsenal.Get(this,"dusk")!=null)&&CampaignRules.Valid(c,campaign)&&campaign.winterRuns+campaign.cryptRuns+campaign.ruinsRuns+campaign.ashRuns<=runs&&campaign.winterWins+campaign.cryptWins+campaign.ruinsWins+campaign.ashWins<=wins;
         }
     }
     // Dedicated Unity-only file. Checksummed payload, validated schema, atomic replacement, last valid backup.
@@ -57,7 +57,7 @@ namespace Ermo.Production {
                 var result=decode(payload);
                 if(result==null)return null;
                 if(migrate){
-                    if(result.schema!=1&&result.schema!=2&&result.schema!=3&&result.schema!=4&&result.schema!=5&&result.schema!=6)return null;
+                    if(result.schema!=1&&result.schema!=2&&result.schema!=3&&result.schema!=4&&result.schema!=5&&result.schema!=6&&result.schema!=7)return null;
                     if(result.schema<=2){
                     if(result.schema==1){result.gear=Arsenal.Starter();result.materials=Arsenal.StarterMaterials();result.weapon="blade";result.armor="leather";result.charm="ashcharm";if(result.duskRecorded)Arsenal.CreditGear(data,result,new GearEntry{template="dusk",rarity="legendary"});}
                     result.mastery=new MasteryEntry[0];result.supplies=new MaterialAmount[0];result.oil="";result.specialization="";result.potion=false;result.tonic=false;
@@ -66,8 +66,9 @@ namespace Ermo.Production {
                     if(result.schema<4)result.campaign=new CampaignProgress();
                     else if(result.schema==4&&result.campaign!=null){result.campaign.winterKills=0;result.campaign.winterRuns=0;result.campaign.winterWins=0;result.campaign.heartCleared=false;result.campaign.winterCache=false;}
                     if(result.schema<6&&result.campaign!=null){result.campaign.cryptRuns=0;result.campaign.cryptWins=0;result.campaign.archiveCleared=false;result.campaign.archiveCache=false;}
-                    if(result.campaign!=null){result.campaign.ruinsKills=0;result.campaign.ruinsRuns=0;result.campaign.ruinsWins=0;result.campaign.ruinsCleared=false;result.campaign.bellChoice="";}
-                    result.schema=7;
+                    if(result.schema<7&&result.campaign!=null){result.campaign.ruinsKills=0;result.campaign.ruinsRuns=0;result.campaign.ruinsWins=0;result.campaign.ruinsCleared=false;result.campaign.bellChoice="";}
+                    if(result.campaign!=null){result.campaign.ashRuns=0;result.campaign.ashWins=0;result.campaign.ashCleared=false;result.campaign.ashSites=new string[0];}
+                    result.schema=8;
                 }
                 return result.Valid(data)?result:null;
             }catch{return null;}
@@ -131,19 +132,21 @@ namespace Ermo.Production {
             if(planned.Oil==""&&!planned.Potion&&!planned.Tonic)return true;
             return Commit(p=>{foreach(var r in data.recipes)if(AncestralForge.Selected(p,r.id)){int n=AncestralForge.Stock(p,r.id);if(n<=0)return false;AncestralForge.SetStock(p,r.id,n-1);if(n==1){if(r.kind=="oil")p.oil="";else if(r.kind=="potion")p.potion=false;else p.tonic=false;}}return true;});
         }
-        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null,string masteryWeapon=null,int masteryXP=0,int eventMarks=0,string[] clues=null,string region="forest",int winterKills=0,bool winterCache=false,int cryptSeals=0,bool archiveCache=false,int ruinsKills=0,string bellChoice=""){
+        public bool Settle(string receipt,bool won,bool abandoned,int kills,int seconds,int chests,int secretWins,bool discovered,string story,LootBundle loot=null,string masteryWeapon=null,int masteryXP=0,int eventMarks=0,string[] clues=null,string region="forest",int winterKills=0,bool winterCache=false,int cryptSeals=0,bool archiveCache=false,int ruinsKills=0,string bellChoice="",string[] ashSites=null){
+            if(!AshRules.ValidReport(data,ashSites)||region!="ash"&&(ashSites!=null&&ashSites.Length>0||loot!=null&&loot.Gear.Exists(g=>g.template=="ashMantle"||g.template=="ashSigil"))||region=="ash"&&(!AshRules.Open(State.campaign)||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0))return false;
             if(ruinsKills<0||ruinsKills>kills||bellChoice==null||bellChoice!=""&&!RuinsRules.Choice(bellChoice)||region!="ruins"&&(ruinsKills!=0||bellChoice!=""||loot!=null&&loot.Gear.Exists(g=>g.template=="cinderMantle"||g.template=="cinderHeart"))||region=="ruins"&&(!RuinsRules.Open(State.campaign)||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0||bellChoice!=""&&State.campaign.bellChoice!=""&&State.campaign.bellChoice!=bellChoice))return false;
-            if((region!="crypt"&&loot!=null&&loot.Gear.Exists(g=>g.template=="archiveSeal"||g.template=="archiveVest"))||(region!="forest"&&region!="frost"&&region!="crypt"&&region!="ruins")||cryptSeals<0||cryptSeals>3||region!="crypt"&&(cryptSeals!=0||archiveCache)||region=="crypt"&&(!CryptRules.Open(State.campaign)||won&&cryptSeals!=3||eventMarks!=0||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0)||region!="frost"&&(winterKills!=0||winterCache)||winterKills<0||winterKills>kills||region=="forest"&&(winterKills!=0||winterCache)||region=="frost"&&(!WinterRules.Open(State.campaign)||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0)||!CampaignRules.ValidReport(data,clues)||eventMarks!=0&&eventMarks!=6&&eventMarks!=10&&eventMarks!=16||masteryXP<0||masteryXP>30||masteryXP>0&&masteryWeapon==null||masteryWeapon!=null&&(AncestralForge.Path(data,masteryWeapon)==null||Arsenal.Get(State,masteryWeapon)==null)||string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
+            if((region!="crypt"&&loot!=null&&loot.Gear.Exists(g=>g.template=="archiveSeal"||g.template=="archiveVest"))||(region!="forest"&&region!="frost"&&region!="crypt"&&region!="ruins"&&region!="ash")||cryptSeals<0||cryptSeals>3||region!="crypt"&&(cryptSeals!=0||archiveCache)||region=="crypt"&&(!CryptRules.Open(State.campaign)||won&&cryptSeals!=3||eventMarks!=0||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0)||region!="frost"&&(winterKills!=0||winterCache)||winterKills<0||winterKills>kills||region=="forest"&&(winterKills!=0||winterCache)||region=="frost"&&(!WinterRules.Open(State.campaign)||chests!=0||secretWins!=0||discovered||clues!=null&&clues.Length!=0)||!CampaignRules.ValidReport(data,clues)||eventMarks!=0&&eventMarks!=6&&eventMarks!=10&&eventMarks!=16||masteryXP<0||masteryXP>30||masteryXP>0&&masteryWeapon==null||masteryWeapon!=null&&(AncestralForge.Path(data,masteryWeapon)==null||Arsenal.Get(State,masteryWeapon)==null)||string.IsNullOrEmpty(receipt)||kills<0||seconds<0||chests<0||chests>2||secretWins<0||secretWins>1||won&&abandoned||loot!=null&&!loot.Valid(data))return false;
             if(Array.IndexOf(State.receipts,receipt)>=0)return true; // safe retry, not a second reward
             return Commit(p=>{
                 if((discovered||secretWins>0)&&p.pilgrimChoice=="")return false;
                 p.lastOutcome=abandoned?"abandoned":won?"won":"lost";p.lastStory=story??"";
-                p.lastReport=(region=="ruins"?"Ruínas do Sino · ":region=="crypt"?"Catacumbas · ":region=="frost"?"Cordilheira · ":"")+seconds+" s · "+kills+" abates · "+chests+" baús · "+secretWins+" guardiões ocultos";
+                p.lastReport=(region=="ash"?"Ermos de Cinábrio · ":region=="ruins"?"Ruínas do Sino · ":region=="crypt"?"Catacumbas · ":region=="frost"?"Cordilheira · ":"")+seconds+" s · "+kills+" abates · "+chests+" baús · "+secretWins+" guardiões ocultos";
                 if(!abandoned){if(masteryWeapon!=null&&Arsenal.Get(p,masteryWeapon)!=null)AncestralForge.CreditMastery(p,masteryWeapon,masteryXP+(won?8:0));p.runs++;if(won)p.wins++;p.kills+=kills;p.earned+=won?2:seconds>=60||kills>=35?1:0;p.marks+=eventMarks+chests*4+secretWins*data.secret.marks+(won?data.ForRegion(region).reward:0);p.secretWins+=secretWins;if(secretWins>0){p.duskRecorded=true;if(loot==null||!loot.Gear.Exists(g=>g.template=="dusk"))Arsenal.CreditGear(data,p,new GearEntry{template="dusk",rarity=p.secretWins==1?"legendary":"epic"});}
                     if(clues!=null||region!="forest")CampaignRules.Settle(data,p,clues??new string[0],won,eventMarks,region);
                     if(region=="frost")WinterRules.Settle(data,p,winterKills,won,winterCache);
                     if(region=="crypt")CryptRules.Settle(data,p,won,archiveCache);
                     if(region=="ruins")RuinsRules.Settle(data,p,ruinsKills,won,bellChoice);
+                    if(region=="ash")AshRules.Settle(data,p,ashSites??new string[0],won);
                     if(eventMarks>0)p.lastReport+=" · ecos +"+eventMarks+" marcas";if(loot!=null){foreach(var m in loot.Materials)Arsenal.CreditMaterial(p,m.Key,m.Value);foreach(var g in loot.Gear)Arsenal.CreditGear(data,p,g);p.lastReport+=" · "+loot.Found+" achados, "+loot.MaterialCount+" materiais";}
                 }
                 p.eclipseDiscovered|=discovered||secretWins>0;

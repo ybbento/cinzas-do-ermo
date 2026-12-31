@@ -23,15 +23,16 @@ namespace Ermo.Production {
         public readonly List<Prop> Props=new List<Prop>();
         private readonly List<Prop> solids=new List<Prop>();
         private uint rng;
-        public readonly string Region;public Point[] EventClearings=>Region=="ruins"?RuinsRules.Clearings:Region=="frost"?WinterRules.Clearings:Clearings;
-        public float RouteY(float x)=>Region=="ruins"?RuinsRules.TrailY(x):Region=="frost"?WinterRules.TrailY(x):TrailY(x);
-        public string Zone(Point p)=>Region=="ruins"?RuinsRules.Sector(p):Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
+        public readonly string Region;public Point[] EventClearings=>Region=="ash"?AshRules.Clearings:Region=="ruins"?RuinsRules.Clearings:Region=="frost"?WinterRules.Clearings:Clearings;
+        public float RouteY(float x)=>Region=="ash"?AshRules.TrailY(x):Region=="ruins"?RuinsRules.TrailY(x):Region=="frost"?WinterRules.TrailY(x):TrailY(x);
+        public string Zone(Point p)=>Region=="ash"?AshRules.Sector(p):Region=="ruins"?RuinsRules.Sector(p):Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
         public ForestMap(int seed,string region="forest"){
             Region=region;
             rng=(uint)(seed==0?1:seed)^0x9e3779b9u;if(rng==0)rng=1;
             if(region=="frost"){BuildWinter();return;}
             if(region=="crypt"){BuildCrypt();return;}
             if(region=="ruins"){BuildRuins();return;}
+            if(region=="ash"){BuildAsh();return;}
             // Authored landmarks from the original forest props: no additional lore.
             Add("shrine",-380,-255,23,96);Add("column",-430,-280,24,103);Add("column",-330,-285,24,95);
             Add("ruin",465,310,46,103);Add("rock",540,263,26,70);Add("stump",-560,190,16,53);
@@ -76,6 +77,16 @@ namespace Ermo.Production {
                 float radius=id=="iceSpire"?28:id=="snowRuin"?44:id=="snowBoulder"?30:id=="frozenPine"?21:0;
                 if(radius>0&&solids.Count>=58)continue;
                 Add(id,x,y,radius,id=="frozenPine"?128+Rand()*22:id=="snowRuin"?108:id=="iceSpire"?100+Rand()*22:id=="snowBoulder"?72:44,(int)(Rand()*4));
+            }
+        }
+        private void BuildAsh(){
+            foreach(var p in AshRules.Vents)Add("ashVent",p.X,p.Y,0,50);
+            for(int i=0;i<880&&Props.Count<140;i++){
+                float x=-1960+Rand()*3920,y=-1210+Rand()*2420;var q=new Point(x,y);
+                if(q.Len<260||Math.Abs(y-RouteY(x))<145||Array.Exists(EventClearings,c=>(q-c).Len<260)||Array.Exists(AshRules.Vents,c=>(q-c).Len<330)||Array.Exists(AshRules.SitePositions,c=>(q-c).Len<190)||Props.Exists(p=>(p.Pos-q).Len<88))continue;
+                float r=Rand();string id=r<.30f?"ashPillar":r<.60f?"ashSlag":r<.80f?"ashCrucible":"ashMarker";float radius=id=="ashPillar"?22:id=="ashSlag"?27:0;
+                if(radius>0&&solids.Count>=56)continue;
+                Add(id,x,y,radius,id=="ashPillar"?118:id=="ashSlag"?61:54);
             }
         }
         private void BuildRuins(){

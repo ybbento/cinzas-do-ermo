@@ -16,7 +16,7 @@ for i,f in enumerate(data['frames']):
     im=images[f['sheet']];w,h=im.size
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
-    if f['sheet'] in ('vale-ground','frost-ground','crypt-ground','ruins-ground'):continue
+    if f['sheet'] in ('vale-ground','frost-ground','crypt-ground','ruins-ground','ash-ground'):continue
     cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
     assert b and min(b[:2])>0 and max(b[2:])<96,(i,b)
     assert set(a.getdata())=={0,255},i
@@ -57,11 +57,11 @@ for i in range(45):
 assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
-assert data['version']=='2.1-unity.11' and len(data['frames'])==237 and len(data['enemies'])==18 and len(hashes)==233
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text(encoding='utf-8') and 'bundleVersion="2.1.11"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text(encoding='utf-8')
+assert data['version']=='2.1-unity.12' and len(data['frames'])==268 and len(data['enemies'])==21 and len(hashes)==263
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text(encoding='utf-8') and 'bundleVersion="2.1.12"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text(encoding='utf-8')
 assert [f['id'] for f in data['factions']]==['iron','ash','veil'] and len(data['buildings'])==5
 assert data['chronicle']['id']=='lament' and data['chronicle']['tracksReward']==7 and len(data['clues'])==3
-assert len(data['gear'])==19 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
+assert len(data['gear'])==21 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
 assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
 assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
 assert Image.open(assets/'gear-catalog.png').size==(1254,1254)
@@ -76,8 +76,8 @@ for x in range(25,2025,19):
     wx=x*2-2050; y=int((1300+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
     samples.append(ground.getpixel((x,y))[:3] in trail_colors)
 assert sum(samples)/len(samples)>.9
-assert len(data['props'])==41 and len({f['id'] for f in data['props']})==41
-assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props','crypt-props','ruins-props') for p in data['props'])
+assert len(data['props'])==47 and len({f['id'] for f in data['props']})==47
+assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props','crypt-props','ruins-props','ash-props') for p in data['props'])
 assert len([p for p in data['props'] if p['variantFrame']>=0])==3
 assert all(data['frames'][p['frame']]['cy']==data['frames'][p['variantFrame']]['cy'] for p in data['props'] if p['variantFrame']>=0)
 # The visual ice footprint matches the source coordinates and the second canonical contract.
@@ -101,12 +101,21 @@ for x in range(-1930,1931,31):
         px=(x+2050)//2;py=(y+1300)//2
         assert (dungeon.getpixel((px,py))[0]>=45)==floor(px*2-2050,py*2-1300),(x,y)
 r=data['ruins'];assert r['id']=='ruins' and r['duration']==225 and r['reward']==13 and r['bossId']=='bell' and r['terrainFrame']==230
-assert data['cinder']['goal']==12 and data['cinder']['reward']==7 and [g['id'] for g in data['gear'][-2:]]==['cinderMantle','cinderHeart']
+assert data['cinder']['goal']==12 and data['cinder']['reward']==7 and [g['id'] for g in data['gear'][-4:-2]]==['cinderMantle','cinderHeart']
 assert Image.open(assets/'ruins-icons.png').size==(192,96)
 ruins=images['ruins-ground'];assert ruins.size==(2050,1300) and ruins.getchannel('A').getextrema()==(255,255)
 for wx,wy in [(-780,-420),(810,390),(1500,-700)]:
     x=(wx+2050)//2;y=(wy+1300)//2
     assert ruins.getpixel((x+140,y))[:3]==(137,125,93)
+ash=data['ash'];assert ash['id']=='ash' and ash['duration']==270 and ash['reward']==23 and ash['bossId']=='ashboss' and ash['terrainFrame']==261
+assert [g['id'] for g in data['gear'][-2:]]==['ashMantle','ashSigil']
+assert len(data['ashClues'])==4 and data['cinder']['ashReward']==10 and data['cinder']['ashWinReward']==18
+assert Image.open(assets/'ash-icons.png').size==(192,96)
+ashground=images['ash-ground'];assert ashground.size==(2050,1300) and ashground.getchannel('A').getextrema()==(255,255)
+for x,y in [(-900,-440),(840,440),(1460,-650)]:
+    px,py=(x+2050)//2,(y+1300)//2
+    assert ashground.getpixel((px,py))[0]>=121
+    assert ashground.getpixel((px+110,py))[:3]==(225,154,85)
 import wave, struct
 with wave.open(str(assets/'bell-warning.wav'),'rb') as sound:
     assert sound.getnchannels()==1 and sound.getframerate()==22050 and sound.getsampwidth()==2 and sound.getnframes()==23152
@@ -121,4 +130,4 @@ native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text(encoding='utf-8')).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 233 base + 270 variant pixel sprites, fixed pivots, 237 frames, 41 props + 3 variants, four terrains, ice/crypt/ruins footprints and bell cue, manifest and build contract')
+print('STATIC PASS: 263 base + 270 variant pixel sprites, fixed pivots, 268 frames, 47 props + 3 variants, five terrains, ice/crypt/ruins footprints and bell cue, manifest and build contract')

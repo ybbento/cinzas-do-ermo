@@ -9,7 +9,7 @@ namespace Ermo.Production {
         }
         public string Describe(){
             var v=new List<string>();void A(string label,float n,bool pct=false){if(Math.Abs(n)>.00001f)v.Add(label+" "+(n>0?"+":"")+(n*(pct?100:1)).ToString("0.##",CultureInfo.InvariantCulture)+(pct?"%":""));}
-            A("Dano",damage);A("Alcance",range);A("Cadência",intervalCut,true);A("Velocidade",speed);A("Runa",runePower);A("Crítico",crit,true);A("Vida",maxhp);A("Defesa",defense,true);A("Res. aço",resSteel,true);A("Res. arcano",resArcane,true);A("Res. fogo*",resFire,true);A("Res. gelo*",resFrost,true);A("Res. veneno*",resVenom,true);A("Recarga Juramento",abilityCut,true);A("Cura/s",heal);A("Coleta",magnet);A("Juramento",skillAmp,true);A("Escudo (s)",shieldExtra);A("Dano de arma",treeDamage,true);A("Pressão",treePressure,true);A("Golpe forte",heavyPower);A("Elemental",elementAmp,true);A("Cura/abate",killHeal);return v.Count==0?"Sem bônus":string.Join(" · ",v);
+            A("Dano",damage);A("Alcance",range);A("Cadência",intervalCut,true);A("Velocidade",speed);A("Runa",runePower);A("Crítico",crit,true);A("Vida",maxhp);A("Defesa",defense,true);A("Res. aço",resSteel,true);A("Res. arcano",resArcane,true);A("Res. fogo",resFire,true);A("Res. gelo*",resFrost,true);A("Res. veneno*",resVenom,true);A("Recarga Juramento",abilityCut,true);A("Cura/s",heal);A("Coleta",magnet);A("Juramento",skillAmp,true);A("Escudo (s)",shieldExtra);A("Dano de arma",treeDamage,true);A("Pressão",treePressure,true);A("Golpe forte",heavyPower);A("Elemental",elementAmp,true);A("Cura/abate",killHeal);return v.Count==0?"Sem bônus":string.Join(" · ",v);
         }
     }
     [Serializable] public sealed class GearDef : Named {

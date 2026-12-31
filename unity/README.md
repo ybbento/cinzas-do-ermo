@@ -1,7 +1,7 @@
-# Cinzas do Ermo · 2.1-unity.11
+# Cinzas do Ermo · 2.1-unity.12
 
 **Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.10 na branch `production/unity`, sem substituir native.13.
+Continuação de 2.1-unity.11 na branch `production/unity`, sem substituir native.13.
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -13,6 +13,15 @@ Continuação de 2.1-unity.10 na branch `production/unity`, sem substituir nativ
 
 ## Gameplay
 WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter/A: confirmar. Habilidades automáticas. Aproxima-te dos marcos de exploração para interagir; o diálogo e a invocação pausam a simulação. Recusar não consome o encontro; afasta-te e volta.
+
+## 2.1-unity.12 — As Cinzas de Cinábrio
+- Ermos de Cinábrio: quinto contrato, 270 s até o Caldeireiro Rubro (1960 HP), dificuldade V; exige conclusão do Juramento nas Ruínas.
+- Farrapo Incandescente (garra ígnea), Ferrão de Cinábrio (veneno), Caldeireiro Rubro (rajadas, esmagamento e erupções escalonadas). Três fases, ataques antecipados e resistências canônicas.
+- Três focos geotérmicos, terreno quente com contorno visual de 220 unidades, calor 0–100, dano acima de 70 e resfriamento fora dos focos; erupções de raio 96 com aviso de 1,35 s, resistência ao fogo e esquiva.
+- Quatro vestígios narrativos confirmáveis; 10 marcas + Capa de Escória rara; vitória + vestígios: 18 marcas + Insígnia do Cinábrio épica. Recompensas únicas, em qualquer ordem, no retorno; abandono não concede progresso. A Forja Profunda é o próximo capítulo, ainda bloqueado.
+- Capa lendária reduz acúmulo de calor em 35% e Bastião vigilante resfria 30 pontos; Insígnia lendária com Óleo de Sal + Runa 2 ativa pulso de sal (35% poder rúnico), uma vez por 3 s. Integradas ao ferreiro e raridades.
+- 24 novas poses, seis objetos, dois ícones, terreno vulcânico. 268 frames, 263 sprites base, 270 variantes, 47 objetos + três variantes. Cinco contratos em duas linhas, HUD de calor, minimapa, diário e migração v7→v8 preservando a decisão do sino. Smoke local abrange cinco mapas.
+- Testes automatizados de domínio e verificação de arte/build, não substituem playtest, FPS nem compilação com Unity 6.3 LTS.
 
 ## 2.1-unity.11 — O Juramento das Brasas
 - Ruínas do Sino, quarto contrato jogável, aberto após concluir o Arquivo dos Mortos. Nave dos Juramentos, Claustro dos Silêncios, Torre Partida e Pátios de Cinza: terreno autoral de 2050 × 1300 px (4100 × 2600 unidades), 140 props no máximo e 56 sólidos. Quatro clareiras de evento e três praças de ressonância; caminho central sempre livre. Contrato canônico de 225 s, 13 marcas; quatro ondas originais complementadas pelo Cântico de Bronze (anel anunciado, mantém distância) aos 36 s e Juramentado de Cinza (investida anunciada) aos 75 s. Sineiro Sem Rosto: 1490 HP, três fases, leque, anéis, esmagamento e três badaladas escalonadas na fase 3. Veneno e runa favorecidos.

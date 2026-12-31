@@ -7,7 +7,7 @@ int checks=0;
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
 Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==43,"full catalog index");
-Check(data.frames.Length==237&&data.props.Length==41&&data.enemies.Length==18&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
+Check(data.frames.Length==268&&data.props.Length==47&&data.enemies.Length==21&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
 Check(r.Pos.X>before&&r.Damage==32,"movement and canonical attack stat");
@@ -120,9 +120,9 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.11"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.version=="2.1-unity.12"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
 Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
-Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:i<12?141+(i-9)*8:i<15?173+(i-12)*8:206+(i-15)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"eighteen creature roots fixed across poses");
+Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:i<12?141+(i-9)*8:i<15?173+(i-12)*8:i<18?206+(i-15)*8:237+(i-18)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"eighteen creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
 foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
     int b=VisualArt.Face(facing)*15;
@@ -233,9 +233,9 @@ foreach(int seed in new[]{11,29,73}){
     Console.WriteLine($"SIM seed={seed} time={game.Time:0.0} state={game.State} kills={game.Kills} level={game.Level} peak={peak} HP={game.Hp:0.0} combos={game.ComboFinishes}");
 }
 // Arsenal: immutable loadout snapshots, loot, atomic equipment/forge and migration.
-Check(data.gear.Length==19&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
-Check(data.gear.Select(g=>g.id).Distinct().Count()==19&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
-var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==7,"starter inventory and v7 schema");
+Check(data.gear.Length==21&&data.gear.Count(g=>g.slot=="weapon")==7&&data.rarities.Select(r=>r.id).SequenceEqual(new[]{"common","uncommon","rare","epic","legendary"}),"canonical arsenal catalog");
+Check(data.gear.Select(g=>g.id).Distinct().Count()==21&&data.sets.Length==4&&data.materials.Length==6,"unique gear, sets and materials");
+var starter=new ProfileData();Check(starter.Valid(data)&&starter.gear.Length==3&&starter.schema==8,"starter inventory and v8 schema");
 var starterRun=new Run(data,1,new[]{"edge"},equipped:starter,enableExploration:false);
 Check(starterRun.WeaponId=="blade"&&starterRun.Damage==39&&starterRun.MaxHp==106&&starterRun.RunePower==73&&starterRun.Range==111,"equipped stats plus character talents");
 var collection=starter.Copy();foreach(var item in data.gear.Take(15))Arsenal.CreditGear(data,collection,new GearEntry{template=item.id,rarity="rare"});
@@ -265,7 +265,7 @@ try{
     string payload=JsonSerializer.Serialize(v1,opts),hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     File.WriteAllText(path1,"ERMO-UNITY-PROFILE/1\n"+hash+"\n"+payload);byte[] oldBytes=File.ReadAllBytes(path1);
     ProfileStore Store2()=>new ProfileStore(path2,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),path1);
-    var migrated=Store2();Check(migrated.State.schema==7&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
+    var migrated=Store2();Check(migrated.State.schema==8&&migrated.State.revision==8&&migrated.State.marks==60&&migrated.State.Has("edge")&&Arsenal.Get(migrated.State,"dusk")?.rarity=="legendary"&&!File.Exists(path2),"legacy migration reads without overwriting");
     Check(migrated.Equip("dusk")&&File.ReadAllBytes(path1).SequenceEqual(oldBytes)&&File.Exists(path2),"migration writes new path only");
     var q=Arsenal.Cost(data,Arsenal.Get(migrated.State,"blade"));int oldMarks=migrated.State.marks,oldResin=Arsenal.Quantity(migrated.State,"resin");
     Check(q.marks==5&&q.count==1&&migrated.Forge("blade")&&migrated.State.marks==oldMarks-q.marks&&Arsenal.Quantity(migrated.State,"resin")==oldResin-q.count&&Arsenal.Get(migrated.State,"blade").forge==1,"forge cost and atomic debit");
@@ -325,7 +325,7 @@ try{
     File.WriteAllText(v2Path,"ERMO-UNITY-PROFILE/1\n"+hash2+"\n"+payload2);var original=File.ReadAllBytes(v2Path);
     ProfileStore Open3()=>new ProfileStore(v3Path,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),v2Path);
     var forge=Open3();
-    Check(forge.State.schema==7&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
+    Check(forge.State.schema==8&&forge.State.revision==19&&forge.State.weapon=="runeaxe"&&forge.State.marks==220&&forge.State.gear.Length==15&&Arsenal.Get(forge.State,"blade").forge==2&&forge.State.Has("edge")&&!File.Exists(v3Path),"v2 migration retains full inventory and learned talents");
     Check(!forge.LearnWeapon("blade","root")&&!forge.LearnWeapon("plate","root"),"no mastery purchase before rank");
     Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&AncestralForge.Mastery(forge.State,"blade").xp==30,"confirmed mastery rewards on defeat");
     int firstRev=forge.State.revision;Check(forge.Settle("mastery-earned",false,false,20,50,0,0,false,"",null,"blade",30)&&forge.State.revision==firstRev&&AncestralForge.Mastery(forge.State,"blade").xp==30,"mastery receipt idempotence");
@@ -457,7 +457,7 @@ string campaignDir=Path.Combine(Path.GetTempPath(),"ermo-campaign-"+Guid.NewGuid
 try{
     var campaignPath=Path.Combine(campaignDir,"p4");ProfileStore OpenCampaign(string priorPath=null)=>new ProfileStore(campaignPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),priorPath);
     var journal=OpenCampaign();
-    Check(journal.State.schema==7&&journal.State.campaign.Stage==0&&!journal.ChooseFaction("iron")&&!journal.Build("forge"),"fresh campaign gates all durable choices");
+    Check(journal.State.schema==8&&journal.State.campaign.Stage==0&&!journal.ChooseFaction("iron")&&!journal.Build("forge"),"fresh campaign gates all durable choices");
     Check(!journal.Settle("bad-evidence",false,false,0,20,0,0,false,"",clues:new[]{"bogus"})&&!journal.Settle("repeat-evidence",false,false,0,20,0,0,false,"",clues:new[]{"ledger","ledger"}),"invalid run evidence rejected");
     Check(journal.Settle("abandon-evidence",false,true,0,20,0,0,false,"",clues:campaignRun.Clues.ToArray())&&journal.State.campaign.clues.Length==0,"abandon cannot persist evidence");
     Check(journal.Settle("evidence-one",false,false,0,20,0,0,false,"",clues:new[]{"ledger"})&&journal.State.campaign.clues.Length==1&&journal.State.marks==0,"defeat carries knowledge without victory");
@@ -493,7 +493,7 @@ try{
     string oldPayload=JsonSerializer.Serialize(oldCampaign,opts);string oldHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(oldPayload))).ToLowerInvariant();
     File.WriteAllText(previousPath,"ERMO-UNITY-PROFILE/1\n"+oldHash+"\n"+oldPayload);var oldBytes=File.ReadAllBytes(previousPath);
     var restoredCampaign=new ProfileStore(newPath,data,p=>JsonSerializer.Serialize(p,opts),j=>JsonSerializer.Deserialize<ProfileData>(j,opts),previousPath);
-    Check(restoredCampaign.CanWrite&&restoredCampaign.State.schema==7&&restoredCampaign.State.revision==70&&restoredCampaign.State.marks==142&&restoredCampaign.State.gear.Length==oldCampaign.gear.Length&&AncestralForge.Mastery(restoredCampaign.State,"blade").xp==12&&restoredCampaign.State.receipts.Contains("old-receipt")&&restoredCampaign.State.campaign.Stage==0&&!File.Exists(newPath),"v3 migration preserves progression without retroactive campaign");
+    Check(restoredCampaign.CanWrite&&restoredCampaign.State.schema==8&&restoredCampaign.State.revision==70&&restoredCampaign.State.marks==142&&restoredCampaign.State.gear.Length==oldCampaign.gear.Length&&AncestralForge.Mastery(restoredCampaign.State,"blade").xp==12&&restoredCampaign.State.receipts.Contains("old-receipt")&&restoredCampaign.State.campaign.Stage==0&&!File.Exists(newPath),"v3 migration preserves progression without retroactive campaign");
     Check(restoredCampaign.Settle("new-receipt",false,false,0,23,0,0,false,"",clues:new[]{"ledger"})&&File.ReadAllBytes(previousPath).SequenceEqual(oldBytes)&&File.Exists(newPath),"v4 commit leaves v3 byte-exact");
 }finally{Directory.Delete(campaignDir,true);}
 foreach(string factionId in new[]{"iron","ash","veil"}){
@@ -552,7 +552,7 @@ try{
     string winterPayload=JsonSerializer.Serialize(winterLegacy,opts);string winterHash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(winterPayload))).ToLowerInvariant();
     File.WriteAllText(winterOldPath,"ERMO-UNITY-PROFILE/1\n"+winterHash+"\n"+winterPayload);byte[] winterLegacyBytes=File.ReadAllBytes(winterOldPath);
     var winterJournal=WinterOpen(winterNewPath,winterOldPath);
-    Check(winterJournal.CanWrite&&winterJournal.State.schema==7&&winterJournal.State.revision==22&&winterJournal.State.campaign.Stage==4&&WinterRules.Open(winterJournal.State.campaign)&&winterJournal.State.campaign.faction=="veil"&&winterJournal.State.campaign.Level("forge")==1&&winterJournal.State.receipts.Contains("prior4")&&!File.Exists(winterNewPath),"v4 campaign and unlock preserved");
+    Check(winterJournal.CanWrite&&winterJournal.State.schema==8&&winterJournal.State.revision==22&&winterJournal.State.campaign.Stage==4&&WinterRules.Open(winterJournal.State.campaign)&&winterJournal.State.campaign.faction=="veil"&&winterJournal.State.campaign.Level("forge")==1&&winterJournal.State.receipts.Contains("prior4")&&!File.Exists(winterNewPath),"v4 campaign and unlock preserved");
     Check(!winterJournal.Settle("bad-frost",false,false,2,20,0,0,false,"",region:"frost",winterKills:3)&&!winterJournal.Settle("bad-region",false,false,2,20,0,0,false,"",region:"crypt")&&!winterJournal.Settle("bad-forest",false,false,2,20,0,0,false,"",winterKills:2)&&!winterJournal.Settle("bad-chest",false,false,2,20,1,0,false,"",region:"frost"),"cross-region report validation");
     Check(winterJournal.Settle("leave-winter",false,true,9,90,0,0,false,"",region:"frost",winterKills:9,winterCache:true)&&winterJournal.State.campaign.winterKills==0&&!winterJournal.State.campaign.winterCache&&winterJournal.State.marks==30,"abandon does not register glass or shelter");
     Check(winterJournal.Settle("glass-part",false,false,8,70,0,0,false,"",region:"frost",winterKills:8,winterCache:true)&&winterJournal.State.campaign.winterKills==8&&winterJournal.State.campaign.winterCache&&winterJournal.State.marks==34&&Arsenal.Quantity(winterJournal.State,"salt")==6,"defeat records partial objective and one-time shelter");
@@ -633,7 +633,7 @@ try{
     var payload10=JsonSerializer.Serialize(prior10,opts);var hash10=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload10))).ToLowerInvariant();File.WriteAllText(old10,"ERMO-UNITY-PROFILE/1\n"+hash10+"\n"+payload10);var previous10=File.ReadAllBytes(old10);
     ProfileStore ArchiveStore()=>new ProfileStore(new10,data,v=>JsonSerializer.Serialize(v,opts),json=>JsonSerializer.Deserialize<ProfileData>(json,opts),old10);
     var store10=ArchiveStore();
-    Check(store10.CanWrite&&store10.State.schema==7&&store10.State.campaign.heartCleared&&store10.State.campaign.winterWins==1&&CryptRules.Open(store10.State.campaign)&&!File.Exists(new10),"v5 migration preserves winter progress");
+    Check(store10.CanWrite&&store10.State.schema==8&&store10.State.campaign.heartCleared&&store10.State.campaign.winterWins==1&&CryptRules.Open(store10.State.campaign)&&!File.Exists(new10),"v5 migration preserves winter progress");
     Check(!store10.Settle("too-early",true,false,12,120,0,0,false,"",region:"crypt",cryptSeals:2),"cannot settle victory without three seals");
     Check(store10.Settle("abandon10",false,true,12,120,0,0,false,"",region:"crypt",archiveCache:true)&&!store10.State.campaign.archiveCache&&store10.State.marks==40,"archive abandonment discards secret");
     Check(store10.Settle("secret10",false,false,12,120,0,0,false,"",region:"crypt",archiveCache:true)&&store10.State.campaign.archiveCache&&store10.State.marks==45&&Arsenal.Get(store10.State,"archiveVest")?.rarity=="epic","archive secret reward on returned defeat");
@@ -718,7 +718,7 @@ try{
     var opts11=new JsonSerializerOptions{IncludeFields=true};string payload11=JsonSerializer.Serialize(old11,opts11);
     string hash11=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload11))).ToLowerInvariant();File.WriteAllText(v6File11,"ERMO-UNITY-PROFILE/1\n"+hash11+"\n"+payload11);byte[] bytes11=File.ReadAllBytes(v6File11);
     ProfileStore Store11()=>new ProfileStore(v7File11,data,p=>JsonSerializer.Serialize(p,opts11),s=>JsonSerializer.Deserialize<ProfileData>(s,opts11),v6File11);
-    var journal11=Store11();Check(journal11.CanWrite&&journal11.State.schema==7&&journal11.State.campaign.archiveCleared&&journal11.State.campaign.archiveCache&&RuinsRules.Open(journal11.State.campaign)&&!File.Exists(v7File11),"v6 migration preserves archive and unlocks ruins");
+    var journal11=Store11();Check(journal11.CanWrite&&journal11.State.schema==8&&journal11.State.campaign.archiveCleared&&journal11.State.campaign.archiveCache&&RuinsRules.Open(journal11.State.campaign)&&!File.Exists(v7File11),"v6 migration preserves archive and unlocks ruins");
     Check(!journal11.Settle("wrong11",false,false,5,20,0,0,false,"",region:"forest",ruinsKills:5)&&!journal11.Settle("bad11",false,false,5,20,0,0,false,"",region:"ruins",ruinsKills:6)&&!journal11.Settle("badchoice11",false,false,5,20,0,0,false,"",region:"ruins",bellChoice:"mercy"),"invalid cross-region reports rejected");
     Check(journal11.Settle("abandon11",false,true,12,80,0,0,false,"",region:"ruins",ruinsKills:12,bellChoice:"silence")&&journal11.State.marks==100&&journal11.State.campaign.ruinsKills==0&&journal11.State.campaign.bellChoice=="","abandon discards quest and bell decision");
     Check(journal11.Settle("partial11",false,false,7,70,0,0,false,"",region:"ruins",ruinsKills:7,bellChoice:"ring")&&journal11.State.campaign.ruinsKills==7&&journal11.State.campaign.bellChoice=="ring"&&journal11.State.marks==100,"partial progress and bell choice");
@@ -756,6 +756,77 @@ foreach(int seed11 in new[]{31,83}){
     }
     Check(bounded11&&natural11.Tick>60&&natural11.Loot.Gear.All(g=>RuinsRules.LootPool.Contains(g.template)),"natural ruins simulation bounds "+seed11);
     Console.WriteLine($"RUINS TRACE seed={seed11} state={natural11.State} seconds={natural11.Time:F2} kills={natural11.Kills} quest={natural11.RuinsKills} resonance={natural11.Resonances} hp={natural11.Hp:F2} last={natural11.LastThreat}");
+}
+// 2.1-unity.12 — ash: heat footprint, staggered eruptions, fifth region, rewards and v7 migration.
+var ash12=data.ForRegion("ash");
+Check(AshRules.ContentValid(data)&&ash12.duration==270&&ash12.reward==23&&ash12.bossId=="ashboss","ash content contract");
+Check(ash12.waves.Select(w=>w.id).SequenceEqual(new[]{"cinder","ashscorpion","brute","knight"})&&Array.Find(data.enemies,e=>e.id=="ashboss").hp==1960,"canonical volcanic enemies");
+for(int n12=1;n12<=16;n12++){
+    var map12=new ForestMap(n12*7919,"ash");
+    Check(EcoReach(map12)&&map12.Props.Count<=140&&map12.Props.Count(p=>p.Radius>0)<=56,"ash connected clearings "+n12);
+    Check(AshRules.Vents.All(p=>map12.Free(p,35)&&AshRules.Hot(p))&&AshRules.SitePositions.All(p=>map12.Free(p,35))&&Enumerable.Range(-19,39).All(i=>map12.Free(new Point(i*100,map12.RouteY(i*100)),35)),"ash safe landmarks "+n12);
+}
+Check(AshRules.HeatNext(100,true,0,false)==100&&AshRules.HeatNext(0,false,0,false)==0&&AshRules.HeatNext(40,true,.4f,true)<AshRules.HeatNext(40,true,0,false),"heat cap cooling and insulation");
+var hot12=new Run(ash12,12,enableExploration:false){Pos=AshRules.Vents[0],Damage=0,RunePower=0};
+hot12.Step(new Point(0,0),false);
+Check(hot12.Eruptions==1&&hot12.Hazards.Any(h=>h.Source=="Erupção"&&h.Radius==96&&h.Element=="fire")&&hot12.Hp==hot12.MaxHp,"vent warns before fire damage");
+for(int i12=0;i12<95;i12++){hot12.Enemies.Clear();hot12.Step(new Point(0,0),false);}
+Check(hot12.Hp<hot12.MaxHp&&hot12.LastThreat=="Erupção"&&hot12.Heat>20,"vent detonation and heat accumulation");
+for(int i12=0;i12<220;i12++){hot12.Enemies.Clear();hot12.Step(new Point(0,0),false);}
+Check(hot12.Heat>=70&&hot12.LastThreat=="Calor extremo","standing in hot area inflicts extra heat damage");
+hot12.Pos=new Point(0,0);for(int i12=0;i12<300;i12++){hot12.Enemies.Clear();hot12.Step(new Point(0,0),false);}
+Check(hot12.Heat==0,"heat dissipates off footprint");
+var fireA12=new Run(ash12,13,enableExploration:false);var fireB12=new Run(ash12,13,enableExploration:false){FireRes=.4f};
+fireA12.Hit(40,"teste","fire");fireB12.Hit(40,"teste","fire");
+Check(Math.Abs((fireA12.MaxHp-fireA12.Hp)*.6f-(fireB12.MaxHp-fireB12.Hp))<.001f,"fire resistance applied");
+var erupt12=new Run(ash12,21,enableExploration:false){Damage=0,RunePower=0,Defense=.75f,Regen=100};
+var cal12=erupt12.Spawn("ashboss",new Point(100,0));cal12.Recover=0;cal12.BreakLock=100;cal12.Phase=3;cal12.Hp=cal12.MaxHp*.2f;cal12.NextPattern=3;
+EcoAdvance(erupt12,72);
+var h12=erupt12.Hazards.Where(h=>h.Owner==cal12.Uid).ToArray();
+Check(h12.Length==3&&Enumerable.Range(0,3).All(i=>h12.Any(h=>(h.Pos-AshRules.Eruption(cal12.Target,cal12.Aim,i)).Len<.01f&&h.Radius==AshRules.EruptionRadius&&h.Element=="fire")),"boss eruption telegraph matches three fire discs");
+var explore12=new Run(ash12,23,enableCampaign:true);
+foreach(var clue12 in data.ashClues){var site12=explore12.Sites.Single(s=>s.Id==clue12.id);explore12.Pos=site12.Pos;explore12.Step(new Point(0,0),false);Check(explore12.State==RunState.Evidence&&explore12.PendingClue.id==clue12.id&&explore12.ConfirmClue(clue12.id)&&!explore12.ConfirmClue(clue12.id),"unique ash site "+clue12.id);}
+Check(explore12.AshSites.Count==4&&explore12.Clues.Count==0,"ash evidence isolated from forest");
+string dir12=Path.Combine(Path.GetTempPath(),"ermo-ash-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir12);
+try{
+    var prior12=new ProfileData{schema=7,runs=10,wins=4,marks=100,revision=91};
+    var q12=prior12.campaign;q12.clues=data.clues.Select(x=>x.id).ToArray();q12.faction="veil";q12.reputation=38;q12.vigilProven=true;q12.buildings=new[]{new BuildingLevel{id="forge",level=1}};q12.winterKills=14;q12.winterRuns=2;q12.winterWins=1;q12.heartCleared=true;q12.cryptRuns=2;q12.cryptWins=1;q12.archiveCleared=true;q12.archiveCache=true;q12.ruinsKills=12;q12.ruinsRuns=2;q12.ruinsWins=1;q12.ruinsCleared=true;q12.bellChoice="ring";
+    var opts12=new JsonSerializerOptions{IncludeFields=true};string oldFile12=Path.Combine(dir12,"v7"),newFile12=Path.Combine(dir12,"v8");
+    string payload12=JsonSerializer.Serialize(prior12,opts12),hash12=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload12))).ToLowerInvariant();
+    File.WriteAllText(oldFile12,"ERMO-UNITY-PROFILE/1\n"+hash12+"\n"+payload12);var bytes12=File.ReadAllBytes(oldFile12);
+    ProfileStore Store12()=>new ProfileStore(newFile12,data,p=>JsonSerializer.Serialize(p,opts12),s=>JsonSerializer.Deserialize<ProfileData>(s,opts12),oldFile12);
+    var st12=Store12();var ids12=data.ashClues.Select(c=>c.id).ToArray();
+    Check(st12.CanWrite&&st12.State.schema==8&&AshRules.Open(st12.State.campaign)&&st12.State.campaign.bellChoice=="ring"&&st12.State.campaign.ruinsWins==1&&!File.Exists(newFile12),"v7 migration preserves ruins progress");
+    Check(!st12.Settle("wrong12",false,false,0,20,0,0,false,"",region:"forest",ashSites:ids12)&&!st12.Settle("dup12",false,false,0,20,0,0,false,"",region:"ash",ashSites:new[]{ids12[0],ids12[0]}),"reject wrong region and duplicate sites");
+    Check(st12.Settle("abandon12",false,true,0,20,0,0,false,"",region:"ash",ashSites:ids12)&&st12.State.campaign.ashSites.Length==0&&st12.State.marks==100,"abandon discards sites");
+    Check(st12.Settle("win12",true,false,50,270,0,0,false,"",region:"ash",ashSites:ids12.Take(2).ToArray())&&!st12.State.campaign.ashCleared&&st12.State.marks==123,"win before evidence retained");
+    Check(st12.Settle("sites12",false,false,4,60,0,0,false,"",region:"ash",ashSites:ids12.Skip(2).ToArray())&&st12.State.campaign.ashCleared&&st12.State.marks==151&&Arsenal.Get(st12.State,"ashMantle")?.rarity=="rare"&&Arsenal.Get(st12.State,"ashSigil")?.rarity=="epic","four sites and victory settle both rewards");
+    int rev12=st12.State.revision;
+    Check(st12.Settle("sites12",false,false,4,60,0,0,false,"",region:"ash",ashSites:ids12.Skip(2).ToArray())&&st12.State.revision==rev12&&st12.State.marks==151,"receipt prevents duplicates");
+    Check(Store12().State.campaign.ashCleared&&File.ReadAllBytes(oldFile12).SequenceEqual(bytes12),"save ash without modifying v7");
+}finally{Directory.Delete(dir12,true);}
+var build12=collection.Copy();Arsenal.CreditGear(data,build12,new GearEntry{template="ashSigil",rarity="legendary"});Arsenal.CreditGear(data,build12,new GearEntry{template="ashMantle",rarity="legendary"});build12.charm="ashSigil";build12.armor="ashMantle";
+var fusion12=new Run(ash12,35,new[]{"heart","guard"},equipped:build12,supplies:new RunSupplies{Oil="salt"},enableExploration:false){Damage=0,Defense=.75f,Regen=100};
+fusion12.Levels["rune"]=2;var dummy12=fusion12.Spawn("cinder",new Point(110,0));dummy12.Hp=dummy12.MaxHp=100000;dummy12.Recover=100000;
+EcoAdvance(fusion12,60);
+Check(fusion12.AshProcs>=2&&fusion12.DamageBySkill.ContainsKey("Fusão do Cinábrio"),"guard and oil rune synergies");
+foreach(int seed12 in new[]{41,97}){
+    var natural12=new Run(ash12,seed12,build12.nodes,equipped:build12,enableCampaign:true);
+    bool bound12=true;
+    for(int i12=0;i12<60*340&&natural12.State!=RunState.Won&&natural12.State!=RunState.Lost;i12++){
+        if(natural12.State==RunState.Upgrade)natural12.Choose((natural12.Choices.FirstOrDefault(u=>u.id=="rune"||u.id=="regen"||u.id=="vigor")??natural12.Choices[0]).id);
+        if(natural12.State==RunState.Evidence)natural12.ConfirmClue(natural12.PendingClue.id);
+        if(natural12.State==RunState.Encounter)natural12.DismissSite();
+        var foe12=natural12.Enemies.Where(e=>!e.Dead&&natural12.Map.Clear(natural12.Pos,e.Pos,18)).OrderBy(e=>(e.Pos-natural12.Pos).Len-(e.Boss?150:0)).FirstOrDefault();
+        var drive12=foe12==null?(AshRules.SitePositions[(int)(natural12.Time/35)%4]-natural12.Pos).Unit:((foe12.Pos-natural12.Pos).Len>105?(foe12.Pos-natural12.Pos).Unit:(foe12.Pos-natural12.Pos).Unit.Rotate(1.57f)*.55f);
+        var danger12=natural12.Hazards.FirstOrDefault(h=>h.Left<.45f&&(natural12.Pos-h.Pos).Len<h.Radius+25);
+        if(danger12!=null)drive12=(natural12.Pos-danger12.Pos).Unit;
+        if(!natural12.Map.Free(natural12.Pos+drive12*80,18))drive12=drive12.Rotate(1.57f);
+        natural12.Step(drive12,danger12!=null&&natural12.DashClock<=0);
+        if(i12%120==0)bound12&=natural12.Map.Free(natural12.Pos,18)&&natural12.Enemies.Count<=Run.Cap&&natural12.Hazards.Count<=64&&natural12.Shots.Count<=128&&natural12.Heat>=0&&natural12.Heat<=100;
+    }
+    Check(bound12&&natural12.Tick>60&&natural12.Loot.Gear.All(g=>AshRules.LootPool.Contains(g.template)),"natural ash simulation bounds "+seed12);
+    Console.WriteLine($"ASH TRACE seed={seed12} state={natural12.State} seconds={natural12.Time:F2} kills={natural12.Kills} sites={natural12.AshSites.Count} eruptions={natural12.Eruptions} hp={natural12.Hp:F2}");
 }
 Console.WriteLine($"DOMAIN PASSED: {checks} checks");
 

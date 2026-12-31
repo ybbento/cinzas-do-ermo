@@ -1,6 +1,6 @@
 using System;
 namespace Ermo.Production {
-    [Serializable] public sealed class CinderDef : Named { public int goal,reward;public string quest,nextName,nextObjective; }
+    [Serializable] public sealed class CinderDef : Named { public int goal,reward,ashGoal,ashReward,ashWinReward;public string quest,nextName,nextObjective,ashQuest,ashWinQuest,forgeName,forgeObjective; }
     public static class RuinsRules {
         public const int Goal=12,QuestReward=7;
         public const float BellTrigger=280,BellCooldown=9,FirstWind=1.1f,RingGap=.45f,ChimeRadius=82;

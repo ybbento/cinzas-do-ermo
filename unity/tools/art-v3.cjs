@@ -735,5 +735,68 @@ for(let y=0;y<ruinsGround.h;y++)for(let x=0;x<ruinsGround.w;x++){
 }
 for(let y=8;y<ruinsGround.h-8;y+=15)for(let x=8;x<ruinsGround.w-8;x+=15){const r=hash(x,y,169);if(r%7===0)ruinsGround.path([[x-3,y],[x,y+1],[x+3,y-2]],'#53594d');}
 png(ruinsGround,path.join(out,'ruins-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ruinsEnemyIds,ruinsProps,ground:[2050,1300]},null,2)+'\n');
+const ashEnemyIds=['cinder','ashscorpion','ashboss'],ashProps=['ashVent','ashPillar','ashSlag','ashCrucible','ashMarker','ashCache'];
+function ashActor(id,pose){
+ const a=new Art(48,48,2),walk=pose.startsWith('step'),pass=pose==='stepC'||pose==='stepD',step=pose==='stepA'||pose==='stepC'?1:-1,wind=pose==='wind',atk=pose==='attack',rec=pose==='recover';
+ const boss=id==='ashboss',scorp=id==='ashscorpion',x=24+(walk?step*(pass?1:2):atk?1:0),y=wind?12:atk?15:rec?16:walk&&pass?14:13;
+ const coal='#3c3030',iron='#77524a',red='#a45339',glow='#e88545',bright='#f6c577',ash='#aa8f79';
+ if(scorp){
+   const cy=y+12;
+   for(let side of [-1,1])for(let j=0;j<3;j++){let lx=x+side*(13+j%2*2),ly=cy-3+j*5+(walk?step*side*(j%2?1:-2):0);limb(a,[[x+side*5,cy-3+j*4],[lx,ly],[lx+side*2,ly+7]],iron,3);}
+   a.part([[x-9,cy-5],[x-5,cy-8],[x+6,cy-7],[x+10,cy-3],[x+8,cy+9],[x+1,cy+13],[x-7,cy+8]],coal);
+   for(let j=0;j<3;j++){a.part([[x-7,cy-5+j*5],[x,cy-8+j*5],[x+7,cy-5+j*5],[x+6,cy-1+j*5],[x-6,cy-1+j*5]],j%2?red:iron);}
+   limb(a,[[x,cy-6],[x+4,cy-14],[x+1,cy-20],[x-6+(atk?-2:wind?2:rec?3:0),cy-17]],red,4);
+   a.part([[x-9+(atk?-2:rec?3:0),cy-19],[x-3+(rec?3:0),cy-19],[x-4+(rec?3:0),cy-13]],glow);
+   for(let side of [-1,1]){let hx=Math.max(7,Math.min(40,x+side*(atk?17:wind?12:14)));limb(a,[[x+side*5,cy+7],[x+side*10,cy+11],[hx,cy+10]],iron,4);a.part([[hx-side*2,cy+7],[hx+side*4,cy+7],[hx+side*3,cy+11],[hx,cy+14],[hx-side*3,cy+12]],red);}
+   a.rect(x-4,cy+7,2,2,bright);a.rect(x+2,cy+7,2,2,bright);
+ }else{
+   const w=boss?12:6;
+   for(let side of [-1,1]){let fx=x+side*(w+(walk?step*side*2:0)),fy=42-(walk&&step===side?3:0);limb(a,[[x+side*4,y+18],[x+side*(w-1),y+25],[fx,fy]],coal,boss?7:4);a.rect(fx-3,fy-2,6,2,iron);}
+   a.part([[x-w-3,y+3],[x-5,y],[x+5,y],[x+w+3,y+2],[x+w,y+20],[x,y+25],[x-w,y+20]],coal);
+   if(boss){
+     a.part([[x-13,y+4],[x-8,y],[x+8,y],[x+13,y+4],[x+11,y+18],[x-11,y+18]],iron);
+     a.part([[x-7,y+5],[x+7,y+5],[x+7,y+16],[x-7,y+16]],red);
+     a.rect(x-5,y+7,10,7,glow);a.rect(x-3,y+9,6,3,bright);
+     for(let j=0;j<3;j++)a.rect(x-5+j*4,y+6,2,11,coal);
+     a.part([[x-6,y-3],[x-6,y-8],[x-2,y-8],[x-1,y-5],[x+4,y-5],[x+4,y-7],[x+8,y-7],[x+7,y+2],[x-5,y+3]],iron);
+     a.rect(x-4,y-3,8,3,coal);a.rect(x-3,y-2,6,1,bright);
+   }else{
+     a.part([[x-6,y+1],[x-7,y-3],[x-3,y-8],[x+2,y-6],[x+7,y-2],[x+5,y+5]],red);
+     a.rect(x-4,y-1,2,2,bright);a.rect(x+2,y-1,2,2,bright);a.path([[x-5,y+6],[x-1,y+10],[x-4,y+13],[x+3,y+18]],glow);
+     a.poly([[x+2,y+6],[x+6,y+8],[x+5,y+18]],iron);
+   }
+   for(let side of [-1,1]){let hx=Math.max(7,Math.min(40,x+side*(boss?14:atk?15:11))),hy=y+(wind?3:atk?9:rec?20:17+(walk?step*side*2:0));limb(a,[[x+side*w,y+5],[x+side*(w+1),y+12],[hx,hy]],iron,boss?6:4);
+      if(boss){a.part([[hx-4,hy-4],[hx+4,hy-4],[hx+5,hy+4],[hx-4,hy+5]],red);a.rect(hx-3,hy-2,6,2,glow);}
+      else{a.line([hx,hy],[hx+side*2,hy+3],glow,2);a.line([hx,hy],[hx,hy+4],ash,1);}
+   }
+ }
+ a.outline();try{return anchorFeet(a);}catch(e){console.error(id,pose);throw e;}
+}
+function ashProp(id){
+ const a=new Art(48,48,2),coal='#3c3030',stone='#665052',mid='#8b6b5c',glow='#e88545',bright='#f6c577';
+ if(id==='ashVent'){a.part([[5,38],[7,29],[16,23],[33,23],[41,30],[43,38],[33,43],[12,43]],coal);a.oval(24,33,15,7,stone);a.oval(24,32,11,4,'#a45339');a.line([15,32],[32,32],glow,2);a.line([21,32],[27,32],bright,2);a.path([[7,37],[16,36],[19,40]],mid);}
+ else if(id==='ashPillar'){a.part([[9,44],[11,32],[15,11],[21,4],[28,9],[35,27],[39,42],[32,44]],coal);a.poly([[16,16],[21,6],[24,14],[20,37],[13,41]],stone);a.poly([[25,13],[34,30],[35,39],[26,36]],mid);a.path([[23,17],[26,22],[23,29],[25,39]],glow);}
+ else if(id==='ashSlag'){a.part([[5,39],[12,29],[21,26],[28,29],[34,23],[43,33],[42,42],[12,44]],coal);a.poly([[10,37],[16,30],[24,30],[22,39]],stone);a.poly([[26,37],[35,26],[40,34],[37,40]],mid);a.path([[12,39],[24,36],[29,41],[37,38]],glow);}
+ else if(id==='ashCrucible'){a.part([[10,22],[38,22],[34,36],[28,39],[34,43],[14,43],[20,39],[14,35]],stone);a.oval(24,23,14,5,'#a45339');a.oval(24,22,10,2,bright);a.rect(18,31,12,2,mid);}
+ else if(id==='ashMarker'){a.part([[13,43],[19,37],[19,11],[24,5],[29,11],[29,37],[35,43]],coal);a.rect(22,13,4,24,mid);a.part([[20,16],[35,12],[40,17],[35,22],[20,22]],stone);a.line([25,17],[35,16],glow,2);}
+ else{a.part([[7,28],[12,18],[36,18],[41,27],[40,42],[8,42]],stone);a.rect(11,28,26,10,coal);a.rect(10,26,28,3,mid);a.rect(18,19,3,21,glow);a.rect(29,19,3,21,glow);a.rect(23,28,4,5,bright);}
+ a.outline();return a;
+}
+atlas(ashEnemyIds.flatMap(id=>enemyPoses.map(p=>ashActor(id,p))),'ash-creatures.png',8);
+atlas(ashProps.map(ashProp),'ash-props.png',6);
+const ashIcons=[new Art(48,48,2),new Art(48,48,2)];
+ashIcons[0].part([[9,8],[18,5],[24,11],[30,5],[39,8],[40,22],[34,29],[37,43],[11,43],[14,29],[8,22]],'#514347');ashIcons[0].path([[18,9],[23,15],[18,28],[24,38],[30,26],[27,15],[30,9]],'#df8d58');ashIcons[0].outline();
+ashIcons[1].oval(24,24,18,18,'#5c4846');ashIcons[1].part([[24,9],[39,25],[24,38],[9,25]],'#aa5941');ashIcons[1].poly([[24,13],[31,24],[24,34],[17,24]],'#e8aa6a');ashIcons[1].rect(22,21,4,6,'#fff0b4');ashIcons[1].outline();
+atlas(ashIcons,'ash-icons.png',2);
+const ashGround=new Art(2050,1300), ashVents=[[-900,-440],[840,440],[1460,-650]],ashPal=['#46332e','#4b3733','#503a30','#3e2c29','#493932'],heatPal=['#794232','#84492e','#8d4d31','#995430'];
+for(let y=0;y<ashGround.h;y++)for(let x=0;x<ashGround.w;x++){
+ const wx=x*2-2050,wy=y*2-1300,road=Math.abs(wy-115*Math.sin(wx/470))<110;
+ const d=Math.min(...ashVents.map(([a,b])=>Math.hypot(wx-a,wy-b)));
+ let col=d<=220?heatPal[hash(x>>3,y>>3,190)%4]:road?['#695244','#70584a','#775e4c'][hash(x>>3,y>>3,191)%3]:ashPal[hash(x>>3,y>>3,192)%5];
+ if(Math.abs(d-220)<3)col='#e19a55';
+ ashGround.rawDot(x,y,col);
+}
+for(let y=10;y<ashGround.h-10;y+=17)for(let x=10;x<ashGround.w-10;x+=17){let r=hash(x,y,193);let d=Math.min(...ashVents.map(([a,b])=>Math.hypot(x*2-2050-a,y*2-1300-b)));if(r%6===0&&Math.abs(d-220)>12)ashGround.path([[x-3,y],[x,y+3],[x+4,y-2]],d<220?'#c87542':'#654b40');}
+png(ashGround,path.join(out,'ash-ground.png'));
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ruinsEnemyIds,ruinsProps,ashEnemyIds,ashProps,ground:[2050,1300]},null,2)+'\n');
 console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);
