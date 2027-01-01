@@ -15,9 +15,10 @@ ids=[x[0] for x in r['roster']]+[r['elite'],r['boss'],'eclipse','spider','knight
 assert c['stories']['pilgrim']['contract']=='forest' and c['secretBosses']['eclipse']['story']=='pilgrim'
 # Compile authored Unity-specific sprites; native art is never edited.
 subprocess.run(['node',str(Path(__file__).with_name('art-v3.cjs')),str(n.resolve()),str(out.resolve())],check=True)
+shutil.copyfile(Path(__file__).resolve().parents[1]/'ArtSource/vale-ground.png',out/'vale-ground.png')
 layout=read(out/'art-layout.json')
 assert layout['enemyIds']==ids and layout['cell']==96
-sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('edrik-v3','creatures-v3','props-v3','vale-ground','ecos-props','narrative-props','winter-creatures','winter-props','frost-ground','crypt-creatures','crypt-props','crypt-ground','ruins-creatures','ruins-props','ruins-ground','ash-creatures','ash-props','ash-ground')}
+sheets={k:Image.open(out/f'{k}.png').convert('RGBA') for k in ('creatures-v3','props-v3','vale-ground','ecos-props','narrative-props','winter-creatures','winter-props','frost-ground','crypt-creatures','crypt-props','crypt-ground','ruins-creatures','ruins-props','ruins-ground','ash-creatures','ash-props','ash-ground')}
 def frame(sheet,index,cols,anchor=None):
     w=96;x=index%cols*w;y=index//cols*w
     alpha=sheets[sheet].crop((x,y,x+w,y+w)).getchannel('A')
@@ -28,7 +29,16 @@ def frame(sheet,index,cols,anchor=None):
 def anchor(sheet,start,count,cols):
     im=sheets[sheet]
     return max(im.crop((i%cols*96,i//cols*96,i%cols*96+96,i//cols*96+96)).getchannel('A').getbbox()[3] for i in range(start,start+count))
-frames=[frame('edrik-v3',i,15,anchor('edrik-v3',0,45,15)) for i in range(45)]
+# Preserve 0..44 as aliases. Creature, scenery, minimap and terrain IDs stay stable.
+hero=layout['hero']
+assert hero['stride']==60 and hero['pivot']==[72,111] and hero['cell']==144
+assert set(hero['weapons'])==set(c['weaponPaths'])
+aliases=[0,4,6,8,10,12,20,25,16,22,29,35,41,47,55]
+frames=[]
+for face in range(3):
+    for pose in aliases:
+        i=face*60+pose
+        frames.append(dict(sheet='edrik-blade-144',x=i%20*144,y=i//20*144,w=144,h=144,cx=.5,cy=111/144,cw=35/144))
 for j in range(7):
     y=anchor('creatures-v3',j*8,8,8)
     frames.extend(frame('creatures-v3',j*8+i,8,y) for i in range(8))
@@ -112,7 +122,7 @@ ids+=layout['ashEnemyIds']
 # Exact catalog names/IDs; weak-element factors, attack/roster stats stay canonical.
 def named(d):return [dict(id=k,name=v['name'],desc=v.get('desc','')) for k,v in d.items()]
 upids={'blade','tempo','reach','vigor','swift','magnet','rune','crit','regen','heavy','potion','chain','vow','rift','voidseal','stormcrown','revenge'}
-data=dict(version='2.1-unity.12',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
+data=dict(version='2.1-unity.15',heroId='edrik',heroName=h['name'],heroTitle=h['title'],heroDesc=h['desc'],heroDamage=h['stats']['damage'],skillCd=h['cd'],regionId='forest',regionName=r['name'],regionDesc=r['desc'],duration=r['time'],bossId=r['boss'],eliteId=r['elite'],reward=r['reward'],
     enemies=[dict(id=k,name=c['monsters'][k]['name'],hp=c['monsters'][k]['hp'],speed=c['monsters'][k]['speed'],radius=c['monsters'][k]['r'],damage=c['monsters'][k]['damage'],xp=c['monsters'][k]['xp'],attack=c['monsters'][k]['attack'],drop=c['monsters'][k]['drop'],steel=c['monsters'][k]['weak'].get('steel',1),salt=c['monsters'][k]['weak'].get('salt',1),arcane=c['monsters'][k]['weak'].get('arcane',1),fire=c['monsters'][k]['weak'].get('fire',1),venom=c['monsters'][k]['weak'].get('venom',1),frame=enemy_frames[k]) for i,k in enumerate(ids)],
     waves=[dict(id=k,at=t,weight=w) for k,t,w in r['roster']]+[dict(id='spider',at=65,weight=1.2),dict(id='knight',at=110,weight=.85)],
     upgrades=[dict(u,max=u.get("max") if u.get("max") is not None else 2147483647,req=[dict(id=k,rank=v) for k,v in u.get("req",{}).items()],desc=u["desc"].replace("Q libera", "O Bastião libera")) for u in c['upgrades'] if u['id'] in upids],talents=[t for branch in c['talents']['edrik'] for t in branch],heroes=named(c['heroes']),regions=named(c['contracts']),bestiary=named(c['monsters']),frames=frames,terrainFrame=terrainFrame,trailFrame=trailFrame,props=props,story=dict(id='pilgrim',**c['stories']['pilgrim']),secret=dict(id='eclipse',**c['secretBosses']['eclipse']))
@@ -200,14 +210,27 @@ for wid,tree in c['weaponPaths'].items():
 Image.open(n/'assets/art/gear.webp').convert('RGBA').save(out/'gear-catalog.png')
 for f in ('data/catalog.json','data/pixel-art.json','design/world-inventory.json'):
     shutil.copyfile(n/f,out/Path(f).name)
-Image.open(n/'assets/portraits/edrik.webp').convert('RGBA').save(out/'edrik-portrait.png')
+data['regionDesc']='Dois baús despertam o Cervo. Quatro vitórias abrem o caminho para o Vigia.'
+data['secret']['hint']='Abre os dois baús do peregrino e procura o crescente violeta a sudeste. O baú amaldiçoado não conta.'
+entries={
+    'elite':('Sentinela Oca','Dois irmãos abriram as trilhas. O último gravou a bifurcação no escudo. Nos Dois Pilares, escapa entre as duas faixas.'),
+    'stride':('Oitavo Passo','Na oitava passada o tronco começou a contar as casas da vila. No Bosque dos Troncos, entra ou sai do anel antes do impacto.'),
+    'boat':('Barqueira do Fio Rubro','O primeiro nó da rede aprendeu o nome dela. No Vau, sai da linha do fio quando a barqueira levantar o remo.'),
+    'eclipse':('Cervo do Eclipse','A galhada atravessou dois mapas molhados. Na pedra a sudeste, ocupa o intervalo entre dois dos cinco raios.'),
+    'boss':('Vigia do Breu','Ouviu a filha do lado de fora e ergueu a tranca. Na Última Cancela, atravessa a abertura antes de a grade cair.')
+}
+data['bestiary']=[dict(id=k,name=v[0],desc=v[1]) for k,v in entries.items()]+[m for m in data['bestiary'] if m['id'] not in entries]
+portrait=Path(__file__).resolve().parents[1]/'ArtSource/edrik-portrait.png'
+shutil.copyfile(portrait,out/'edrik-portrait.png')
+hero_art=[portrait,Path(__file__).with_name('edrik-frontier.cjs')]
+(out/'frontier-manifest.json').write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in hero_art},indent=2),encoding='utf-8')
 (out/'slice.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
-manifest={str(f.relative_to(n)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [n/'data/catalog.json',n/'data/pixel-art.json',n/'design/world-inventory.json',n/'assets/portraits/edrik.webp',n/'tools/pixel-art.cjs']}
+manifest={str(f.relative_to(n)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [n/'data/catalog.json',n/'data/pixel-art.json',n/'design/world-inventory.json',n/'tools/pixel-art.cjs']}
 (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
 assert len(frames)==268 and len(data['upgrades'])==17 and len(data['talents'])==6
-for old in ('vigias','criaturas','edrik-kit','terreno','objetos'):
+for old in ('vigias','criaturas','edrik-kit','terreno','objetos','edrik-v3','edrik-sabre','edrik-runeaxe','edrik-fang','edrik-spear','edrik-greatsword','edrik-mace'):
     (out/(old+'.png')).unlink(missing_ok=True)
-print(f"Content PASS: {len(c['heroes'])} heroes, {len(c['monsters'])} enemies, {len(c['contracts'])} regions, {len(frames)} frames, {len(data['upgrades'])} upgrades")
+print(f"Content PASS: {len(c['heroes'])} heroes, {len(data['bestiary'])} bestiary entries, {len(c['contracts'])} regions, {len(frames)} frames, {len(data['upgrades'])} upgrades")
 Image.open(n/'assets/pedra-do-freixo.png').convert('RGB').resize((1280,720),Image.Resampling.LANCZOS).save(out/'freixo.jpg',quality=91)
 manifest['assets/art/gear.webp']=hashlib.sha256((n/'assets/art/gear.webp').read_bytes()).hexdigest()
 manifest['assets/pedra-do-freixo.png']=hashlib.sha256((n/'assets/pedra-do-freixo.png').read_bytes()).hexdigest()

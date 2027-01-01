@@ -3,14 +3,8 @@ using System;
 namespace Ermo.Production {
     // Rendering-only decisions: deterministic, no gameplay RNG, no changes to run timings.
     public static class VisualArt {
-        public const int HeroStride=15, EnemyStride=8, FrameCount=268;
+        public const int EnemyStride=8, FrameCount=268;
         public static int Face(Point dir)=>Math.Abs(dir.X)>Math.Abs(dir.Y)?2:dir.Y<0?1:0;
-        public static int HeroFrame(Point dir,bool dash,bool moving,float distance,int tick,int action,bool anticipating,float impactLeft){
-            int face=Face(dir)*HeroStride;
-            if(dash)return face+8;
-            if(action>=0&&action<6)return face+(anticipating?6:impactLeft>0?9+action:7);
-            return face+(moving?2+(int)(Math.Max(0,distance)/9)%4:(tick/30)%2);
-        }
         public static int EnemyFrame(Enemy e){
             int p=e.Wind>0?5:e.StrikeLeft>.12f?6:e.StrikeLeft>0?7:e.Stagger>0?0:(e.Pos-e.Previous).Len2>.001f?1+(int)(e.StepDistance/9)%4:0;
             return e.Def.frame+p;

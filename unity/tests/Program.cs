@@ -4,9 +4,11 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 var data=JsonSerializer.Deserialize<Content>(File.ReadAllText(args[0]),new JsonSerializerOptions{IncludeFields=true});
 int checks=0;
+ValleyTests.Verify(data,Check);
+GuardiansTests.Verify(data,Check);
 void Check(bool yes,string label){if(!yes)throw new Exception("FAIL "+label);checks++;Console.WriteLine("PASS "+label);}
 Check(data.heroId=="edrik"&&data.regionId=="forest"&&data.duration==210,"canonical identity and contract");
-Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==43,"full catalog index");
+Check(data.heroes.Length==6&&data.regions.Length==7&&data.bestiary.Length==45&&data.bestiary.Select(m=>m.id).Distinct().Count()==45,"full catalog index");
 Check(data.frames.Length==268&&data.props.Length==47&&data.enemies.Length==21&&data.talents.Length==6&&data.upgrades.Length==17,"slice content coverage");
 Check(data.frames.All(f=>f.cx>=0&&f.cx<=1&&f.cy>=0&&f.cy<=1&&f.cw>0&&f.cw<=1),"valid contact pivots");
 var r=new Run(data,4);float before=r.Pos.X;r.Step(new Point(1,0),false);
@@ -15,6 +17,23 @@ r.Step(new Point(1,0),true);float h=r.Hp;r.Hit(300);
 Check(r.DashLeft>0&&r.DashClock>2&&r.Hp==h&&r.Bravery==1,"dash and perfect dodge");
 r.Hit(20);Check(r.Reflexes==1,"perfect dodge counted once");
 r.Step(new Point(1,0),true);Check(r.DashClock<2.8f,"dash cannot reset on cooldown");
+foreach(var region13 in new[]{"forest","frost","crypt","ruins","ash"}){
+    foreach(int count13 in new[]{Run.Cap,Run.ReviewCap}){
+        var sample13=Run.ReviewHorde(data.ForRegion(region13),count13);
+        bool valid13=true;
+        for(int j=0;j<Run.ReviewWarmup+Run.ReviewSamples;j++){
+            sample13.StepReview();
+            valid13&=sample13.State==RunState.Running && sample13.Tick==j+1 && sample13.Enemies.Count==count13 &&
+                EdrikMotion.Frame(sample13)>=0 && EdrikMotion.Frame(sample13)<EdrikMotion.Count;
+        }
+        Check(valid13,"crowd fixture 84 ticks "+region13+" x "+count13);
+    }
+}
+foreach(var weapon13 in data.weaponPaths){
+    var scene13=Run.ReviewHorde(data,Run.Cap,weapon13.id);
+    for(int j=0;j<Run.ReviewWarmup+Run.ReviewSamples;j++)scene13.StepReview();
+    Check(scene13.WeaponId==weapon13.id&&scene13.Tick==84&&EdrikMotion.Frame(scene13)<180,"review weapon "+weapon13.id);
+}
 var talent=new Run(data,4,new HashSet<string>{"edge","heart"});
 Check(talent.Damage==37&&talent.MaxHp==118&&talent.Hp==118&&Math.Abs(talent.Finish-.2f)<.001,"talent stats applied");
 var upgrade=new Run(data,8);upgrade.AddXP(30);
@@ -25,7 +44,27 @@ Check(upgrade.Choose(choice)&&upgrade.Rank(choice)==1&&!upgrade.Choose(choice),"
 var combat=new Run(data,12);combat.Hp=100;combat.Defense=.75f;combat.Regen=30;
 var foe=combat.Spawn("brute",new Point(65,0));foe.Hp=100000;foe.MaxHp=100000;foe.Def=new EnemyDef{id="brute",name="test",hp=100000,radius=17,speed=0,damage=0,xp=0,steel=1,salt=1,attack="slam"};
 var poses=new HashSet<int>();bool marked=false,wind=false,echo=false;
-for(int i=0;i<2500;i++){if(combat.State==RunState.Upgrade)combat.Choose(combat.Choices[0].id);combat.Step(new Point(0,0),false);if(combat.Animation>0)poses.Add(combat.ActionPose);marked|=foe.Mark>0;wind|=foe.Wind>0;echo|=combat.Effects.Any(x=>x.Kind=="oath");}
+var impactPoses13=new HashSet<int>();var liveFrames13=new HashSet<int>();bool ward13=false;
+int[] starts13={20,26,32,38,44,52};
+for(int i=0;i<2500;i++){
+    if(combat.State==RunState.Upgrade)combat.Choose(combat.Choices[0].id);
+    combat.Step(new Point(0,0),false);
+    if(combat.Animation>0){
+        int action13=combat.ActionPose;poses.Add(action13);
+        int local13=EdrikMotion.Frame(combat)%60;
+        liveFrames13.Add(local13);
+        if(combat.ImpactVisualLeft==EdrikMotion.ImpactTime){
+            if(local13!=starts13[action13]+2||combat.Anticipating)throw new Exception("Impact frame out of sync "+action13);
+            impactPoses13.Add(action13);
+        }
+        if(combat.Anticipating && (local13<starts13[action13]||local13>starts13[action13]+1))
+            throw new Exception("Anticipation frame out of sync "+action13);
+    }
+    ward13|=combat.Effects.Any(x=>x.Kind=="ward"&&x.Radius==142);
+    marked|=foe.Mark>0;wind|=foe.Wind>0;echo|=combat.Effects.Any(x=>x.Kind=="oath");
+}
+Check(impactPoses13.SetEquals(Enumerable.Range(0,6))&&ward13,"all six hits synced to domain and distinct ward at actual radius");
+Check(liveFrames13.SetEquals(Enumerable.Range(20,40)),"40 action frames reached by live 60 Hz simulation");
 Check(poses.Contains(0)&&poses.Contains(1)&&poses.Contains(2)&&poses.Contains(3)&&poses.Contains(4)&&poses.Contains(5),"all six Edrik action poses exercised");
 Check(marked&&echo&&foe.Hp<100000,"marks, oath and damage");
 var telegraph=new Run(data,17);var shade=telegraph.Spawn("shade",new Point(215,0));bool sawWind=false,sawShot=false;
@@ -33,7 +72,7 @@ for(int i=0;i<200;i++){telegraph.Step(new Point(0,0),false);sawWind|=shade.Wind>
 Check(sawWind&&sawShot,"ranged enemy telegraphs before firing");
 var cap=new Run(data,1);for(int i=0;i<Run.Cap+10;i++)cap.Spawn("husk",new Point(1000,1000));Check(cap.Enemies.Count==Run.Cap,"enemy cap");
 var loss=new Run(data,1);loss.Hit(1000);Check(loss.State==RunState.Lost,"defeat");tick=loss.Tick;loss.Step(new Point(0,0),false);Check(loss.Tick==tick,"terminal simulation frozen");
-var win=new Run(data,1);var boss=win.Spawn("boss",new Point(35,0));boss.Hp=1;win.Step(new Point(0,0),false);
+var win=new Run(data,1,enableExploration:false);var boss=win.Spawn("boss",new Point(35,0));boss.Hp=1;win.Step(new Point(0,0),false);
 Check(boss.Hp==1&&win.Animation>0&&win.State==RunState.Running,"windup occurs before damage");
 for(int i=0;i<40&&win.State==RunState.Running;i++)win.Step(new Point(0,0),false);
 Check(win.State==RunState.Won,"boss defeat -> victory");
@@ -63,7 +102,7 @@ var timeline=new Run(data,2,enableExploration:false){Defense=.75f,Regen=100};for
 Check(timeline.Time>=210||timeline.State==RunState.Won,"reach contract boss time");
 Check(timeline.Enemies.Any(x=>x.Boss)||timeline.State==RunState.Won,"boss spawned at canonical time");
 Check(data.story.id=="pilgrim"&&data.story.choices.Select(c=>c.id).SequenceEqual(new[]{"mercy","bargain"})&&data.secret.id=="eclipse"&&data.secret.reward=="dusk","canonical story and secret IDs");
-var storyRun=new Run(data,21);Check(storyRun.Sites.Count==1&&storyRun.Sites[0].Pos.X==-125,"story landmark at canonical point");
+var storyRun=new Run(data,21);Check(storyRun.Sites.Count==7&&storyRun.Sites.Count(s=>s.Kind=="gather")==4&&storyRun.Sites.Count(s=>s.Kind=="nook")==2&&storyRun.Sites[0].Pos.X==-125,"story landmark at canonical point");
 storyRun.Pos=storyRun.Sites[0].Pos;storyRun.Step(new Point(0,0),false);
 Check(storyRun.State==RunState.Story,"approach pauses for narrative choice");int storyTick=storyRun.Tick;
 storyRun.Step(new Point(1,0),false);Check(storyRun.Tick==storyTick,"story freezes time");
@@ -72,10 +111,10 @@ Check(storyRun.DismissSite()&&storyRun.State==RunState.Running,"cancel story");
 storyRun.Step(new Point(0,0),false);Check(storyRun.State==RunState.Running,"cancel does not immediately reopen");
 storyRun.Pos=new Point(0,0);storyRun.Step(new Point(0,0),false);storyRun.Pos=new Point(-125,0);storyRun.Step(new Point(0,0),false);
 Check(storyRun.State==RunState.Story&&storyRun.ConfirmStory("mercy"),"revisit and choose story");
-Check(storyRun.MaxHp==100&&storyRun.StoryChoiceId=="mercy"&&storyRun.Sites.Count==4&&!storyRun.ConfirmStory("bargain"),"benefit next run and unique decision");
+Check(storyRun.MaxHp==100&&storyRun.StoryChoiceId=="mercy"&&storyRun.Sites.Count==10&&!storyRun.ConfirmStory("bargain"),"benefit next run and unique decision");
 var mercy=new Run(data,21,storyChoice:"mercy");var bargain=new Run(data,21,storyChoice:"bargain");
 Check(mercy.Hp==108&&mercy.MaxHp==108&&mercy.Damage==32&&bargain.Damage==35&&bargain.MaxHp==100,"canonical future stat consequences");
-Check(mercy.Sites.Count==3&&mercy.Sites.All(x=>x.Kind!="story"),"persisted choice unlocks sites on future runs");
+Check(mercy.Sites.Count==9&&mercy.Sites.All(x=>x.Kind!="story"),"persisted choice unlocks sites on future runs");
 var altar=storyRun.Sites.Single(x=>x.Kind=="secret");storyRun.Pos=altar.Pos;storyRun.Step(new Point(0,0),false);
 Check(storyRun.State==RunState.Running&&storyRun.OpenedChests==0&&!storyRun.ConfirmSecret(),"secret locked before two chests");
 foreach(var chest in storyRun.Sites.Where(x=>x.Kind=="chest")){storyRun.Pos=chest.Pos;storyRun.Step(new Point(0,0),false);storyRun.Step(new Point(0,0),false);}
@@ -93,7 +132,7 @@ for(int i=0;i<150&&storyRun.SecretActive;i++){
 }
 Check(storyRun.SecretWins==1&&!storyRun.SecretActive&&storyRun.State!=RunState.Won,"hidden guardian never ends main contract");
 for(int i=0;i<60&&!storyRun.Enemies.Any(e=>e.Def.id==data.bossId);i++){if(storyRun.State==RunState.Upgrade)storyRun.Choose(storyRun.Choices[0].id);storyRun.Step(new Point(0,0),false);}
-Check(storyRun.Enemies.Any(e=>e.Def.id==data.bossId),"main boss resumes after hidden guardian");
+Check(!storyRun.Enemies.Any(e=>e.Def.id==data.bossId)&&storyRun.GuardiansWon==1&&!storyRun.CanChallenge(5),"deer alone cannot unlock the gate after 210 s");
 var opts=new JsonSerializerOptions{IncludeFields=true};
 string dir=Path.Combine(Path.GetTempPath(),"ermo-unity-qa-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
 try{
@@ -120,19 +159,53 @@ try{
     File.WriteAllText(path,"bad primary");File.WriteAllText(path+".bak","bad backup");var locked=Store(path);
     Check(!locked.CanWrite&&!locked.Story("mercy")&&File.ReadAllText(path)=="bad primary","unrecoverable profile stays untouched");
 }finally{Directory.Delete(dir,true);}
-Check(data.version=="2.1-unity.12"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
-Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-v3"),"hero root fixed across all 45 poses");
+Check(data.version=="2.1-unity.15"&&data.terrainFrame==101&&data.trailFrame==101,"versioned art and continuous ground");
+Check(data.frames.Take(45).Select(f=>(f.cx,f.cy)).Distinct().Count()==1&&data.frames.Take(45).All(f=>f.sheet=="edrik-blade-144"&&f.w==144&&f.h==144&&Math.Abs(f.cy*144-111)<.001),"hero root fixed across all 45 compatibility aliases");
 Check(data.enemies.Select((e,i)=>e.frame==(i<7?45+i*8:i<9?118+(i-7)*8:i<12?141+(i-9)*8:i<15?173+(i-12)*8:i<18?206+(i-15)*8:237+(i-18)*8)&&data.frames.Skip(e.frame).Take(8).Select(f=>(f.cx,f.cy)).Distinct().Count()==1).All(x=>x),"eighteen creature roots fixed across poses");
 Check(data.props.Count(p=>p.variantFrame>=0)==3&&data.props.Where(p=>p.variantFrame>=0).All(p=>data.frames[p.frame].cy==data.frames[p.variantFrame].cy),"scenery variant anchors stable");
-foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
-    int b=VisualArt.Face(facing)*15;
-    Check(new[]{0f,9f,18f,27f}.Select(d=>VisualArt.HeroFrame(facing,false,true,d,0,-1,false,0)).SequenceEqual(new[]{b+2,b+3,b+4,b+5}),"four stride frames "+b);
-    Check(VisualArt.HeroFrame(facing,false,false,0,0,-1,false,0)==b&&VisualArt.HeroFrame(facing,false,false,0,30,-1,false,0)==b+1,"idle variation "+b);
-    for(int action=0;action<6;action++){
-        Check(VisualArt.HeroFrame(facing,false,true,50,23,action,true,0)==b+6&&VisualArt.HeroFrame(facing,false,true,50,24,action,false,.1f)==b+9+action&&VisualArt.HeroFrame(facing,false,false,50,30,action,false,0)==b+7,"action phase "+b+":"+action);
+// Compare the runtime sampling functions to the authored timeline at each frame midpoint.
+using(var doc13=JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0]),"art-layout.json")))){
+    var hero13=doc13.RootElement.GetProperty("hero");
+    Check(hero13.GetProperty("stride").GetInt32()==EdrikMotion.Stride&&hero13.GetProperty("cell").GetInt32()==EdrikMotion.Cell&&
+        hero13.GetProperty("pivot")[0].GetInt32()==EdrikMotion.FootX&&hero13.GetProperty("pivot")[1].GetInt32()==EdrikMotion.FootY,"atlas geometry");
+    var covered13=new HashSet<int>();
+    foreach(var facing in new[]{new Point(0,1),new Point(0,-1),new Point(1,0),new Point(-1,0)}){
+        int bank13=(facing.X==0?(facing.Y>0?0:1):2)*60;
+        var actor13=new Run(data,42){Direction=facing};
+        Check(EdrikMotion.Flip(facing)==(facing.X<0),"only left profile mirrors "+bank13);
+        int motion13=-3;
+        foreach(var row13 in hero13.GetProperty("clips").EnumerateObject()){
+            var ms13=row13.Value.GetProperty("ms").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+            int base13=row13.Value.GetProperty("start").GetInt32();
+            int wind13=ms13[0]+ms13[1];
+            for(int j=0;j<ms13.Length;j++){
+                float at13=ms13.Take(j).Sum()+ms13[j]*.5f;
+                actor13.Tick=(int)Math.Round(at13*.06f);
+                actor13.Moving=motion13==-2;actor13.StepDistance=j*4.5f;
+                actor13.DashLeft=motion13==-1?(350-at13)/1000:0;
+                int actual13=motion13<0?EdrikMotion.Frame(actor13):bank13+EdrikMotion.Action(motion13,j<2,at13/wind13,(wind13+140-at13)/1000,(at13-wind13-140)/(ms13.Sum()-wind13-140));
+                int expected13=bank13+base13+j;
+                if(actual13!=expected13||EdrikMotion.X(actual13)!=expected13%20*144||EdrikMotion.Y(actual13)!=(8-expected13/20)*144)
+                    throw new Exception("Unexpected frame "+actual13+" vs "+expected13+" for "+row13.Name);
+                covered13.Add(actual13);
+            }
+            motion13++;
+        }
+        Check(motion13==6,"9 motion tracks at clip midpoints, facing "+facing.X+","+facing.Y);
     }
-    Check(VisualArt.HeroFrame(facing,true,true,100,20,4,true,.1f)==b+8,"dash overrides action "+b);
+    Check(covered13.SetEquals(Enumerable.Range(0,180)),"all frames reachable and mapped to Unity bottom-origin rectangles");
 }
+var evade13=new Run(data,4);
+var dummy13=evade13.Spawn("brute",new Point(50,0));
+evade13.Step(new Point(0,0),false);float oldHp13=dummy13.Hp;
+Check(evade13.Anticipating,"initial wind-up for dodge cancellation");
+var phases13=new HashSet<int>();
+for(int i=0;i<20;i++){
+    evade13.Step(new Point(-1,0),i==0);
+    var pose13=EdrikMotion.Frame(evade13);phases13.Add(pose13);
+    if(evade13.Tick%4==0&&evade13.Trails.Last().Frame!=pose13)throw new Exception("Dash ghost out of sync");
+}
+Check(phases13.SetEquals(Enumerable.Range(134,6))&&!evade13.Anticipating&&evade13.Trails.Count>0&&dummy13.Hp==oldHp13,"dash cancels pending hit and captures six mirrored phases");
 foreach(var def in data.enemies){
     var e=new Enemy{Def=def,Pos=new Point(0,0),Previous=new Point(0,0)};
     Check(VisualArt.EnemyFrame(e)==def.frame,"idle "+def.id);
@@ -153,7 +226,7 @@ Check(VisualArt.Visible(new Point(500,0),new Point(0,0),480,360,40)&&!VisualArt.
 Check(VisualArt.Fog(5,600,new Point(40,-20)).X>=-680&&VisualArt.Fog(5,600,new Point(40,-20)).X<=760,"bounded purely visual fog");
 foreach(int radius in new[]{60,82,125,190})Check(Math.Abs(VisualArt.AnnulusInner(radius)*(radius+22)-(radius-22))<.0001f,"annulus matches domain thickness "+radius);
 foreach(int seed in Enumerable.Range(1,100)){
-    var fm=new ForestMap(seed); Check(fm.Free(new Point(0,0),18)&&fm.Free(new Point(-125,0),18)&&fm.Free(new Point(280,280),18)&&fm.Free(new Point(420,-260),18)&&fm.Free(new Point(650,350),18),"seed landmarks accessible "+seed);
+    var fm=new ForestMap(seed); Check(fm.Free(new Point(0,0),18)&&fm.Free(new Point(-125,0),18)&&ValeRules.Roll(seed).All(t=>fm.Free(t.Pos,35))&&fm.Free(ValeRules.Grotto,35)&&fm.Free(ValeRules.Refuge,35)&&fm.Free(new Point(650,350),18),"seed landmarks accessible "+seed);
 }
 // Focused combat/AI tests. High vitality in fixtures isolates mechanics;
  // unassisted seeds below retain ordinary stats.

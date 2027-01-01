@@ -31,6 +31,7 @@ start "" /wait "%EXE%" -ermoSmoke -screen-width 1280 -screen-height 720 -screen-
 if errorlevel 1 goto smoke_failed
 findstr /c:"ERMO_SMOKE_PASS:" "%LOG%\unity-smoke.log" >nul || goto smoke_failed
 echo.
+copy /y "%ROOT%\Revisar_Edrik.cmd" "%BUILD%\Revisar_Edrik.cmd" >nul || goto failed
 echo SUCESSO: %EXE%
 echo Mantenha o exe, a pasta _Data, UnityPlayer.dll e demais arquivos juntos.
 start "" explorer "%BUILD%"

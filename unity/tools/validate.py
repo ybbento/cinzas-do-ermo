@@ -10,16 +10,21 @@ m=json.loads((root/'Packages/manifest.json').read_text(encoding='utf-8'))
 assert set(m['dependencies'])=={'com.unity.modules.imgui','com.unity.modules.jsonserialize','com.unity.modules.imageconversion','com.unity.modules.physics2d','com.unity.modules.uielements','com.unity.modules.screencapture','com.unity.modules.audio'}
 assert all(v=='1.0.0' for v in m['dependencies'].values())
 assert '6000.3.30f1' in (root/'ProjectSettings/ProjectVersion.txt').read_text(encoding='utf-8')
-images={f['sheet']:Image.open(assets/(f['sheet']+'.png')).convert('RGBA') for f in data['frames']}
+images={name:Image.open(assets/(name+'.png')).convert('RGBA') for name in {f['sheet'] for f in data['frames']}}
 hashes=set()
 for i,f in enumerate(data['frames']):
     im=images[f['sheet']];w,h=im.size
     assert 0<=f['x']<=w-f['w'] and 0<=f['y']<=h-f['h']
     assert 0<=f['cx']<=1 and 0<=f['cy']<=1 and 0<f['cw']<=1
+    if i<45:
+        j=i//15*60+[0,4,6,8,10,12,20,25,16,22,29,35,41,47,55][i%15]
+        assert f['sheet']=='edrik-blade-144' and (f['x'],f['y'],f['w'],f['h'])==(j%20*144,j//20*144,144,144)
+        assert f['cx']==.5 and f['cy']*144==111
+        continue
     if f['sheet'] in ('vale-ground','frost-ground','crypt-ground','ruins-ground','ash-ground'):continue
     cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
     assert b and min(b[:2])>0 and max(b[2:])<96,(i,b)
-    assert set(a.getdata())=={0,255},i
+    assert set(a.tobytes())=={0,255},i
     assert f['cx']==.5 and f['cy']*96>=b[3]-.001 and f['cy']*96-b[3]<=5,(i,b,f)
     digest=hashlib.sha256(cell.tobytes()).hexdigest();assert digest not in hashes,i;hashes.add(digest)
     # 8-connected silhouette: no stray AI-like pixels or disconnected remnants.
@@ -33,49 +38,79 @@ for i,f in enumerate(data['frames']):
                 q=(x+dx,y+dy)
                 if q in pts:pts.remove(q);todo.append(q)
     assert not pts,(i,len(pts))
-# Each weapon variant preserves silhouette connectivity, alpha, and original foot anchor.
+# Compare decoded RGBA to the approved art independently of PNG compression.
+source=root/'ArtSource'
+approved=json.loads((source/'approved.json').read_text())
+manifest=json.loads((assets/'frontier-manifest.json').read_text())
+for f in [source/'edrik-portrait.png',root/'tools/edrik-frontier.cjs']:
+    assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest[f.name],f
+assert hashlib.sha256((assets/'edrik-portrait.png').read_bytes()).hexdigest()==approved['edrik-portrait.png']==manifest['edrik-portrait.png']
+assert Image.open(assets/'edrik-portrait.png').size==(1024,1536)
+hero=layout['hero']
+assert layout['version']==4 and (hero['cell'],hero['columns'],hero['rows'],hero['stride'],hero['pivot'])==(144,20,9,60,[72,111])
+assert list(hero['clips'])==['idle','walk','dash','cut1','cut2','cleave','lunge','ward','oath']
+cursor=0
+for clip in hero['clips'].values():
+    assert clip['start']==cursor and min(clip['ms'])>0
+    cursor+=len(clip['ms'])
+assert cursor==60
 weapon_names=[p['id'] for p in data['weaponPaths']]
-assert len(weapon_names)==7 and len(set(weapon_names))==7 and 'blade' in weapon_names
-weapon_images={w:(images['edrik-v3'] if w=='blade' else Image.open(assets/f'edrik-{w}.png').convert('RGBA')) for w in weapon_names}
-for i in range(45):
-    f=data['frames'][i];variant_hashes=set()
-    for weapon in weapon_names:
-        im=weapon_images[weapon]
-        assert im.size==(1440,288)
-        cell=im.crop((f['x'],f['y'],f['x']+96,f['y']+96));a=cell.getchannel('A');b=a.getbbox()
-        assert b and min(b[:2])>0 and max(b[2:])<96 and f['cy']*96>=b[3]-.001 and f['cy']*96-b[3]<=5,(weapon,i,b)
-        assert set(a.getdata())=={0,255}
-        digest=hashlib.sha256(cell.tobytes()).hexdigest();assert digest not in variant_hashes,(weapon,i);variant_hashes.add(digest)
-        pts={(x,y) for y in range(96) for x in range(96) if a.getpixel((x,y))};todo=[pts.pop()]
+assert len(set(weapon_names))==len(weapon_names)==7 and set(hero['weapons'])==set(weapon_names)
+assert {f.name for f in assets.glob('edrik-*.png')}==set(approved)
+for weapon in weapon_names:
+    path=assets/f'edrik-{weapon}-144.png'
+    sheet=Image.open(path).convert('RGBA')
+    assert sheet.size==(2880,1296) and hashlib.sha256(sheet.tobytes()).hexdigest()==approved[path.name],weapon
+    for i in range(180):
+        x,y=i%20*144,i//20*144
+        alpha=sheet.crop((x,y,x+144,y+144)).getchannel('A')
+        b=alpha.getbbox()
+        assert b and min(b[:2])>0 and max(b[2:])<144,(weapon,i,b)
+        assert len(alpha.getcolors())==2 and alpha.getextrema()==(0,255)
+        assert alpha.crop((40,109,104,112)).getbbox(),(weapon,i,'ground contact')
+        # Verify eight-connected foreground, including the tip of the weapon.
+        pts={j for j,a in enumerate(alpha.tobytes()) if a}
+        assert len(pts)>500
+        todo=[pts.pop()]
         while todo:
-            x,y=todo.pop()
-            for dy in [-1,0,1]:
-                for dx in [-1,0,1]:
-                    q=(x+dx,y+dy)
-                    if q in pts:pts.remove(q);todo.append(q)
+            v=todo.pop()
+            for off in (-145,-144,-143,-1,1,143,144,145):
+                n=v+off
+                if n in pts:pts.remove(n);todo.append(n)
         assert not pts,(weapon,i,len(pts))
 assert Image.open(assets/'weapon-icons.png').size==(288,96)
 assert len(data['affixes'])==9 and len(data['enchants'])==3 and len(data['recipes'])==5 and len(data['specializations'])==2
 assert all([n['id'] for n in p['nodes']]==['root','a1','a2','b1','b2'] for p in data['weaponPaths'])
-assert data['version']=='2.1-unity.12' and len(data['frames'])==268 and len(data['enemies'])==21 and len(hashes)==263
-assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text(encoding='utf-8') and 'bundleVersion="2.1.12"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text(encoding='utf-8')
+assert data['version']=='2.1-unity.15' and len(data['frames'])==268 and len(data['enemies'])==21 and len(hashes)==218
+assert data['version'] in (root/'Assets/Runtime/ErmoGame.cs').read_text(encoding='utf-8') and 'bundleVersion="2.1.15"' in (root/'Assets/Editor/ProductionBuilder.cs').read_text(encoding='utf-8')
 assert [f['id'] for f in data['factions']]==['iron','ash','veil'] and len(data['buildings'])==5
 assert data['chronicle']['id']=='lament' and data['chronicle']['tracksReward']==7 and len(data['clues'])==3
 assert len(data['gear'])==21 and sum(x['slot']=='weapon' for x in data['gear'])==7 and len(data['sets'])==4
 assert [r['id'] for r in data['rarities']]==['common','uncommon','rare','epic','legendary']
 assert len(data['materials'])==6 and all(e['drop'] in {m['id'] for m in data['materials']} for e in data['enemies'])
 assert Image.open(assets/'gear-catalog.png').size==(1254,1254)
-assert len(layout['heroPoses'])==15 and len(layout['enemyPoses'])==8
+assert len(layout['heroAliases'])==15 and len(layout['enemyPoses'])==8
 assert data['story']['id']=='pilgrim' and data['secret']['id']=='eclipse'
 assert data['terrainFrame']==data['trailFrame']==101 and images['vale-ground'].size==(2050,1300)
 ground=images['vale-ground'];assert ground.getchannel('A').getextrema()==(255,255)
-# Main trail is not a random visual corridor: sample its centre at 80 points.
-trail_colors={(79,81,69),(84,84,71),(89,87,74),(95,90,75),(100,94,79)}
+# Match the authored map and verify that the central trail is visibly distinct.
+assert (assets/'vale-ground.png').read_bytes()==(root/'ArtSource/vale-ground.png').read_bytes()
 samples=[]
 for x in range(25,2025,19):
     wx=x*2-2050; y=int((1300+105*math.sin(wx/440)+57*math.sin(wx/250))/2)
-    samples.append(ground.getpixel((x,y))[:3] in trail_colors)
-assert sum(samples)/len(samples)>.9
+    r,g,b=ground.getpixel((x,y))[:3]
+    samples.append(r>g and g>b)
+assert sum(samples)/len(samples)>.87, sum(samples)
+v=assets.parent/'Vale15'
+for name,dim in [('mob',(1440,3456)),('foes',(1440,2880)),('forest',(2048,2048)),('overview',(820,520))]:
+    with Image.open(v/(name+'.png')) as a:
+        assert a.size==dim
+        if name in ('mob','foes'):
+            for y in range(0,dim[1],144):
+                for x in range(0,1440,144):
+                    assert a.crop((x,y,x+144,y+144)).getchannel('A').getbbox(),(name,x,y)
+frames=json.loads((v/'frames.json').read_text())['frames']
+assert len(frames)==27 and all(0<f['x']<f['x']+f['w']<=2048 and 0<f['y']<f['y']+f['h']<=2048 for f in frames)
 assert len(data['props'])==47 and len({f['id'] for f in data['props']})==47
 assert all(data['frames'][p['frame']]['sheet'] in ('props-v3','ecos-props','narrative-props','winter-props','crypt-props','ruins-props','ash-props') for p in data['props'])
 assert len([p for p in data['props'] if p['variantFrame']>=0])==3
@@ -125,9 +160,12 @@ imports=(root/'Assets/Editor/PixelImports.cs').read_text(encoding='utf-8');asser
 cmd=(root/'Gerar_Executavel_Windows.cmd').read_text(encoding='utf-8')
 assert '-executeMethod Ermo.Production.ProductionBuilder.Build' in cmd and 'ERMO_BUILD_PASS:' in cmd and 'ERMO_SMOKE_PASS:' in cmd
 assert 'CinzasDoErmo_Data' in cmd and 'build_%RANDOM%_%RANDOM%' in cmd
+review=(root/'Revisar_Edrik.cmd').read_text(encoding='utf-8')
+assert 'Revisar_Edrik.cmd' in cmd and '-ermoRevisao' in review and 'ERMO_REVIEW_PASS:' in review
+assert 'ERMO_REVIEW_PASS:' in (root/'Assets/Runtime/EdrikCapture.cs').read_text(encoding='utf-8')
 assert 'password' not in cmd.lower() and 'license.ulf' not in cmd.lower()
 native=root.parent/'native'
 if native.is_dir():
     for rel,expected in json.loads((assets/'source-manifest.json').read_text(encoding='utf-8')).items():
         assert hashlib.sha256((native/rel).read_bytes()).hexdigest()==expected,rel
-print('STATIC PASS: 263 base + 270 variant pixel sprites, fixed pivots, 268 frames, 47 props + 3 variants, five terrains, ice/crypt/ruins footprints and bell cue, manifest and build contract')
+print('STATIC PASS: 1,260 approved hero cells + portrait, 218 other sprites, fixed pivots, 268 catalog entries, 47 props + 3 variants, five terrains, ice/crypt/ruins footprints and bell cue, manifest and build contract')

@@ -1,7 +1,7 @@
 /* Cinzas do Ermo — Unity 2.1.3 original pilot art, derived from the project-owned native pixel-art.cjs.
  * Pixel primitives, hand-authored silhouettes/palettes and articulated poses.
  * No sampled/generated image pixels, no smoothing, no external dependencies.
- * Regenerate: node native/tools/pixel-art.cjs
+ * Regenerate from the Unity project directory: python tools/prepare.py
  */
 const fs=require('node:fs'), path=require('node:path'), zlib=require('node:zlib');
 const root=path.resolve(process.argv[2]), out=path.resolve(process.argv[3]);
@@ -37,185 +37,6 @@ function flask(a,x,y,glow,small=false){a.part([[x-1,y-6],[x+1,y-6],[x+1,y-3],[x+
 function staff(a,x,y,u,v,c,orb=true){a.line([x,y],[u,v],ink,3);a.line([x,y],[u,v],leatherLight,1);if(orb){a.oval(u,v,3,3,ink);a.oval(u,v,2,2,c);a.dot(u-1,v-1,'#fff3cf')}else a.part([[u-2,v+1],[u,v-4],[u+2,v+1],[u,v+3]],steel);}
 function hammer(a,hand,tip,c=steel){a.line(hand,tip,ink,4);a.line(hand,tip,leatherLight,2);let [x,y]=tip;a.part([[x-5,y-4],[x+5,y-4],[x+6,y-2],[x+6,y+3],[x+4,y+4],[x-5,y+4],[x-6,y+2],[x-6,y-2]],c);a.line([x-4,y-2],[x+4,y-2],tone(c,'#fff0cb',.55),2);a.rect(x-2,y,4,2,'#e4965f')}
 function bow(a,hand,tip,glow){const [x,y]=hand;let u=tip[0];a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],ink,3);a.path([[x-4,y-9],[x+1,y-8],[x+5,y-4],[x+6,y+1],[x+4,y+5],[x-1,y+9]],leatherLight);a.line([x-4,y-9],[x-1,y+9],'#b7a99a');a.line([x-6,y],[u,y],glow);a.poly([[u-3,y-2],[u+2,y],[u-3,y+2]],steel)}
-// Edrik: weathered human sword-bearer. Hand-authored at the actual 96px
-// raster; silhouette, folds, leather and steel have independent pixel clusters.
-function edrik(dir,pose,weapon="blade"){
- const a=new Art(96,96), side=dir===2, back=dir===1;
- const edge='#25251f', c0='#253b35',c1='#37554a',c2='#4d6b58',c3='#78947a',
-       l0='#382e28',l1='#544136',l2='#735943',l3='#987b57',
-       m0='#3c4c52',m1='#687b80',m2='#9baeb0',m3='#cbd4c9',
-       skin0='#795a45',skin1='#aa8260',skin2='#c9a27b',hair='#46382f', brass='#c2a368', blade0='#7a9499',blade1='#e0dfce';
- const run=pose.startsWith('step'), passing=pose==='stepC'||pose==='stepD', step=pose==='stepA'||pose==='stepC'?1:-1, dash=pose==='dash',lunge=pose==='lunge',bowing=pose==='guard'||pose==='ward',attack=['cut1','cut2','cleave','lunge','attack'].includes(pose);
- const x=48+(side&&(dash||lunge)?3:0), y=16+(dash?7:lunge?4:bowing?2:run?(passing?0:2):pose==='idleB'?1:pose==='recover'?3:0);
- const torso=side?10:13,hip=side?7:10,tail=side?(dash?-15:lunge?-8:run?(passing?-3:-6):attack?-5:pose==='idleB'?-2:0):0;
- const feet=side?[x-5-(dash?15:lunge?10:run?step*(passing?3:8):0),x+4+(dash?5:lunge?8:run?step*(passing?3:7):0)]:[x-8-(dash?3:0)+(run&&passing?step*2:0),x+8+(dash?3:0)-(run&&passing?step*2:0)];
- const floor=[85-(run&&step===1?(passing?3:7):0),85-(run&&step===-1?(passing?3:7):0)];
- const part=(points,col)=>a.part(points,col,edge);
- const L=(p,q,col,w=1)=>a.line(p,q,col,w);
- // Wool cloak behind the body, draped rather than plated.
- part([[x-torso,y+21],[x+torso-1,y+19],[x+torso+3+tail,65],[x+11+tail,75],[x+1+tail,72],[x-5+tail,76],[x-15+tail,73],[x-16,y+37]],c0);
- a.poly([[x-11,y+23],[x-2,y+24],[x-5+tail,69],[x-13+tail,72],[x-12,y+40]],c2);
- a.poly([[x+4,y+24],[x+12,y+25],[x+11+tail,70],[x+4+tail,68]],c1);
- L([x-6,y+28],[x-10+tail,63],c3,2);
- L([x-10+tail,64],[x-12+tail,71],c2);
- L([x+4,y+32],[x+1+tail,64],edge,2);
- // Boot and leg shapes, clearly separated at contact.
- function leg(i,col){
-  const fx=feet[i],fy=floor[i],sx=x+(i?hip-3:-hip+3),knee=[Math.round((sx+fx)/2),fy-14];
-  a.path([[sx,y+42],knee,[fx,fy-7]],edge,10);a.path([[sx,y+42],knee,[fx,fy-7]],col,7);
-  L([knee[0]-2,knee[1]-2],[fx-2,fy-10],l2,2);
-  part([[fx-4,fy-11],[fx+3,fy-11],[fx+4,fy-4],[fx+(side?8:5),fy-2],[fx+(side?9:5),fy],[fx-5,fy]],i?l1:l0);
-  L([fx-3,fy-2],[fx+(side?6:3),fy-2],l3);L([fx-3,fy-8],[fx+2,fy-8],l2,2);
- }
- leg(0,l0);leg(1,l1);
- // A tapered gambeson and old breastplate contrast with soft cloth.
- part([[x-torso,y+22],[x-6,y+17],[x+6,y+17],[x+torso,y+23],[x+torso-2,y+38],[x+hip,y+48],[x-hip,y+48],[x-torso+2,y+38]],l1);
- if(back){
-  part([[x-torso,y+22],[x-6,y+17],[x+7,y+17],[x+torso,y+22],[x+hip+4,y+49],[x+4,y+53],[x-hip-4,y+49]],c1);
-  a.poly([[x-8,y+22],[x-3,y+20],[x-4,y+48],[x-10,y+46]],c2);
-  a.poly([[x+4,y+23],[x+9,y+22],[x+9,y+47],[x+3,y+49]],c0);
-  L([x-1,y+24],[x-2,y+49],c3,1);L([x+5,y+28],[x+3,y+45],c0,2);
-  L([x-torso+3,y+22],[x+torso-4,y+22],l2,3);
- }else{
-  const q=side?2:0;
-  part([[x-torso+2,y+24],[x-5,y+20],[x+6+q,y+21],[x+torso-2,y+25],[x+torso-3,y+35],[x+6,y+40],[x-6,y+39],[x-torso+2,y+35]],m1);
-  a.poly([[x-torso+4,y+25],[x-5,y+22],[x+3,y+23],[x+1,y+32],[x-7,y+35],[x-torso+3,y+33]],m2);
-  L([x-torso+5,y+25],[x-3,y+23],m3,2);
-  L([x+3,y+28],[x+5,y+34],m0,2);
-  L([x-7,y+32],[x-3,y+30],m3);L([x-4,y+37],[x+5,y+37],m0);
-  // Asymmetric brown baldric, brass clasp and loose cloth hem.
-  L([x+8,y+22],[x-7,y+39],edge,6);L([x+8,y+22],[x-7,y+39],l2,4);
-  L([x+7,y+22],[x-8,y+38],l3);a.rect(x+3,y+27,4,4,brass);a.rect(x+4,y+28,2,2,l0);
-  part([[x-hip,y+41],[x+hip,y+41],[x+hip+1,y+48],[x+3,y+51],[x-hip-1,y+48]],c0);
-  a.poly([[x-6,y+44],[x,y+44],[x-1,y+50],[x-7,y+48]],c2);
-  // Worn longer split tabard follows the stride rather than covering the boots.
-  part([[x-hip,y+44],[x-3,y+44],[feet[0]+1,floor[0]-20],[feet[0]-4,floor[0]-13],[feet[0]-7,floor[0]-18]],c1);
-  a.poly([[x-hip+2,y+46],[x-4,y+46],[feet[0]-4,floor[0]-15],[feet[0]-5,floor[0]-19]],c2);
-  part([[x+2,y+44],[x+hip,y+44],[feet[1]+6,floor[1]-18],[feet[1]+3,floor[1]-12],[feet[1]-1,floor[1]-22]],c0);
-  L([x+hip-2,y+46],[feet[1]+3,floor[1]-16],c2);
-
- }
- part([[x-hip-1,y+40],[x+hip+1,y+40],[x+hip+1,y+44],[x-hip-1,y+44]],l0);
- a.rect(x-2,y+40,5,4,brass);a.rect(x-1,y+41,3,2,l1);a.rect(x+hip-3,y+45,3,5,l2);
- // Split brass belt clasp and understated repair stitches.
- a.rect(x-4,y+40,2,4,l3);a.rect(x+4,y+40,2,4,l3);
- if(!back){L([x-hip+3,y+34],[x-hip+5,y+36],m3,1);L([x+hip-5,y+34],[x+hip-3,y+36],m0,1);}
- // Hood; face has skin, eyebrow, nose and short beard rather than a visor.
- part([[x-9,y+5],[x-5,y-1],[x+2,y-3],[x+8,y+1],[x+10,y+7],[x+9,y+14],[x+5,y+20],[x-6,y+20],[x-11,y+13]],c0);
- a.poly([[x-8,y+5],[x-4,y+1],[x+1,y-1],[x+6,y+1],[x+3,y+5],[x-6,y+10]],c2);
- L([x-7,y+4],[x-4,y+2],c3,2);L([x-8,y+6],[x-9,y+11],c1,2);
- if(back){
-  a.poly([[x-3,y+2],[x+4,y+2],[x+7,y+10],[x+5,y+17],[x,y+18],[x-4,y+15]],c1);
-  L([x+2,y+2],[x+4,y+9],c2,2);L([x+4,y+10],[x+2,y+16],c2);
-  L([x-7,y+17],[x+6,y+18],c3);
- }else{
-  const f=x+(side?4:0);
-  part([[f-6,y+6],[f+4,y+5],[f+6,y+9],[f+(side?7:5),y+12],[f+3,y+16],[f-4,y+16],[f-6,y+13]],skin0);
-  a.poly([[f-4,y+7],[f+3,y+6],[f+4,y+10],[f+2,y+13],[f-3,y+12]],skin1);
-  a.rect(f+(side?1:-2),y+10,2,2,skin2);
-  L([f-4,y+8],[f+4,y+8],hair,2);
-  a.dot(f+(side?3:-3),y+9,edge);if(!side)a.dot(f+3,y+9,edge);
-  L([f-3,y+13],[f+4,y+13],hair);a.poly([[f-3,y+14],[f+3,y+14],[f+1,y+17],[f-2,y+16]],hair);
-  L([f-1,y+14],[f+1,y+14],skin0);
-  L([x-7,y+6],[x-8,y+14],c1,3);
- }
- // Arms with separate leather sleeves, steel forearm guards and skin fingers.
- let hr=[x+torso+3,y+37],hl=[x-torso-2,y+38],tip=[x+torso+14,78];
- if(side){hr=[x+12,y+39];hl=[x-12,y+36];tip=[x+20,78];}
- if(back){hr=[x+torso+2,y+37];tip=[x+torso+11,76];}
- switch(pose){
-  case 'cut1':hr=[x+17,y+25];hl=[x-torso-4,y+35];tip=[83,y+6];break;
-  case 'cut2':hr=[x+15,y+31];hl=[x+3,y+34];tip=[88,y+30];break;
-  case 'cleave':hr=[x-20,y+24];hl=[x-6,y+31];tip=[10,y+9];break;
-  case 'lunge':hr=[x+20,y+30];hl=[x+4,y+32];tip=[90,y+25];break;
-  case 'ward':hr=[x+5,y+30];hl=[x-9,y+28];tip=[x+6,7];break;
-  case 'oath':hr=[x+1,y+17];hl=[x-7,y+24];tip=[x+1,4];break;
-  case 'attack':hr=[x+20,y+26];tip=[85,y+14];break;
-  case 'guard':hr=[x+10,y+27];tip=[x+10,7];break;
-  case 'dash':hr=[x+14,y+30];tip=[x-8,Math.min(79,y+49)];break;
-  case 'recover':hr=[x+12,y+39];hl=[x-10,y+32];tip=[x+28,76];break;
-  case 'stepC':hl=[x-torso,y+38];hr=[x+torso,y+37];break;
-  case 'stepD':hr=[x+torso+1,y+37];hl=[x-torso,y+39];break;
-  case 'stepA':hl=[x-torso+1,y+40];hr=[x+torso+2,y+35];break;
-  case 'stepB':hr=[x+torso+1,y+40];hl=[x-torso-1,y+35];break;
- }
- // Weapon-specific hand paths in combat: the same stance/cape/boots preserve the contact anchor.
- if(weapon!=="blade"){
-  if(weapon==="spear"){
-   if(pose==="guard"){hr=[x+9,y+38];hl=[x+1,y+29];tip=[x+26,y+12];}
-   if(pose==="cut1"||pose==="cut2"||pose==="lunge"){hr=[x+15,y+31];hl=[x+4,y+35];tip=[89,y+27];}
-   if(pose==="cleave"){hr=[x-13,y+27];hl=[x-3,y+34];tip=[7,y+26];}
-  }else if(weapon==="greatsword"){
-   if(pose==="guard"){hr=[x+7,y+21];hl=[x+2,y+26];tip=[x+2,5];}
-   if(pose==="cut1"){hr=[x+16,y+18];hl=[x+8,y+24];tip=[83,y+4];}
-   if(pose==="cut2"||pose==="lunge"){hr=[x+18,y+30];hl=[x+9,y+33];tip=[87,y+22];}
-   if(pose==="cleave"){hr=[x-17,y+25];hl=[x-8,y+30];tip=[8,y+15];}
-  }else if(weapon==="runeaxe"){
-   if(pose==="guard"){hr=[x+9,y+18];hl=[x+4,y+26];tip=[x+23,8];}
-   if(pose==="cut1"||pose==="lunge"){hr=[x+18,y+24];hl=[x+8,y+31];tip=[85,y+12];}
-   if(pose==="cleave"){hr=[x-17,y+31];hl=[x-5,y+34];tip=[12,y+20];}
-  }else if(weapon==="mace"){
-   if(pose==="guard"){hr=[x+14,y+17];tip=[x+27,9];}
-   if(pose==="cut1"){hr=[x+17,y+23];tip=[86,y+12];}
-   if(pose==="cut2"||pose==="lunge"){hr=[x+16,y+34];tip=[88,y+42];}
-  }else if(weapon==="fang"){
-   if(pose==="guard"){hr=[x+9,y+32];tip=[x+18,y+17];}
-   if(pose==="cut1"||pose==="cut2"){hr=[x+14,y+28];tip=[x+29,y+17];}
-   if(pose==="cleave"){hr=[x-14,y+29];tip=[x-30,y+21];}
-  }else if(weapon==="sabre"){
-   if(pose==="guard"){hr=[x+11,y+25];tip=[x+25,y+8];}
-   if(pose==="cut1"){hr=[x+18,y+23];tip=[84,y+5];}
-   if(pose==="cut2"){hr=[x+14,y+35];tip=[86,y+48];}
-  }
- }
- function arm(k,hand){
-  const sh=[x+k*(torso-2),y+25],el=[x+k*(torso+2),y+32];
-  if(hand[0]>x&&k===-1)el[0]+=3;
-  a.path([sh,el,hand],edge,10);a.path([sh,el,hand],k===1?l2:l1,7);
-  L(sh,el,k===1?l3:l2,2);
-  let v=[Math.round((el[0]+hand[0])/2),Math.round((el[1]+hand[1])/2)];
-  L(v,hand,m0,7);L(v,hand,m1,5);L([v[0]-1,v[1]-1],[hand[0]-1,hand[1]-1],m2,2);
-  a.rect(hand[0]-2,hand[1]-2,5,5,l0);a.rect(hand[0]-1,hand[1]-1,3,3,skin1);
-  // low, rounded pauldron — no bulky robot shoulders.
-  part([[sh[0]-4,sh[1]-5],[sh[0]+3,sh[1]-5],[sh[0]+5,sh[1]-1],[sh[0]+3,sh[1]+3],[sh[0]-4,sh[1]+3]],m0);
-  L([sh[0]-3,sh[1]-4],[sh[0]+2,sh[1]-4],m2,2);
- }
- arm(-1,hl);arm(1,hr);
- // Hand-forged sword, two-tone blade and quiet brass crossguard.
- let [hx,hy]=hr,[tx,ty]=tip,dx=tx-hx,dy=ty-hy,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
- if(weapon==="blade"){
- const V=(t,w)=>[Math.round(hx+dx*t+nx*w),Math.round(hy+dy*t+ny*w)];
- part([V(.16,-2),V(.82,-2),V(1,0),V(.82,3),V(.16,3)],blade0);
- L(V(.24,0),V(.92,0),blade1,2);L(V(.24,1),V(.76,1),m2);
- L(V(.13,-5),V(.13,5),edge,4);L(V(.13,-4),V(.13,4),brass,2);
- L(V(-.12,0),V(.10,0),l0,4);L(V(-.10,-1),V(.06,-1),l3);a.rect(hx-1,hy-1,3,3,skin1);
- }else{
-  // Original silhouettes, all use the exact same hand and floor contact as the base pose.
-  // Keep the complete weapon within the 96px cell in every wind-up/strike direction.
-  let nx0=dx/len,ny0=dy/len;
-  const maxLen={sabre:24,fang:19,runeaxe:27,spear:39,greatsword:34,mace:25}[weapon];
-  let length=maxLen;
-  while(length>9&&(hx+nx0*length<10||hx+nx0*length>85||hy+ny0*length<10||hy+ny0*length>77))length--;
-  const V=(t,w)=>[Math.max(2,Math.min(93,Math.round(hx+nx0*length*t+nx*w))),Math.max(2,Math.min(80,Math.round(hy+ny0*length*t+ny*w)))];
-  const shaft=(end=1)=>{L(V(-.14,0),V(end,0),edge,5);L(V(-.14,0),V(end,0),l2,3);L(V(.18,-1),V(end,-1),l3);};
-  if(weapon==="sabre"){
-   shaft(.20);part([V(.18,-2),V(.65,-3),V(1,-6),V(.90,0),V(.52,3),V(.18,2)],blade0);L(V(.25,-1),V(.67,-2),blade1,2);L(V(.67,-2),V(.98,-5),blade1);L(V(.12,-4),V(.12,4),brass,3);
-  }else if(weapon==="fang"){
-   shaft(.23);part([V(.20,-3),V(.48,-4),V(.61,-2),V(.83,-4),V(1,0),V(.68,2),V(.50,5),V(.20,3)],"#718a69");L(V(.28,-1),V(.89,0),"#bfdb99",2);L(V(.12,-4),V(.12,4),brass,2);
-  }else if(weapon==="spear"){
-   shaft(.85);part([V(.62,-4),V(1,0),V(.62,4),V(.71,0)],blade0);L(V(.72,0),V(.96,0),blade1,2);L(V(.60,-3),V(.60,3),brass,2);
-  }else if(weapon==="greatsword"){
-   shaft(.23);part([V(.17,-5),V(.78,-5),V(1,0),V(.78,5),V(.17,5)],blade0);L(V(.25,-2),V(.82,-2),blade1,2);L(V(.24,1),V(.85,1),m2,2);L(V(.12,-7),V(.12,7),brass,3);
-  }else if(weapon==="runeaxe"){
-   shaft(.96);part([V(.56,-2),V(.54,-8),V(.75,-10),V(1,-7),V(.93,-2),V(.95,4),V(.68,4)],m1);L(V(.58,-7),V(.75,-9),blade1,2);L(V(.75,-9),V(.97,-7),blade1,2);L(V(.70,-4),V(.86,-1),"#b7d7cc",2);L(V(.66,-1),V(.86,-4),"#b7d7cc",2);
-  }else{
-   shaft(.9);part([V(.65,-5),V(.91,-6),V(1,-3),V(1,3),V(.91,6),V(.65,5),V(.58,2),V(.58,-2)],m1);L(V(.70,-4),V(.92,-4),blade1,2);L(V(.70,3),V(.93,3),m0,2);L(V(.79,-4),V(.79,4),brass,2);
-  }
-  a.rect(hx-1,hy-1,3,3,skin1);
- }
- // A few wear pixels, not procedural noise; all detail follows materials.
- a.outline();return a;
-}
 const defs={
  husk:['revenant','moss'],wolf:['wolf','fur'],shade:['ghost','veil'],brute:['tree','bark'],spider:['spider','venom'],knight:['armor','blade'],elite:['tree','sentinel'],boss:['ghost','horns'],bell:['armor','bell'],
  mire:['tree','roots'],frostling:['armor','ice'],snowhound:['wolf','ice'],frostboss:['armor','glacier'],cinder:['revenant','fire'],ashscorpion:['spider','scorpion'],ashboss:['armor','furnace'],
@@ -457,7 +278,7 @@ const heroPoses=['idle','idleB','stepA','stepC','stepB','stepD','guard','recover
 const enemyPoses=['idle','stepA','stepC','stepB','stepD','wind','attack','recover'];
 const enemyIds=['husk','wolf','shade','brute','elite','boss','eclipse','spider','knight'];
 const props=['pine','deadTree','rock','shrub','column','ruin','stump','shrine','brazier','bones','chest','openChest','altar'];
-const heroFrames=[0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p)));
+const hero=require('./edrik-frontier.cjs').buildHero((image,file)=>png(image,path.join(out,file)));
 function anchorFeet(a){
  let bottom=0,top=a.h;for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++)if(a.p[(y*a.w+x)*4+3]){bottom=Math.max(bottom,y+1);top=Math.min(top,y);}
  const shift=92-bottom;if(top+shift<1)throw Error("Creature pivot would clip");const b=new Art(96,96);
@@ -466,8 +287,7 @@ function anchorFeet(a){
 const monsterFrames=enemyIds.flatMap(id=>enemyPoses.map(p=>['spider','knight'].includes(id)?anchorFeet(monster(id,p)):monster(id,p)));
 const propVariants=['pine','rock','shrub'];
 const propFrames=props.map(id=>scenery(id)).concat(propVariants.map(id=>scenery(id,1)));
-atlas(heroFrames,'edrik-v3.png',15);
-for(const weapon of ['sabre','runeaxe','fang','spear','greatsword','mace'])atlas([0,1,2].flatMap(dir=>heroPoses.map(p=>edrik(dir,p,weapon))),'edrik-'+weapon+'.png',15);atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
+atlas(monsterFrames,'creatures-v3.png',8);atlas(propFrames,'props-v3.png',8);
 const eventProps=['cursedChest','caravan','banner','fragment'];atlas(eventProps.map(id=>scenery(id)),'ecos-props.png',4);
 const narrativeProps=['wayLedger','brokenSeal','surveyStake'];atlas(narrativeProps.map(id=>scenery(id)),'narrative-props.png',3);
 // Dedicated arsenal icons for the three previously text-only weapon categories.
@@ -488,13 +308,15 @@ function noise(x,y,size,seed){const i=Math.floor(x/size),j=Math.floor(y/size),sx
 const grass=['#2b3b32','#304035','#344438','#38483b','#3c4b3c'], dirt=['#4f5145','#545447','#59574a','#5f5a4b','#645e4f'];
 const grassL=['#46604a','#536b50','#3b5942'], dirtL=['#736d57','#68644f','#494c40'];
  const ruined=['#353d3b','#3a4341','#424a46','#484e49','#4d554e'], dead=['#393b30','#3e4134','#444638','#48493b','#4d4c3f'], fog=['#2c3938','#31423e','#354744','#3d4c47','#41504b'];
-function road(x,y){const wx=x*2-2050,wy=y*2-1300,center=105*Math.sin(wx/440)+57*Math.sin(wx/250);return Math.min(Math.abs(wy-center)-86,wy<0&&wy>-330?Math.abs(wx+220)-48:500);}
+const valley=require('./ground14.cjs'), branch=valley.paths(ground);
+function road(x,y){const wx=x*2-2050,wy=y*2-1300,center=105*Math.sin(wx/440)+57*Math.sin(wx/250);return Math.min(branch[y*ground.w+x],Math.abs(wy-center)-86,wy<0&&wy>-330?Math.abs(wx+220)-48:500);}
 for(let y=0;y<ground.h;y++)for(let x=0;x<ground.w;x++){
  let detail=hash(x,y,5), distance=road(x,y)+(noise(x,y,12,3)-.5)*13;
  let shade=noise(x,y,32,1)*.55+noise(x,y,95,9)*.30+noise(x,y,9,6)*.15;
  let onRoad=distance< -5 || distance<8&&detail%13>distance+5;
  let wx=x*2-2050,wy=y*2-1300;
- let pal=onRoad?dirt:wx>1500?ruined:wx< -1500?dead:Math.abs(wy)>1000?fog:grass, color=pal[Math.min(4,Math.floor(shade*5))];
+ let edge=370*(noise(x,y,73,83)-.5)+94*(noise(x,y,15,44)-.5)+detail%38;
+ let pal=onRoad?dirt:wx>1500+edge?ruined:wx< -1500-edge?dead:Math.abs(wy)>948+edge?fog:grass, color=pal[Math.min(4,Math.floor(shade*5))];
  if(onRoad&&Math.abs(distance)<6)color='#485244';
  if(detail%59===0)color=onRoad?dirtL[detail%3]:grassL[detail%3];
  ground.rawDot(x,y,color);
@@ -506,6 +328,7 @@ for(let y=8;y<ground.h-7;y+=7)for(let x=8;x<ground.w-7;x+=7){
  else if(r%6===0){ground.line([px-2,py],[px+2,py+1],'#514d41');}}
  else {let c=grassL[r%3];ground.path([[px-2,py-2],[px,py],[px,py-3]],c);if(r%4===0)ground.path([[px,py],[px+3,py-3]],'#52644c');if(r%13===0){ground.rect(px+2,py+2,2,1,'#737558');}}
 }
+valley.paint(ground,hash,noise);
 png(ground,path.join(out,'vale-ground.png'));
 // Cordilheira: three original actor silhouettes and six regional props.
 // Draw at the 48-logical pixel scale directly to 96 physical pixels.
@@ -798,5 +621,5 @@ for(let y=0;y<ashGround.h;y++)for(let x=0;x<ashGround.w;x++){
 }
 for(let y=10;y<ashGround.h-10;y+=17)for(let x=10;x<ashGround.w-10;x+=17){let r=hash(x,y,193);let d=Math.min(...ashVents.map(([a,b])=>Math.hypot(x*2-2050-a,y*2-1300-b)));if(r%6===0&&Math.abs(d-220)>12)ashGround.path([[x-3,y],[x,y+3],[x+4,y-2]],d<220?'#c87542':'#654b40');}
 png(ashGround,path.join(out,'ash-ground.png'));
-fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:3,cell:96,heroCols:15,heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ruinsEnemyIds,ruinsProps,ashEnemyIds,ashProps,ground:[2050,1300]},null,2)+'\n');
-console.log('Unity art:',heroFrames.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);
+fs.writeFileSync(path.join(out,'art-layout.json'),JSON.stringify({version:4,cell:96,hero,heroAliases:heroPoses,enemyCols:8,enemyPoses,enemyIds,propCols:8,props,propVariants,eventProps,narrativeProps,winterEnemyIds,winterProps,cryptEnemyIds,cryptProps,ruinsEnemyIds,ruinsProps,ashEnemyIds,ashProps,ground:[2050,1300]},null,2)+'\n');
+console.log('Unity art:',hero.stride*3*hero.weapons.length,monsterFrames.length,propFrames.length,'ground',ground.w,ground.h);

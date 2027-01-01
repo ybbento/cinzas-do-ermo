@@ -4,13 +4,13 @@ using System.IO;
 using UnityEngine;
 
 namespace Ermo.Production {
-    public sealed class ErmoGame : MonoBehaviour {
+    public sealed partial class ErmoGame : MonoBehaviour {
         private enum ScreenPage { Home, Talents, Bestiary, Codex, Arsenal, Workshop, Chronicle, Contracts, Run, Pause, Result }
         private ScreenPage page; private Content data; private Run run; private Camera cam; private ProfileStore profile; private string receipt; private bool abandoned;
-        private Sprite[] sprites; private readonly Dictionary<string,Sprite[]> weaponSprites=new Dictionary<string,Sprite[]>(); private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow,triangle,cross; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
+        private Sprite[] sprites; private Sprite[] heroFrames; private Texture2D heroTexture; private string heroWeapon; private Sprite wardArc,oathRing; private Sprite shadow,ring,dot,disc,beam,slash,thrust,lunge,spark,diamond,glow,triangle,cross; private readonly Dictionary<int,Sprite> annuli=new Dictionary<int,Sprite>(); private SpriteRenderer heroBody,heroShadow,heroRing;
         private SpriteRenderer[] bodies,shadows,warnings,ground,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist,variantMarks,fragments,objectiveRing;
         private readonly Dictionary<string,int> propFrames=new Dictionary<string,int>(),propVariants=new Dictionary<string,int>(); private bool detailed=true; private Point cameraPoint;
-        private Texture2D portrait,freixo,white,gearArt,weaponIcons,valeMap,winterMap,cryptMap,cryptIcons,ruinsMap,ruinsIcons,ashMap,ashIcons;private AudioSource bellAudio;private AudioClip bellClip;private bool audioOn=true;private int heardBell;private float nextBellSound;private string selectedRegion="forest";private int smokeRegion;
+        private Texture2D arrival,portrait,freixo,white,gearArt,weaponIcons,valeMap,winterMap,cryptMap,cryptIcons,ruinsMap,ruinsIcons,ashMap,ashIcons;private AudioSource bellAudio;private AudioClip bellClip;private bool audioOn=true;private int heardBell;private float nextBellSound;private string selectedRegion="forest";private int smokeRegion;
         private int workshopTab,workshopItem,chronicleTab;private string pendingFaction=""; private int arsenalSlot; private string selectedGear="blade"; private Run nowBuild,nextBuild;
         private static readonly string[] Slots={"weapon","armor","charm"};
         private GUIStyle heading,body,muted,small; private readonly Color gold=C("#d9bc82"),cream=C("#e8e0cf"),ink=C("#0e1816"),green=C("#5d8c63");
@@ -22,10 +22,13 @@ namespace Ermo.Production {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot(){if(FindFirstObjectByType<ErmoGame>()==null)new GameObject("Cinzas do Ermo").AddComponent<ErmoGame>();}
         private void Start(){
-            smoke=!Application.isEditor&&Array.IndexOf(System.Environment.GetCommandLineArgs(),"-ermoSmoke")>=0;
+            var args=System.Environment.GetCommandLineArgs();
+            reviewing=!Application.isEditor&&Array.IndexOf(args,"-ermoRevisao")>=0;
+            smoke=reviewing||(!Application.isEditor&&Array.IndexOf(args,"-ermoSmoke")>=0);
+            int capacity=reviewing?Run.ReviewCap:Run.Cap;
             try{
                 data=JsonUtility.FromJson<Content>(Resources.Load<TextAsset>("ErmoContent/slice").text);
-                if(data==null||data.version!="2.1-unity.12"||data.gear.Length!=21||data.frames.Length!=VisualArt.FrameCount||data.enemies.Length!=21||!EcosRules.Valid(data)||!CampaignRules.ContentValid(data)||!WinterRules.ContentValid(data)||!CryptRules.ContentValid(data)||!RuinsRules.ContentValid(data)||!AshRules.ContentValid(data))throw new InvalidOperationException("Conteúdo de produção inválido.");
+                if(data==null||data.version!="2.1-unity.15"||data.gear.Length!=21||data.frames.Length!=VisualArt.FrameCount||data.enemies.Length!=21||!EcosRules.Valid(data)||!CampaignRules.ContentValid(data)||!WinterRules.ContentValid(data)||!CryptRules.ContentValid(data)||!RuinsRules.ContentValid(data)||!AshRules.ContentValid(data))throw new InvalidOperationException("Conteúdo de produção inválido.");
                 string legacyFile=smoke?null:Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v1.ermo-profile");
                 if(!smoke){string v2=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v2.ermo-profile");if(File.Exists(v2)||File.Exists(v2+".bak"))legacyFile=v2;string v3=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v3.ermo-profile");if(File.Exists(v3)||File.Exists(v3+".bak"))legacyFile=v3;string v4=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v4.ermo-profile");if(File.Exists(v4)||File.Exists(v4+".bak"))legacyFile=v4;string v5=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v5.ermo-profile");if(File.Exists(v5)||File.Exists(v5+".bak"))legacyFile=v5;string v6=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v6.ermo-profile");if(File.Exists(v6)||File.Exists(v6+".bak"))legacyFile=v6;string v7=Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v7.ermo-profile");if(File.Exists(v7)||File.Exists(v7+".bak"))legacyFile=v7;}
                 string profileFile=smoke?Path.Combine(Application.temporaryCachePath,"ErmoSmoke-"+Guid.NewGuid().ToString("N")+".ermo-profile"):Path.Combine(Application.persistentDataPath,"UnityPreview21","profile-v8.ermo-profile");
@@ -36,27 +39,33 @@ namespace Ermo.Production {
                 var existing=Camera.main;if(existing!=null)existing.gameObject.SetActive(false);
                 cam=new GameObject("Ermo Camera").AddComponent<Camera>();cam.orthographic=true;cam.orthographicSize=360;cam.backgroundColor=C("#293c2b");cam.allowHDR=false;cam.allowMSAA=false;
                 cam.gameObject.AddComponent<AudioListener>();cam.transform.position=new Vector3(0,0,-100);cam.clearFlags=CameraClearFlags.SolidColor;
-                var textures=new Dictionary<string,Texture2D>();foreach(var name in new[]{"edrik-v3","creatures-v3","props-v3","vale-ground","ecos-props","narrative-props","winter-creatures","winter-props","frost-ground","crypt-creatures","crypt-props","crypt-ground","ruins-creatures","ruins-props","ruins-ground","ash-creatures","ash-props","ash-ground"}){
+                var textures=new Dictionary<string,Texture2D>();foreach(var name in new[]{"creatures-v3","props-v3","vale-ground","ecos-props","narrative-props","winter-creatures","winter-props","frost-ground","crypt-creatures","crypt-props","crypt-ground","ruins-creatures","ruins-props","ruins-ground","ash-creatures","ash-props","ash-ground"}){
                     var t=Resources.Load<Texture2D>("ErmoContent/"+name);if(t==null)throw new InvalidOperationException("Atlas ausente: "+name);
                     t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;textures[name]=t;
                 }
                 valeMap=textures["vale-ground"];winterMap=textures["frost-ground"];cryptMap=textures["crypt-ground"];ruinsMap=textures["ruins-ground"];ashMap=textures["ash-ground"];
-                sprites=new Sprite[data.frames.Length];for(int i=0;i<sprites.Length;i++){var f=data.frames[i];var t=textures[f.sheet];sprites[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}
-                foreach(var path in data.weaponPaths){
-                    if(path.id=="blade")continue;var t=Resources.Load<Texture2D>("ErmoContent/edrik-"+path.id);if(t==null||t.width!=1440||t.height!=288)throw new InvalidOperationException("Atlas da arma ausente: "+path.id);t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;
-                    var sheet=new Sprite[45];for(int i=0;i<45;i++){var f=data.frames[i];sheet[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}weaponSprites[path.id]=sheet;
-                }
-                portrait=Resources.Load<Texture2D>("ErmoContent/edrik-portrait");freixo=Resources.Load<Texture2D>("ErmoContent/freixo");white=Texture2D.whiteTexture;gearArt=Resources.Load<Texture2D>("ErmoContent/gear-catalog");weaponIcons=Resources.Load<Texture2D>("ErmoContent/weapon-icons");cryptIcons=Resources.Load<Texture2D>("ErmoContent/crypt-icons");ruinsIcons=Resources.Load<Texture2D>("ErmoContent/ruins-icons");ashIcons=Resources.Load<Texture2D>("ErmoContent/ash-icons");if(gearArt==null||weaponIcons==null||cryptIcons==null||ruinsIcons==null||ashIcons==null)throw new InvalidOperationException("Arsenal sem atlas.");
+                sprites=new Sprite[data.frames.Length];for(int i=EdrikMotion.LegacySlots;i<sprites.Length;i++){var f=data.frames[i];var t=textures[f.sheet];sprites[i]=Sprite.Create(t,new Rect(f.x,t.height-f.y-f.h,f.w,f.h),new Vector2(f.cx,1-f.cy),1,0,SpriteMeshType.FullRect);}
+                portrait=Resources.Load<Texture2D>("ErmoContent/edrik-portrait");
+                if(portrait==null||portrait.width!=1024||portrait.height!=1536)throw new InvalidOperationException("Retrato de Edrik ausente ou redimensionado.");
+                freixo=Resources.Load<Texture2D>("ErmoContent/freixo");white=Texture2D.whiteTexture;gearArt=Resources.Load<Texture2D>("ErmoContent/gear-catalog");weaponIcons=Resources.Load<Texture2D>("ErmoContent/weapon-icons");cryptIcons=Resources.Load<Texture2D>("ErmoContent/crypt-icons");ruinsIcons=Resources.Load<Texture2D>("ErmoContent/ruins-icons");ashIcons=Resources.Load<Texture2D>("ErmoContent/ash-icons");if(gearArt==null||weaponIcons==null||cryptIcons==null||ruinsIcons==null||ashIcons==null)throw new InvalidOperationException("Arsenal sem atlas.");
                 foreach(var p in data.props){propFrames[p.id]=p.frame;if(p.variantFrame>=0)propVariants[p.id]=p.variantFrame;}
-                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);triangle=Primitive(11);cross=Primitive(12);
+                shadow=Primitive(0);ring=Primitive(1);dot=Primitive(2);disc=Primitive(3);beam=Primitive(4);slash=Primitive(5);thrust=Primitive(6);lunge=Primitive(7);spark=Primitive(8);diamond=Primitive(9);glow=Primitive(10);triangle=Primitive(11);cross=Primitive(12);wardArc=Primitive(13);oathRing=Primitive(14);
                 foreach(int radius in new[]{60,82,125,190})annuli[radius]=AnnulusSprite(radius);
-                ground=Pool(1,sprites[data.terrainFrame],-300,"Mapa contínuo");lights=Pool(EcosRules.SiteCap+2,glow,-270,"Luz ambiental");mist=Pool(6,glow,-265,"Bruma baixa");props=Pool(ForestMap.MaxProps,sprites[data.props[0].frame],1000,"Cenário");propShadows=Pool(ForestMap.MaxProps,shadow,-110,"Sombra do cenário");marks=Pool(Run.Cap,diamond,19000,"Marca");ghosts=Pool(6,sprites[0],9000,"Rastro");bodies=Pool(Run.Cap,sprites[45],100,"Criatura");shadows=Pool(Run.Cap,shadow,-100,"Sombra");warnings=Pool(Run.Cap,ring,17500,"Aviso");
+                ground=Pool(1,sprites[data.terrainFrame],-300,"Mapa contínuo");lights=Pool(EcosRules.SiteCap+2,glow,-270,"Luz ambiental");mist=Pool(6,glow,-265,"Bruma baixa");props=Pool(ValeLayout.Objects.GetLength(0),sprites[data.props[0].frame],1000,"Cenário");propShadows=Pool(ForestMap.MaxProps,shadow,-110,"Sombra do cenário");marks=Pool(capacity,diamond,19000,"Marca");ghosts=Pool(6,null,9000,"Rastro");bodies=Pool(capacity,sprites[45],100,"Criatura");shadows=Pool(capacity,shadow,-100,"Sombra");warnings=Pool(capacity,ring,17500,"Aviso");
                 pickups=Pool(400,dot,-80,"Éter");shots=Pool(128,dot,20000,"Orbe");hazards=Pool(64,ring,17400,"Zona");effects=Pool(32,ring,16500,"Habilidade");
-                heroBody=NewSprite(sprites[0],100,"Edrik");heroShadow=NewSprite(shadow,-100,"Sombra de Edrik");heroRing=NewSprite(ring,-95,"Identificador");
+                heroBody=NewSprite(null,100,"Edrik");heroShadow=NewSprite(shadow,-100,"Sombra de Edrik");heroRing=NewSprite(ring,-95,"Identificador");
                 siteBodies=Pool(EcosRules.SiteCap,sprites[data.props[0].frame],1000,"Marco");siteShadows=Pool(EcosRules.SiteCap,shadow,-105,"Sombra do marco");siteRings=Pool(EcosRules.SiteCap,ring,-190,"Alcance do marco");secretRays=Pool(12,beam,17501,"Raios do chefe");bossRings=Pool(3,ring,17501,"Anéis do chefe");
-                variantMarks=Pool(Run.Cap,diamond,19001,"Variante");fragments=Pool(3,sprites[propFrames["fragment"]],16000,"Fragmento");objectiveRing=Pool(1,ring,-180,"Defesa da caravana");
-                HideWorld();
-                if(smoke){StartRun();run.Defense=.75f;run.Regen=100;}
+                variantMarks=Pool(capacity,diamond,19001,"Variante");fragments=Pool(3,sprites[propFrames["fragment"]],16000,"Fragmento");objectiveRing=Pool(1,ring,-180,"Defesa da caravana");
+                LoadVale();HideWorld();
+                if(reviewing){StartCoroutine(ReviewAll());return;}
+                if(smoke){
+                    foreach(var path in data.weaponPaths){
+                        LoadHero(path.id);
+                        foreach(var sprite in heroFrames)if(sprite==null||sprite.pivot!=new Vector2(EdrikMotion.FootX,EdrikMotion.Cell-EdrikMotion.FootY))
+                            throw new InvalidOperationException("Pivô incorreto na arma "+path.id);
+                    }
+                    StartRun();if(run==null)return;run.Defense=.75f;run.Regen=100;
+                }
             }catch(Exception ex){error=ex.Message;Debug.LogException(ex);if(smoke)Application.Quit(2);}
         }
         private Sprite Primitive(int kind){
@@ -75,7 +84,12 @@ namespace Ermo.Production {
                 else if(kind==9)alpha=Mathf.Abs(u)+Mathf.Abs(v)<.86f?255:0;
                 else if(kind==10)alpha=(int)(Mathf.Pow(Mathf.Clamp01(1-len),2)*255);
                 else if(kind==11)alpha=v>=-.8f&&v<=.8f&&Mathf.Abs(u)<=(.8f-v)*.55f?255:0;
+                else if(kind==15)alpha=(x==0||y==0||x==size-1||y==size-1)?235:((x+y)%9<2?117:76);
                 else if(kind==12)alpha=(Mathf.Abs(u)<.27f&&Mathf.Abs(v)<.85f||Mathf.Abs(v)<.27f&&Mathf.Abs(u)<.85f)?255:0;
+                // The thin circle marks the actual area. The stronger arc faces the target.
+                else if(kind==13 && len<=1)alpha=len>.93f?(u>.28f?255:125):u>.4f&&len>.83f?168:0;
+                else if(kind==14 && len<=1 && (v>0||Mathf.Abs(u)>.12f))
+                    alpha=len>.93f?255:len>.80f&&len<.85f?132:Mathf.Abs(u)<.045f&&v>.66f?220:0;
                 a[x+y*size]=new Color32(255,255,255,(byte)alpha);}
             t.SetPixels32(a);t.Apply(false,true);return Sprite.Create(t,new Rect(0,0,size,size),new Vector2(.5f,.5f),1,0,SpriteMeshType.FullRect);
         }
@@ -92,29 +106,60 @@ namespace Ermo.Production {
         }
         private SpriteRenderer NewSprite(Sprite s,int order,string name){var go=new GameObject(name);go.transform.SetParent(transform,false);var r=go.AddComponent<SpriteRenderer>();r.sprite=s;r.sortingOrder=order;r.enabled=false;return r;}
         private SpriteRenderer[] Pool(int count,Sprite s,int order,string name){var rs=new SpriteRenderer[count];for(int i=0;i<count;i++)rs[i]=NewSprite(s,order,name);return rs;}
-        private void HideWorld(){foreach(var pool in new[]{ground,bodies,shadows,warnings,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist,variantMarks,fragments,objectiveRing})foreach(var r in pool)r.enabled=false;heroBody.enabled=heroShadow.enabled=heroRing.enabled=false;}
+        private void HideWorld(){foreach(var pool in new[]{valeStandby,valeLights,ground,bodies,shadows,warnings,pickups,shots,hazards,effects,props,propShadows,marks,ghosts,siteBodies,siteShadows,siteRings,secretRays,bossRings,lights,mist,variantMarks,fragments,objectiveRing})foreach(var r in pool)r.enabled=false;heroBody.enabled=heroShadow.enabled=heroRing.enabled=false;}
         private void Place(SpriteRenderer r,Point p,float sx,float sy,Color color){r.enabled=true;r.transform.position=new Vector3(p.X,-p.Y,0);r.transform.localScale=new Vector3(sx,sy,1);r.transform.localRotation=Quaternion.identity;r.color=color;}
-        private Sprite HeroSprite(int f)=>weaponSprites.TryGetValue(run.WeaponId,out var sheet)?sheet[f]:sprites[f];
+        // These textures are independent of the enemy/terrain index table. Retain only the
+        // equipped sheet between runs. A failed load must not debit the player's supplies.
+        private void LoadHero(string weapon){
+            if(heroFrames!=null && weapon==heroWeapon)return;
+            var t=Resources.Load<Texture2D>("ErmoContent/edrik-"+weapon+"-144");
+            const int cell=EdrikMotion.Cell;
+            if(t==null||t.width!=EdrikMotion.Columns*cell||t.height!=EdrikMotion.Rows*cell)
+                throw new InvalidOperationException("Atlas de Edrik ausente ou redimensionado para "+weapon);
+            t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;
+            var pivot=new Vector2((float)EdrikMotion.FootX/cell,1f-(float)EdrikMotion.FootY/cell);
+            var incoming=new Sprite[EdrikMotion.Count];
+            try{
+                for(int i=0;i<incoming.Length;i++){
+                    var rect=new Rect(EdrikMotion.X(i),EdrikMotion.Y(i),cell,cell);
+                    incoming[i]=Sprite.Create(t,rect,pivot,1,0,SpriteMeshType.FullRect);
+                    if(incoming[i]==null)throw new InvalidOperationException("Quadro inválido de Edrik "+i);
+                }
+            }catch{foreach(var frame in incoming)if(frame!=null)Destroy(frame);Resources.UnloadAsset(t);throw;}
+            ReleaseHero();
+            heroTexture=t;heroFrames=incoming;heroWeapon=weapon;
+        }
+        private void ReleaseHero(){
+            if(heroFrames==null)return;
+            if(heroBody!=null)heroBody.sprite=null;
+            if(ghosts!=null)foreach(var g in ghosts)if(g!=null)g.sprite=null;
+            foreach(var old in heroFrames)if(old!=null)Destroy(old);
+            if(heroTexture!=null)Resources.UnloadAsset(heroTexture);
+            heroFrames=null;heroTexture=null;heroWeapon=null;
+        }
+        private void OnDestroy(){ReleaseHero();}
         private void Actor(SpriteRenderer bodyRenderer,SpriteRenderer sh,int f,Point p,float height,bool flip,Color tint,float shadowWidth=0,Sprite variant=null){
-            var frame=data.frames[f];var chosen=variant??sprites[f];if(bodyRenderer.sprite!=chosen)bodyRenderer.sprite=chosen;bodyRenderer.flipX=flip;
+            var chosen=variant??sprites[f];if(bodyRenderer.sprite!=chosen)bodyRenderer.sprite=chosen;bodyRenderer.flipX=flip;
             // Pivot and shadow share the same floor contact, even after flip and animation.
             bodyRenderer.sortingOrder=10000+Mathf.RoundToInt(p.Y*4);
             float grade=VisualArt.Light(p,detailed);float warm=detailed&&run!=null&&run.IsForest?VisualArt.Warm(p,new Point(-320,-210),235)*.09f:0;
             tint=new Color(Mathf.Min(1,tint.r*grade+warm),tint.g*grade,tint.b*grade,tint.a);
-            Place(bodyRenderer,p,height/frame.h,height/frame.h,tint);
+            float scale=variant!=null?1f:height/data.frames[f].h;
+            Place(bodyRenderer,p,scale,scale,tint);
             Place(sh,p,(shadowWidth>0?shadowWidth:Mathf.Max(16,height*.37f))/64f,Mathf.Max(7,height*.105f)/64f,C("#0a1212"));
         }
         private void Aim(SpriteRenderer r,Point direction){r.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-direction.Y,direction.X)*Mathf.Rad2Deg);}
         private void Corridor(SpriteRenderer r,Point start,Point end,float radius,Color tint){
             r.sprite=beam;Point d=end-start;Place(r,start+d*.5f,Mathf.Max(1,d.Len+radius*2)/64f,radius/32f,tint);Aim(r,d);
         }
+        private bool forestVisible;
         private void Environment(){
             ground[0].sprite=sprites[run.Data.terrainFrame];cam.backgroundColor=run.IsAsh?C("#3e2926"):run.IsCrypt?C("#191b23"):run.IsWinter?C("#354b58"):C("#293c2b");
             Place(ground[0],new Point(0,0),2,2,Color.white);
             for(int i=0;i<lights.Length;i++){
                 lights[i].enabled=detailed;if(!detailed)continue;
                 Point p=i==0?run.Pos:i==1?(run.IsWinter?new Point(-470,-330):new Point(-320,-210)):i-2<run.Sites.Count?run.Sites[i-2].Pos:run.Pos;
-                if(i>=2&&(i-2>=run.Sites.Count||run.Sites[i-2].Used)){lights[i].enabled=false;continue;}
+                if(i>=2&&(i-2>=run.Sites.Count||run.Sites[i-2].Used||!run.VisibleSite(run.Sites[i-2]))){lights[i].enabled=false;continue;}
                 Color c=run.IsCrypt?new Color(.54f,.78f,.69f,.17f):run.IsWinter?new Color(.66f,.82f,.92f,i==1?.20f:.13f):i==0?new Color(.55f,.73f,.68f,.20f):i==1?new Color(.98f,.72f,.35f,.38f):new Color(.79f,.72f,.42f,.25f);
                 float size=i==0?6:i==1?7:4.5f;Place(lights[i],p,size,size*.75f,c);
             }
@@ -122,7 +167,21 @@ namespace Ermo.Production {
                 mist[i].enabled=detailed;if(!detailed)continue;
                 Place(mist[i],VisualArt.Fog(i,run.Tick,cameraPoint),12,2.6f,run.IsCrypt?new Color(.64f,.58f,.74f,.085f):run.IsWinter?new Color(.72f,.84f,.90f,.11f):new Color(.58f,.70f,.65f,.115f));
             }
-            for(int i=0;i<props.Length;i++){
+            if(run.IsForest){
+                if(!forestVisible){
+                    foreach(var r in propShadows)r.enabled=false;
+                    foreach(var r in props)r.enabled=false;
+                    forestVisible=true;
+                }
+                ValeProps();return;
+            }
+            if(forestVisible){
+                foreach(var r in valeStandby)r.enabled=false;
+                foreach(var r in valeLights)r.enabled=false;
+                foreach(var r in props)r.enabled=false;
+                forestVisible=false;valeVisible=0;
+            }
+            for(int i=0;i<propShadows.Length;i++){
                 bool active=i<run.Map.Props.Count;props[i].enabled=propShadows[i].enabled=active;if(!active)continue;
                 var prop=run.Map.Props[i];
                 if(!VisualArt.Visible(prop.Pos,cameraPoint,360*cam.aspect,360,prop.Height+36)||!propFrames.TryGetValue(prop.Id,out int frame)){props[i].enabled=propShadows[i].enabled=false;continue;}
@@ -140,9 +199,16 @@ namespace Ermo.Production {
             float halfW=Mathf.Min(ForestMap.HalfWidth-40,360*cam.aspect);float x=Mathf.Clamp(run.Pos.X,-ForestMap.HalfWidth+halfW,ForestMap.HalfWidth-halfW),y=Mathf.Clamp(run.Pos.Y,-ForestMap.HalfHeight+360,ForestMap.HalfHeight-360);
             cameraPoint=new Point(x,y);cam.transform.position=new Vector3(x,-y,-100);Environment();foreach(var ray in secretRays)ray.enabled=false;foreach(var ringWarning in bossRings)ringWarning.enabled=false;
             for(int i=0;i<siteBodies.Length;i++){
-                bool active=i<run.Sites.Count;siteBodies[i].enabled=siteShadows[i].enabled=siteRings[i].enabled=active;if(!active)continue;
-                var site=run.Sites[i];string id=site.Kind=="cryptseal"?(site.Used?"cryptSealOpen":"cryptSeal"):site.Kind=="clue"?(site.Id=="winterCache"?data.winterCache:site.Id=="archiveCache"?data.archiveCache:run.IsAsh?AshRules.Clue(data,site.Id):CampaignRules.Clue(data,site.Id)).prop:site.Kind=="story"?(site.Id=="bellstory"?"ruinBell":"shrine"):site.Kind=="chest"?(site.Used?"openChest":"chest"):site.Kind=="cursed"?(site.Used?"openChest":"cursedChest"):site.Kind=="event"?(site.EventId=="caravan"?"caravan":site.EventId=="invasion"?"banner":"fragment"):"altar";
-                Actor(siteBodies[i],siteShadows[i],propFrames[id],site.Pos,site.Kind=="secret"?108:72,false,site.Used?new Color(.7f,.72f,.7f):Color.white);
+                bool active=i<run.Sites.Count&&run.VisibleSite(run.Sites[i]);siteBodies[i].enabled=siteShadows[i].enabled=siteRings[i].enabled=active;if(!active)continue;
+                var site=run.Sites[i];string id=site.Kind=="gather"?"fragment":site.Kind=="nook"?"surveyStake":site.Kind=="cryptseal"?(site.Used?"cryptSealOpen":"cryptSeal"):site.Kind=="clue"?(site.Id=="winterCache"?data.winterCache:site.Id=="archiveCache"?data.archiveCache:run.IsAsh?AshRules.Clue(data,site.Id):CampaignRules.Clue(data,site.Id)).prop:site.Kind=="story"?(site.Id=="bellstory"?"ruinBell":"shrine"):site.Kind=="chest"?(site.Used?"openChest":"chest"):site.Kind=="cursed"?(site.Used?"openChest":"cursedChest"):site.Kind=="event"?(site.EventId=="caravan"?"caravan":site.EventId=="invasion"?"banner":"fragment"):"altar";
+                if(run.IsForest&&(site.Kind=="story"||site.Kind=="secret"||site.Kind=="nook")){
+                    siteBodies[i].enabled=siteShadows[i].enabled=false;
+                }else if(run.IsForest&&!site.Used&&(site.Kind=="chest"||site.Kind=="gather")){
+                    var body=siteBodies[i];body.sprite=valeTiles[site.Kind=="chest"?19:site.FindIndex%2==1?12:14];
+                    float size=(site.Kind=="chest"?47:30)/body.sprite.rect.height;
+                    body.sortingOrder=10000+Mathf.RoundToInt(site.Pos.Y*4);body.flipX=false;
+                    Place(body,site.Pos,size,size,Color.white);Place(siteShadows[i],site.Pos,.55f,.15f,C("#0a1212"));
+                }else Actor(siteBodies[i],siteShadows[i],propFrames[id],site.Pos,site.Kind=="secret"?108:72,false,site.Used?new Color(.7f,.72f,.7f):Color.white);
                 if(!site.Used)Place(siteRings[i],site.Pos,58f/32,58f/32,site.Kind=="secret"?C("#ba9fdf"):site.Kind=="cursed"?C("#d89bef"):site.Kind=="event"?C("#9cdbca"):site.Kind=="clue"?C("#a9d3e1"):C("#c7b780"));else siteRings[i].enabled=false;
             }
             var field=run.ActiveEncounter;objectiveRing[0].enabled=field!=null&&field.Def.id=="caravan";
@@ -153,11 +219,14 @@ namespace Ermo.Production {
                 int f=VisualArt.EnemyFrame(e);
                 float height=e.Def.radius*(e.Boss?2.65f:2.45f);Color tint=e.Flash>0?C("#ffd7b5"):e.Stagger>0?C("#eee0b5"):Color.white;
                 if(e.Variant!=""){var v=Array.Find(data.variants,z=>z.id==e.Variant);if(v!=null){Color vc=C(v.color);tint=Color.Lerp(tint,vc,.23f);variantMarks[i].sprite=e.Variant=="volatile"?spark:e.Variant=="regen"?cross:e.Variant=="iron"?diamond:triangle;float sz=e.Variant=="volatile"?.34f:.65f;Place(variantMarks[i],e.Pos+new Point(0,-height*.95f),sz,sz,vc);}}
-                Actor(bodies[i],shadows[i],f,e.Pos,height,(e.Wind>0||e.StrikeLeft>0?e.Aim.X:run.Pos.X-e.Pos.X)<0,tint,VisualArt.ShadowWidth(e.Def.radius));
+                bool flip=(e.Wind>0||e.StrikeLeft>0?e.Aim.X:run.Pos.X-e.Pos.X)<0;
+                if(!run.IsForest||!ValeBody(i,e,tint,flip))
+                    Actor(bodies[i],shadows[i],f,e.Pos,height,flip,tint,VisualArt.ShadowWidth(e.Def.radius));
                 if(e.Mark>0){marks[i].sprite=diamond;Place(marks[i],e.Pos+new Point(0,-height*.82f),.6f,.6f,C("#d7a956"));}
                 if(e.Wind>0){
                     float progress=1-e.Wind/Mathf.Max(.001f,e.WindTotal);var color=new Color(.97f,.48f,.29f,.35f+.55f*progress);
-                    if(e.Secret){int n=e.Phase==3?6:4;for(int j=0;j<n;j++){Point aim=e.Aim.Rotate(j*6.2831853f/n);Corridor(secretRays[j],e.Pos,e.Pos+aim*527,19,color);}
+                    if(e.Guardian!=0)ValeWarning(e,color);
+                    else if(e.Secret){int n=e.Phase==3?6:4;for(int j=0;j<n;j++){Point aim=e.Aim.Rotate(j*6.2831853f/n);Corridor(secretRays[j],e.Pos,e.Pos+aim*527,19,color);}
                         if(e.Phase>=2)HazardRing(warnings[i],e.Target,82,color);}
                     else if(e.Def.attack=="pounce"){Point end=e.Target;Corridor(warnings[i],e.Pos,end,e.AttackRadius,color);}
                     else if(e.Def.attack=="orb"){Corridor(warnings[i],e.Pos,e.Pos+e.Aim*750,19,color);}
@@ -175,15 +244,15 @@ namespace Ermo.Production {
                         if(e.Boss&&e.Phase>=2&&e.Def.id!="frostboss"){int n=6+e.Phase*2;for(int j=0;j<n;j++)Corridor(secretRays[j],e.Pos,e.Pos+new Point(1,0).Rotate(j*6.283185f/n)*750,19,color);}}
                 }
             }
-            Point dir=run.Animation>0&&run.DashLeft<=0?run.AttackDirection:run.Direction;
-            int face=VisualArt.Face(dir);
-            int fhero=VisualArt.HeroFrame(dir,run.DashLeft>0,run.Moving,run.StepDistance,run.Tick,run.Animation>0?run.ActionPose:-1,run.Anticipating,run.ImpactVisualLeft);
+            if(heroWeapon!=run.WeaponId)LoadHero(run.WeaponId);
+            Point dir=EdrikMotion.Facing(run);
+            int fhero=EdrikMotion.Frame(run);
             Color heroTint=run.DashLeft>0?C("#c8e9ff"):run.PlayerFlash>0?C("#ffc2ac"):Color.white;
-            Actor(heroBody,heroShadow,fhero,run.Pos,96,dir.X<0&&face==2,heroTint,VisualArt.ShadowWidth(18,true),HeroSprite(fhero));
+            Actor(heroBody,heroShadow,0,run.Pos,96,EdrikMotion.Flip(dir),heroTint,VisualArt.ShadowWidth(18,true),heroFrames[fhero]);
             heroRing.sprite=ring;Place(heroRing,run.Pos,44f/64,25f/64,run.Shield>0?C("#f1db9c"):C("#9cccac"));
             for(int i=0;i<ghosts.Length;i++){
                 ghosts[i].enabled=detailed&&i<run.Trails.Count;if(!ghosts[i].enabled)continue;
-                var g=run.Trails[i];int f=g.Aim.Y<0?1:0;if(Mathf.Abs(g.Aim.X)>Mathf.Abs(g.Aim.Y))f=2;ghosts[i].sprite=HeroSprite(f*VisualArt.HeroStride+8);ghosts[i].flipX=g.Aim.X<0&&f==2;
+                var g=run.Trails[i];ghosts[i].sprite=heroFrames[g.Frame];ghosts[i].flipX=EdrikMotion.Flip(g.Aim);
                 ghosts[i].sortingOrder=9990+Mathf.RoundToInt(g.Pos.Y*4);Place(ghosts[i],g.Pos,1,1,new Color(.63f,.81f,.82f,g.Left/.28f*.40f));
             }
             for(int i=0;i<pickups.Length;i++){pickups[i].enabled=i<run.Pickups.Count;if(pickups[i].enabled){pickups[i].sprite=diamond;Place(pickups[i],run.Pickups[i].Pos,.65f,.65f,C("#91c5bd"));}}
@@ -191,8 +260,17 @@ namespace Ermo.Production {
             for(int i=0;i<hazards.Length;i++){hazards[i].enabled=i<run.Hazards.Count;if(hazards[i].enabled){var h=run.Hazards[i];var tint=h.Element=="fire"?new Color(1,.49f,.15f,.5f+.5f*(1-h.Left/Mathf.Max(.001f,h.Total))):h.Element=="venom"?new Color(.62f,.93f,.31f,.75f):new Color(.86f,.57f,.8f,.45f+.55f*(1-h.Left/Mathf.Max(.001f,h.Total)));if(h.Annulus)HazardRing(hazards[i],h.Pos,h.Radius,tint);else{hazards[i].sprite=disc;Place(hazards[i],h.Pos,h.Radius/32,h.Radius/32,tint);}}}
             for(int i=0;i<effects.Length;i++){
                 effects[i].enabled=i<run.Effects.Count;if(!effects[i].enabled)continue;var e=run.Effects[i];float progress=1-e.Left/e.Total;
-                var tint=e.Kind=="heal"?green:e.Kind=="chain"||e.Kind=="voidseal"?C("#c9b6f1"):e.Kind=="salt"||e.Kind=="rift"?C("#f7ebcc"):e.Kind=="dash"||e.Kind=="reflex"?C("#b1e1d6"):gold;tint.a=Mathf.Clamp01(e.Left/e.Total)*(detailed?.76f:.45f);
+                var tint=e.Kind=="ward"?C("#a4edff"):e.Kind=="oath"?C("#efb56d"):e.Kind=="heal"?green:e.Kind=="chain"||e.Kind=="voidseal"?C("#c9b6f1"):e.Kind=="salt"||e.Kind=="rift"?C("#f7ebcc"):e.Kind=="dash"||e.Kind=="reflex"?C("#b1e1d6"):gold;tint.a=Mathf.Clamp01(e.Left/e.Total)*(detailed?.76f:.45f);
                 if(e.Kind=="chain"||e.Kind=="rift"){Corridor(effects[i],e.Pos,e.Pos+e.Aim*e.Radius,e.Kind=="chain"?5:44,tint);continue;}
+                if(e.Kind=="ward"||e.Kind=="oath"){
+                    bool ward=e.Kind=="ward";var renderer=effects[i];
+                    renderer.sprite=ward?wardArc:oathRing;
+                    // Only the already-landed oath pulse expands. It never exceeds the damage radius.
+                    float size=e.Radius/32f*(ward||!detailed?1f:Mathf.Lerp(.35f,1f,Mathf.Clamp01(progress*4)));
+                    tint.a=Mathf.Clamp01(1-progress)*(detailed?.92f:.72f);
+                    Place(renderer,e.Pos,size,size,tint);if(ward)Aim(renderer,e.Aim);
+                    continue;
+                }
                 Sprite fx=e.Kind=="slash"?slash:e.Kind=="thrust"?thrust:e.Kind=="lunge"?lunge:e.Kind=="impact"?spark:ring;effects[i].sprite=fx;
                 float r=e.Radius/(fx==spark?16:32);Place(effects[i],e.Pos,r,r,tint);if(fx==slash||fx==thrust||fx==lunge)Aim(effects[i],e.Aim);
             }
@@ -297,8 +375,12 @@ namespace Ermo.Production {
         }
         private void StartRun(){
             if(selectedRegion=="frost"&&!WinterRules.Open(profile.State.campaign)||selectedRegion=="crypt"&&!CryptRules.Open(profile.State.campaign)||selectedRegion=="ruins"&&!RuinsRules.Open(profile.State.campaign)||selectedRegion=="ash"&&!AshRules.Open(profile.State.campaign))return;
+            try{LoadHero(profile.State.weapon);}
+            catch(Exception ex){error=ex.Message;Debug.LogException(ex);if(smoke)Application.Quit(2);return;}
             if(!profile.BeginRun(out var supplies))return;
-            run=new Run(data.ForRegion(selectedRegion),unchecked(1313+profile.State.runs*7919+ ++runNumber),profile.State.nodes,profile.State.pilgrimChoice,true,profile.State,supplies,true);
+            int seed=unchecked(1313+profile.State.runs*7919+ ++runNumber);
+            if(selectedRegion=="forest"&&!smoke)seed=1+(int)(unchecked((uint)Guid.NewGuid().GetHashCode())%2147483646u);
+            run=new Run(data.ForRegion(selectedRegion),seed,profile.State.nodes,profile.State.pilgrimChoice,true,profile.State,supplies,true);
             heardBell=0;receipt=Guid.NewGuid().ToString("N");accumulator=0;dashQueued=false;settled=false;abandoned=false;SetPage(ScreenPage.Run);Visuals();
         }
         private void Camp(){HideWorld();run=null;SetPage(ScreenPage.Home);}
@@ -356,6 +438,8 @@ namespace Ermo.Production {
                 Visuals();
                 if(run.State==RunState.Lost||run.State==RunState.Won)throw new InvalidOperationException("Smoke terminou antes do previsto.");
                 if(run.Tick>=720&&smokeFrames>=90){
+                    if(heroWeapon!=run.WeaponId||heroBody.sprite!=heroFrames[EdrikMotion.Frame(run)]||heroBody.transform.localScale!=Vector3.one||heroBody.flipX!=EdrikMotion.Flip(EdrikMotion.Facing(run)))
+                        throw new InvalidOperationException("Falha de escala, arma ou direção de Edrik.");
                     if(!heroBody.enabled||run.Map.Props.Count<(run.IsCrypt?15:50)||!Array.Exists(props,p=>p.enabled)||sprites.Length!=VisualArt.FrameCount||ground.Length!=1||!ground[0].enabled||heroShadow.transform.position!=heroBody.transform.position||!run.Map.Free(run.Pos,18))throw new InvalidOperationException("Validação visual estrutural falhou.");
                     if(smokeRegion==0){smokeRegion=1;run=new Run(data.ForRegion("frost"),27133,enableExploration:true,enableCampaign:true);run.Defense=.75f;run.Regen=100;smokeFrames=0;return;}
                     if(smokeRegion==1){if(!run.IsWinter||ground[0].sprite!=sprites[data.frost.terrainFrame])throw new InvalidOperationException("Terreno glacial não carregado.");smokeRegion=2;run=new Run(data.ForRegion("crypt"),27134,enableExploration:true,enableCampaign:true);run.Defense=.75f;run.Regen=100;smokeFrames=0;return;}
@@ -367,7 +451,7 @@ namespace Ermo.Production {
             }catch(Exception e){Debug.LogException(e);Application.Quit(2);}
         }
         private void Update(){
-            if(error!=null||data==null)return;if(smoke){Smoke();return;}if(click>=0){int selected=click;click=-1;Act(selected);return;}
+            if(error!=null||data==null||reviewing)return;if(smoke){Smoke();return;}if(click>=0){int selected=click;click=-1;Act(selected);return;}
             if(page==ScreenPage.Run&&run.State==RunState.Running){
                 if(Back()){SetPage(ScreenPage.Pause);return;}
                 if(Input.GetKeyDown(KeyCode.F)||Input.GetKeyDown(KeyCode.JoystickButton3))ToggleArt();
@@ -428,23 +512,30 @@ namespace Ermo.Production {
             }else{
                 int start=bestiaryPage*6;for(int i=0;i<6&&start+i<data.bestiary.Length;i++){var m=data.bestiary[start+i];float x=66+(i%2)*590,y=124+(i/2)*148;Box(new Rect(x,y,562,136),panel);Label(x+14,y+9,530,35,m.name,body);Label(x+14,y+46,530,83,m.desc,muted);}
                 Btn(66,590,310,55,"Anterior",0);Btn(390,590,310,55,"Próxima",1);Btn(714,590,500,55,"Voltar",2);
-                Label(795,105,420,30,$"{bestiaryPage+1}/{(data.bestiary.Length+5)/6} · catálogo original",small);
+                Label(795,105,420,30,$"{bestiaryPage+1}/{(data.bestiary.Length+5)/6} · bestiário",small);
             }
             Label(66,653,1140,32,"Setas / analógico: selecionar    Enter / A: confirmar    Esc / B: voltar",small);
         }
         private static readonly string[] RegionIds={"forest","frost","crypt","ruins","ash"};
         private static bool RegionOpen(int i,CampaignProgress q)=>i==0||i==1&&WinterRules.Open(q)||i==2&&CryptRules.Open(q)||i==3&&RuinsRules.Open(q)||i==4&&AshRules.Open(q);
         private void ContractsPage(){
+            if(arrival==null)arrival=Resources.Load<Texture2D>("BrumasChegada");
             var p=profile.State;var maps=new[]{valeMap,winterMap,cryptMap,ruinsMap,ashMap};
             for(int i=0;i<5;i++){
                 float x=65+(i%3)*387,y=122+(i/3)*228;string id=RegionIds[i];bool open=RegionOpen(i,p.campaign);var region=data.ForRegion(id);var guard=Array.Find(data.enemies,e=>e.id==region.bossId);
                 Box(new Rect(x,y,375,217),panel);
                 GUI.DrawTexture(new Rect(x+10,y+10,95,88),maps[i],ScaleMode.ScaleAndCrop);
-                var f=data.frames[guard.frame];var t=sprites[guard.frame].texture;GUI.DrawTextureWithTexCoords(new Rect(x+20,y+15,75,75),t,new Rect(f.x/(float)t.width,1-(f.y+f.h)/(float)t.height,f.w/(float)t.width,f.h/(float)t.height),true);
+                if(i==0)GUI.DrawTextureWithTexCoords(new Rect(x+15,y+11,85,85),valeFoes[160].texture,new Rect(0,.15f,.1f,.05f),true);
+                else {var f=data.frames[guard.frame];var t=sprites[guard.frame].texture;GUI.DrawTextureWithTexCoords(new Rect(x+20,y+15,75,75),t,new Rect(f.x/(float)t.width,1-(f.y+f.h)/(float)t.height,f.w/(float)t.width,f.h/(float)t.height),true);}
                 Label(x+115,y+8,250,49,region.regionName,body);
-                Label(x+115,y+60,250,46,guard.name+" · "+(i==2?"3 selos":region.duration+" s")+" · "+region.reward+" marcas",small);
+                Label(x+115,y+60,250,46,guard.name+" · "+(i==0?"5 guardiões":i==2?"3 selos":region.duration+" s")+" · "+region.reward+" marcas",small);
                 Label(x+12,y+106,351,55,open?region.regionDesc:i==1?"Reconstrói o Vale.":i==2?"Derrota o Coração.":i==3?"Conclui as Catacumbas.":"Cumpre o Juramento do Sino.",small);
                 Btn(x+12,y+165,351,42,open?"Partir":"Bloqueado",i,profile.CanWrite&&open);
+            }
+            if(focus==0&&arrival!=null){
+                Box(new Rect(839,350,375,217),panel);
+                GUI.DrawTexture(new Rect(847,358,359,111),arrival,ScaleMode.ScaleAndCrop);
+                Label(851,473,348,90,"O peregrino costura um mapa rasgado. De cada furo cai uma gota de água escura. Na encosta, a cancela bate outra vez.",small);
             }
             Btn(65,590,1150,50,"Voltar ao Freixo",5);
             Label(66,653,1140,32,"Setas / analógico: selecionar    Enter / A: confirmar    Esc / B: voltar",small);
@@ -452,10 +543,16 @@ namespace Ermo.Production {
         private void Bar(float x,float y,float w,float h,float value,Color fill){Box(new Rect(x,y,w,h),C("#263b31"));Box(new Rect(x,y,w*Mathf.Clamp01(value),h),fill);}
         private string Cooldown(float t)=>t<=0?"pronto":t.ToString("0.0")+"s";
         private void Hud(){
-            if(run==null)return;Box(new Rect(0,0,1280,90),new Color(.035f,.065f,.055f,.93f));
+            if(run==null)return;
+            if(reviewing){
+                Box(new Rect(0,0,1280,54),ink);
+                Label(24,9,1240,40,$"Revisão de Edrik  ·  {run.Data.regionName}  ·  {run.Enemies.Count} inimigos  ·  FX {(detailed?"completo":"reduzido")}  ·  Quadro {run.Tick}",body);
+                return;
+            }
+            Box(new Rect(0,0,1280,90),new Color(.035f,.065f,.055f,.93f));
             Label(22,8,400,32,$"Edrik    Vida {Mathf.CeilToInt(run.Hp)}/{Mathf.CeilToInt(run.MaxHp)}",body);Bar(22,43,320,11,run.Hp/run.MaxHp,C("#ac6960"));
             Label(22,58,340,28,$"Nível {run.Level} · Elixires {run.Potions} · {run.Kills} abates",small);Bar(360,43,250,10,run.XP/run.XPNeed,C("#82b7ad"));
-            string goal=run.IsCrypt?(run.CryptSeals==3?"Derrota o Arquivista dos Ossos":"Rompe os selos · "+run.CryptSeals+"/3"):run.SecretActive?"Guardião oculto · Cervo do Eclipse":run.Time>=run.Data.duration?"Derrota "+Array.Find(data.enemies,e=>e.id==run.Data.bossId).name:$"Guardião em {Mathf.CeilToInt(run.Data.duration-run.Time)} s";
+            string goal=run.ValleyContract?run.GuardiansWon+"/5 · "+run.ValeGoal:run.IsCrypt?(run.CryptSeals==3?"Derrota o Arquivista dos Ossos":"Rompe os selos · "+run.CryptSeals+"/3"):run.SecretActive?"Guardião oculto · Cervo do Eclipse":run.Time>=run.Data.duration?"Derrota "+Array.Find(data.enemies,e=>e.id==run.Data.bossId).name:$"Guardião em {Mathf.CeilToInt(run.Data.duration-run.Time)} s";
             Label(380,8,440,32,goal,body);Label(635,43,210,28,$"Bravura {run.Bravery}/6  ·  Esquiva {(run.DashClock<=0?"pronta":run.DashClock.ToString("0.0")+"s")}",small);
             Label(845,7,310,27,$"Combo {run.Combo}/3 · {(run.Combo==1?"Talho":run.Combo==2?"Estocada":run.Combo==3?"Ceifa":"—")}   Forte {Cooldown(run.HeavyCooldown)}",small);
             Label(845,32,390,27,$"Bastião {Cooldown(run.WardCooldown)}   Juramento {Cooldown(run.OathCooldown)}",small);
@@ -472,6 +569,10 @@ namespace Ermo.Production {
             if(run.IsRuins){Box(new Rect(1024,392,230,86),new Color(.065f,.055f,.04f,.94f));Label(1032,398,214,45,"Metal que canta · "+Math.Min(12,run.Campaign.ruinsKills+run.RuinsKills)+"/12",small);Label(1032,446,214,27,"Badaladas "+run.Resonances+" · ecos "+run.CinderProcs,small);}
             if(run.IsWinter){Box(new Rect(1024,392,230,80),new Color(.035f,.065f,.085f,.94f));Label(1032,398,214,45,run.Campaign.winterKills<14?"Mandíbulas · "+Math.Min(14,run.Campaign.winterKills+run.WinterKills)+"/14":run.Campaign.heartCleared?"Cordilheira concluída":"Derrota o Coração",small);Label(1032,446,214,24,run.OnIce?"Gelo · caminhada −22%":"Gelo azul desacelera",small);}
             if(run.IsForest&&run.CampaignEnabled&&run.Campaign.Stage<3){Box(new Rect(1024,416,230,52),new Color(.035f,.065f,.055f,.92f));Label(1032,421,214,44,run.Campaign.Stage==0?"Pistas registradas "+(run.Campaign.clues.Length+run.Clues.Count)+"/3":run.Campaign.Stage==2?"Prova da vigília · "+(run.EncountersWon>0?"Eco vencido":"vence um Eco"):"Conselho no Freixo",small);}
+            if(run.ValleyContract){
+                Box(new Rect(1024,375,230,37),panel);
+                Label(1032,380,218,28,"Baús "+run.OpenedChests+"/2"+(run.HasEmber?" · Brasa":"")+(run.HasSap?" · Seiva":""),small);
+            }
             if(run.NoticeTime>0){Box(new Rect(290,626,700,51),new Color(.035f,.065f,.055f,.92f));Label(306,633,668,39,run.ExplorationNotice,muted);}
             Box(new Rect(0,686,1280,34),new Color(.035f,.065f,.055f,.75f));Label(18,689,1250,28,"WASD / setas / analógico · Espaço / A: esquiva · Esc / B: pausa · F / Y: visual · aproxima-te dos marcos",small);
         }
@@ -480,7 +581,14 @@ namespace Ermo.Production {
             Box(new Rect(x,y-25,w,h+49),new Color(.04f,.07f,.055f,.87f));Label(x+8,y-24,w-16,25,run.Map.Zone(run.Pos),small);
             Box(new Rect(x+8,y+3,w-16,h-9),C(run.IsCrypt?"#202129":run.IsWinter?"#3c515e":"#263b2d"));
             Point MapCoord(Point p)=>new Point(x+8+(p.X+ForestMap.HalfWidth)/(ForestMap.HalfWidth*2)*(w-16),y+3+(p.Y+ForestMap.HalfHeight)/(ForestMap.HalfHeight*2)*(h-9));
-            if(run.IsCrypt){
+            if(run.IsForest){
+                GUI.DrawTexture(new Rect(x+8,y+3,w-16,h-9),valeMap);
+                float half=Mathf.Min(ForestMap.HalfWidth-40,360*cam.aspect);
+                Point top=MapCoord(cameraPoint-new Point(half,360)),bot=MapCoord(cameraPoint+new Point(half,360));
+                Box(new Rect(top.X,top.Y,bot.X-top.X,1),gold);Box(new Rect(top.X,bot.Y,bot.X-top.X,1),gold);
+                Box(new Rect(top.X,top.Y,1,bot.Y-top.Y),gold);Box(new Rect(bot.X,top.Y,1,bot.Y-top.Y),gold);
+            }
+            else if(run.IsCrypt){
                 for(int i=0;i<CryptRules.Rooms.Length;i++){if(i==5&&!run.SecretVisited)continue;var center=CryptRules.Rooms[i];var a=MapCoord(center-new Point(445,300));var b=MapCoord(center+new Point(445,300));Box(new Rect(a.X,a.Y,b.X-a.X,b.Y-a.Y),C("#6b6973"));}
                 void Link(Point a,Point b){var m=MapCoord(a);var n=MapCoord(b);Box(new Rect(Mathf.Min(m.X,n.X)-2,Mathf.Min(m.Y,n.Y)-2,Mathf.Abs(m.X-n.X)+4,Mathf.Abs(m.Y-n.Y)+4),C("#595761"));}
                 Link(CryptRules.Rooms[1],CryptRules.Rooms[2]);Link(CryptRules.Rooms[1],CryptRules.Rooms[3]);Link(CryptRules.Rooms[2],CryptRules.Rooms[4]);if(run.SecretVisited)Link(CryptRules.Rooms[1],CryptRules.Rooms[5]);Link(CryptRules.Rooms[2],CryptRules.Rooms[6]);
@@ -489,7 +597,19 @@ namespace Ermo.Production {
             if(run.IsAsh)foreach(var vent in AshRules.Vents){Point q=MapCoord(vent);Box(new Rect(q.X-4,q.Y-4,8,8),C("#f69c4b"));}
             if(run.IsRuins)foreach(var bell in RuinsRules.Bells){Point q=MapCoord(bell);Box(new Rect(q.X-4,q.Y-4,8,8),C("#d3a76b"));}
             if(run.IsWinter)foreach(var ice in WinterRules.Patches){Point q=MapCoord(ice);Box(new Rect(q.X-4,q.Y-4,8,8),C("#86b9c9"));}
-            foreach(var site in run.Sites){Point q=MapCoord(site.Pos);Color c=site.Used?border:site.Kind=="secret"?C("#bd9cdf"):site.Kind=="event"?C("#9cdbca"):site.Kind=="cursed"?C("#d89bef"):site.Kind=="clue"?C("#a9d3e1"):gold;Box(new Rect(q.X-3,q.Y-3,7,7),c);}
+            foreach(var site in run.Sites){if(!run.VisibleSite(site,true))continue;Point q=MapCoord(site.Pos);Color c=site.Kind=="nook"?C("#b2c8fa"):site.Kind=="gather"?C("#85edbf"):site.Used?border:site.Kind=="secret"?C("#bd9cdf"):site.Kind=="event"?C("#9cdbca"):site.Kind=="cursed"?C("#d89bef"):site.Kind=="clue"?C("#a9d3e1"):gold;Box(new Rect(q.X-3,q.Y-3,7,7),c);}
+            if(run.ValleyContract){
+                for(int i=1;i<=5;i++){
+                    if(run.Beaten(i)||run.Guardian?.Guardian==i||i==4&&run.OpenedChests<2)continue;
+                    Point q=MapCoord(ValeGuardians.Sites[i]);
+                    Box(new Rect(q.X-5,q.Y-5,11,11),ink);Box(new Rect(q.X-4,q.Y-4,9,9),run.CanChallenge(i)?C("#ed9169"):border);
+                }
+                // Draw the two quest chests last. One drop anchor is beside the gate.
+                foreach(var s in run.Sites)if(s.Kind=="chest"&&!s.Used){
+                    Point c=MapCoord(s.Pos);Box(new Rect(c.X-3,c.Y-3,7,7),ink);Box(new Rect(c.X-2,c.Y-2,5,5),gold);
+                }
+                Point camp=MapCoord(ValeGuardians.Camp);Box(new Rect(camp.X-2,camp.Y-2,5,5),gold);
+            }
             foreach(var e in run.Enemies)if(e.Boss){Point q=MapCoord(e.Pos);Box(new Rect(q.X-3,q.Y-3,7,7),C("#d47764"));}
             Point player=MapCoord(run.Pos);Box(new Rect(player.X-3,player.Y-3,7,7),C("#c9edd5"));Label(x+5,y+h-1,w-10,25,"Seed "+run.Seed+(run.IsCrypt?" · Selos "+run.CryptSeals+"/3":" · Ecos "+run.EncountersWon+"/2"),small);
         }

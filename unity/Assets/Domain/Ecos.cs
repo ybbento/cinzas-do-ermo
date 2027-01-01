@@ -13,7 +13,7 @@ namespace Ermo.Production {
         public string Report=>Def.id=="caravan"?((int)Progress)+"/15 s":Def.id=="salvage"?(3-Fragments.Count)+"/3 fragmentos":Slain+"/"+Required+" inimigos";
     }
     public static class EcosRules {
-        public const int SiteCap=11,BonusCap=16;
+        public const int SiteCap=16,BonusCap=16;
         public static float Speed(string id)=>id=="fury"?1.3f:1;
         public static float Damage(string id)=>id=="fury"?1.35f:1;
         public static float Health(string id)=>id=="iron"?1.65f:1;

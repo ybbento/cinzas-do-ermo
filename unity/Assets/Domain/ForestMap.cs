@@ -25,7 +25,7 @@ namespace Ermo.Production {
         private uint rng;
         public readonly string Region;public Point[] EventClearings=>Region=="ash"?AshRules.Clearings:Region=="ruins"?RuinsRules.Clearings:Region=="frost"?WinterRules.Clearings:Clearings;
         public float RouteY(float x)=>Region=="ash"?AshRules.TrailY(x):Region=="ruins"?RuinsRules.TrailY(x):Region=="frost"?WinterRules.TrailY(x):TrailY(x);
-        public string Zone(Point p)=>Region=="ash"?AshRules.Sector(p):Region=="ruins"?RuinsRules.Sector(p):Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):Sector(p);
+        public string Zone(Point p)=>Region=="ash"?AshRules.Sector(p):Region=="ruins"?RuinsRules.Sector(p):Region=="crypt"?CryptRules.Sector(p):Region=="frost"?WinterRules.Sector(p):ValeRules.Zone(p);
         public ForestMap(int seed,string region="forest"){
             Region=region;
             rng=(uint)(seed==0?1:seed)^0x9e3779b9u;if(rng==0)rng=1;
@@ -33,38 +33,20 @@ namespace Ermo.Production {
             if(region=="crypt"){BuildCrypt();return;}
             if(region=="ruins"){BuildRuins();return;}
             if(region=="ash"){BuildAsh();return;}
-            // Authored landmarks from the original forest props: no additional lore.
-            Add("shrine",-380,-255,23,96);Add("column",-430,-280,24,103);Add("column",-330,-285,24,95);
-            Add("ruin",465,310,46,103);Add("rock",540,263,26,70);Add("stump",-560,190,16,53);
-            Add("brazier",-320,-210,0,56);Add("bones",475,371,0,46);Add("deadTree",800,-520,25,137);
-            for(int i=0;i<420&&Props.Count<112;i++){
-                float x=-1470+Rand()*2940,y=-940+Rand()*1880;
-                if(x*x+y*y<240*240||(new Point(x-280,y-280)).Len2<95*95||(new Point(x-420,y+260)).Len2<95*95||(new Point(x-650,y-350)).Len2<120*120||Math.Abs(y-TrailY(x))<125||Math.Abs(x+220)<55)continue;
-                float pick=Rand();string id=pick<.41f?"pine":pick<.59f?"rock":pick<.83f?"shrub":pick<.93f?"deadTree":"stump";
-                float r=id=="pine"?21:id=="rock"?26:id=="deadTree"?20:id=="stump"?16:0;
-                if(r>0&&solids.Count>=44)continue;
-                float height=id=="pine"?112+Rand()*40:id=="deadTree"?104+Rand()*24:id=="rock"?59+Rand()*20:id=="stump"?48:42+Rand()*17;
-                if(Props.Exists(p=>(p.Pos-new Point(x,y)).Len2<82*82))continue;
-                Add(id,x,y,r,height,(int)(Rand()*4));
+            // Collision is tied to visible trunks. The remaining crowns are passable.
+            var a=ValeLayout.Objects;
+            for(int i=0;i<a.GetLength(0)&&Props.Count<MaxProps;i++){
+                int kind=a[i,0],x=a[i,1],y=a[i,2],r=a[i,5];
+                if(r<16||Math.Abs(x)>1990||Math.Abs(y)>1240)continue;
+                Point q=new Point(x,y);
+                if(ValeRules.Reserved(q)||Math.Abs(y-TrailY(x))<122||q.Len<260||
+                   Array.Exists(Clearings,c=>(q-c).Len<250)||Array.Exists(ValeGuardians.Sites,c=>(q-c).Len<235)||
+                   Props.Exists(o=>(q-o.Pos).Len<139))continue;
+                Add(kind==15?"deadTree":"pine",x,y,r,a[i,3],a[i,4]);
             }
-            Expand();
         }
-        // Outer reaches: deterministic additions, preserving the original inner Vale. Wide trail and
-        // open clearings keep the new landmarks traversable, irrespective of the seed.
         public static string Sector(Point p)=>p.X< -1500?"Bosque dos Troncos":p.X>1500?"Ruínas do Vigia":Math.Abs(p.Y)>1000?"Franja das Brumas":"Trilha do Vale";
         public static readonly Point[] Clearings={new Point(-1700,-420),new Point(1730,430),new Point(820,1110),new Point(-840,-1110)};
-        private void Expand(){
-            Add("deadTree",-1795,-665,22,142);Add("column",1755,670,24,105);Add("column",1835,700,24,98);
-            Add("ruin",1810,-640,42,106);Add("bones",-1850,390,0,49);Add("brazier",1690,-530,0,57);
-            for(int i=0;i<600&&Props.Count<MaxProps;i++){
-                float x=-1970+Rand()*3940,y=-1240+Rand()*2480;Point q=new Point(x,y);
-                if(Math.Abs(x)<1510&&Math.Abs(y)<980||Math.Abs(y-TrailY(x))<142||Array.Exists(Clearings,c=>(q-c).Len<245)||Props.Exists(p=>(q-p.Pos).Len<88))continue;
-                float pick=Rand();string id=x>1500?(pick<.33f?"column":pick<.55f?"ruin":pick<.80f?"rock":"shrub"):(pick<.38f?"deadTree":pick<.60f?"pine":pick<.8f?"rock":"shrub");
-                float radius=id=="column"?24:id=="ruin"?38:id=="rock"?26:id=="deadTree"?20:id=="pine"?21:0;
-                if(radius>0&&solids.Count>=64)continue;
-                Add(id,x,y,radius,id=="pine"?132:id=="deadTree"?125:id=="column"||id=="ruin"?105:id=="rock"?65:46,(int)(Rand()*4));
-            }
-        }
         private void BuildWinter(){
             // Pass, cliff fields and ice lake pockets. The broad central passage and four
             // event chambers stay free; decoration cannot narrow the actual route.

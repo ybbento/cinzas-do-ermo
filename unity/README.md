@@ -1,7 +1,71 @@
-# Cinzas do Ermo · 2.1-unity.12
+# Cinzas do Ermo · 2.1-unity.15 — O Vale desperta
 
-**Prévia interna de produção**, Unity 6.3 LTS (6000.3.30f1), C#.
-Continuação de 2.1-unity.11 na branch `production/unity`, sem substituir native.13.
+Prévia de produção para Unity 6.3 LTS (6000.3.30f1). Esta revisão incorpora o Edrik da .13, as trilhas e o sorteio da .14 e o Vale aprovado para a .15. As seções de versões anteriores descrevem o comportamento de cada época.
+
+## Abrir o jogo
+
+No pacote importável, extrai a pasta completa e seleciona **Cinzas_do_Ermo_Unity** pelo Unity Hub. No clone do GitHub, seleciona a branch **production/unity**, prepara os recursos como indicado abaixo e abre a pasta **unity**. Aguarda a importação, escolhe **Ermo → Prepare Playable Scene** numa cópia nova e aperta **Play**. A cena inicial vazia é esperada. O script **Gerar_Executavel_Windows.cmd** precisa do Editor instalado com suporte Windows Mono. O pacote contém fontes e recursos.
+
+O perfil continua no esquema v8. Para isolar a validação, usa uma cópia do perfil. A revisão técnica de Edrik usa progresso temporário.
+
+## Uma volta pelo Vale
+
+Caminha com WASD, setas ou analógico. Espaço e A servem para esquivar. A arma ataca sozinha. Aproxime-se dos marcos fora da esquiva. As escolhas pausam o combate. A caçada jogável termina com o Vigia. Os 210 s do contrato original continuam como referência da simulação sem exploração e da intensidade da horda. No Vale jogável, esse tempo não fecha o ritual nem invoca o chefe automaticamente.
+
+| Região | Encontro | Como reagir |
+| --- | --- | --- |
+| Dois Pilares | Sentinela Oca | Sai das duas faixas que partem do escudo. |
+| Bosque dos Troncos | Oitavo Passo | Entra no centro do anel ou cruza a borda antes do golpe. |
+| Vau das Brumas | Barqueira do Fio Rubro | Dá um passo lateral depois que ela fixar o fio. |
+| Pedra do Eclipse | Cervo do Eclipse | Abre os dois baús, confirma o ritual e procura o intervalo entre os cinco raios. |
+| Última Cancela | Vigia do Breu | Vence os quatro guardiões e atravessa o vão da grade. |
+
+Os três primeiros podem ser enfrentados em qualquer ordem. O Cervo também pode vir antes deles se o ritual estiver pronto. Cada guardião concede saque uma vez por incursão. Afastar-se mais de 620 unidades do marco reinicia a luta sem recompensa. O círculo do ritual pode ser usado novamente após recuar. O minimapa indica os encontros, a área visível da câmera, os baús e as coletas. O HUD registra o avanço até 5/5.
+
+- O Fogo do Peregrino absorve um golpe por visita. Sai do alcance e volta para reacender. A proteção não acumula.
+- O peregrino fica a oeste do início. Cada uma das duas escolhas revela os baús. Se a escolha já está no perfil, eles aparecem na entrada.
+- A Gruta da Seiva amplia o alcance em 26 unidades uma vez por partida. O Abrigo do Vau revela o vestígio da barqueira. A Pedra do Eclipse guarda o terceiro segredo.
+- Uma semente determina dois baús e quatro coletas entre 24 âncoras, sem repetir posição. Os baús ocupam metades distintas. Cada achado concede 1–2 materiais e +2 de dano nesta partida. Cada baú tem 35% de chance de acrescentar equipamento incomum ou raro. O baú amaldiçoado dos Ecos é separado.
+- O terreno mede 4.100 × 2.600 unidades. A câmera mostra 1.280 × 720 em 16:9. A vegetação usa camadas ordenadas pelos pés, transparência perto de Edrik e do guardião e colisão em troncos selecionados. As trilhas permanecem livres. A folhagem de fundo é transitável.
+
+## Reproduzir a validação
+
+Na raiz desta pasta usa Python 3.12 com Pillow 11.3.0, Node.js 22 e .NET 8. A pasta irmã **native** contém os insumos. A preparação recompõe **Assets/Resources/ErmoContent**. Os atlas autorais de cenário e combate em **Assets/Resources/Vale15** e o piso em **ArtSource** já estão versionados.
+
+```sh
+python tools/prepare.py
+python tools/validate.py
+dotnet run -c Release --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json
+```
+
+O conjunto de testes exercita as 24 ordens de vitória, o ritual tardio, a reentrada na clareira, as áreas de ataque, as recompensas, a persistência e a conectividade. Os testes de ordem usam dano elevado para isolar a progressão. Para avaliar a dificuldade, usa o equipamento inicial e percorre a rota sem alterar os atributos. A compilação e o desempenho no Editor e no player Windows exigem validação no ambiente Unity.
+
+## Vale das Brumas · 2.1-unity.14
+
+O foco no primeiro contrato mostra uma vinheta com a arte de chegada. O piso e o minimapa mostram o mesmo terreno. A escala continua em 4.100 × 2.600 unidades. Há um circuito ao norte, outro ao sul e ramais para as quatro clareiras. As águas rasas do Vau são transitáveis. A ilustração panorâmica do atlas é uma vista interpretativa da região.
+
+- Cada partida normal no Vale recebe uma semente nova. A semente no minimapa reproduz a distribuição no atlas interativo. O modo técnico de revisão preserva sua sequência de sementes. Os outros contratos preservam a geração anterior.
+- Para testar, conversa com o peregrino a oeste do início. Uma escolha salva também libera os dois baús. O sorteio reserva uma posição em cada metade do Vale e outras quatro para coleta, sem reposição, entre 24 pontos. Há um deslocamento de até 16 unidades por eixo. Cada ponto dá 1–2 materiais de um tipo e cada baú tem 35% de chance de acrescentar equipamento. Nesse caso, 80% são incomuns e 20% raros. As peças exclusivas de chefe ficam fora da seleção. A liquidação mantém as regras do perfil v8 e as quatro marcas por baú.
+- Os achados de campo aparecem em verde no minimapa. Aproxima-te fora da esquiva para recolher. A Gruta da Seiva (440, −888) e o Abrigo do Vau (−1350, 840) registram uma passagem narrativa por incursão. Não concedem itens fixos. A Pedra do Eclipse (650, 350) pode chamar o Cervo depois dos dois baús comuns, antes de 210 s, fora de outro evento. O baú amaldiçoado de 60 s é independente.
+- A revisão utiliza o mesmo diretório de perfil v8 da prévia anterior. Uma partida comum pode gravar progresso. Para isolar testes, usa uma cópia do perfil ou o modo de revisão temporário.
+- A partir da raiz do projeto, roda **node tools/vale14.cjs** após alterar **tools/vale14.json**. Regenera os recursos com **python tools/prepare.py** e confere com **python tools/validate.py**. A suíte de domínio roda com **dotnet run -c Release --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json**.
+- A versão preserva os sprites atuais da .13. A nova arte das criaturas segue no laboratório separado. A validação da prévia cobre domínio em .NET, reconstrução de recursos e compilação com referências de API. Ainda falta o teste visual no Editor 6000.3.30f1.
+
+## Guardião de Fronteira · 2.1-unity.13
+
+- A tela inicial usa a splash art aprovada de 1024 × 1536. Cada uma das sete armas tem 180 quadros em células de 144 × 144. Há três vistas desenhadas e a esquerda espelha o perfil direito. Esse espelhamento também muda a mão aparente da arma.
+- O Edrik usa 60 quadros por vista. São 6 de repouso, 8 de marcha, 6 de esquiva, 6 de cada golpe do combo, 6 do golpe forte, 8 de Bastião e 8 de Juramento. Os pés usam o ponto (72, 111), medido a partir do topo esquerdo. A sombra acompanha a posição física, inclusive na troca de direção.
+- A marcha acompanha a distância. Os golpes acompanham a preparação, o impacto e a recuperação calculados pelo combate. A esquiva interrompe a preparação e guarda a pose de cada rastro. Bastião desenha um arco frio sobre o perímetro circular. O anel aberto de Juramento cresce em bronze.
+- A troca de arma é aplicada no início da incursão. A próxima textura é validada antes de liberar a anterior, com possível sobreposição de memória durante a troca. A versão preserva o perfil v8, os 160 inimigos da campanha, as habilidades automáticas e os tempos de dano. O histórico de versões abaixo descreve os formatos anteriores.
+
+## Revisão visual opcional no Windows
+
+Depois de gerar o jogo, executa **Revisar_Edrik.cmd** na mesma pasta de **CinzasDoErmo.exe**. Mantém a janela visível. A rotina usa um perfil temporário e grava os arquivos em uma nova pasta dentro de `Revisoes`. O jogador não precisa liberar os mapas.
+
+A rotina prevê 20 capturas PNG e um arquivo `medidas.csv`. Compara os cinco biomas em 1280 × 720, com 160 e 500 inimigos e efeitos completos e reduzidos. Para isolar o efeito da horda, a espada inicial, os comandos e a semente se repetem. Cada cena roda 24 quadros de aquecimento e 60 de amostragem, com um passo da simulação por quadro. Os atores recebem vida extra para manter a população. O limite de 500 vale só nessa revisão.
+
+O CSV registra mediana e percentil 95 do intervalo entre quadros em milissegundos, pico de memória alocada pelo Unity em bytes e pose no momento da captura. O limite de 60 FPS continua ativo. A amostra curta serve para triagem. Confere a nitidez da silhueta no tumulto, o contato dos pés e a posição da sombra. Para comparar com a versão anterior, usa o mesmo equipamento, resolução e configuração de efeitos. Ainda falta validar a execução no Editor e no player Windows, o controle físico e a troca de armas na tela do arsenal.
+
 
 ## Gerar o executável Windows x64
 1. Extraia o ZIP inteiro para uma pasta nova e local. Não copie por cima da versão anterior.
@@ -102,6 +166,12 @@ WASD/setas/analógico: movimento. Espaço/A: esquiva. Esc/B: pausa/voltar; Enter
 - Persistência: `Application.persistentDataPath/UnityPreview21/profile-v1.ermo-profile`; use o mesmo product/company do builder. Backup `.bak`. Se inválido sem backup, jogo não sobrescreve perfil; progressão bloqueada, usuário pode jogar sem gravar ou corrigir manualmente com backup. Nunca copiar por cima de saves antigos.
 
 ## Desenvolvimento e testes
-No clone (Node 22, Python 3.12, .NET SDK 8): `python -m pip install Pillow==11.3.0`; `python unity/tools/prepare.py`; entre em `unity` e rode `dotnet run --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json`; volte à raiz e rode `python unity/tools/validate.py`.
-O preparo usa dados e fonte da direção artística native.13 e gera os atlas Unity v3; manifesto contém hashes SHA-256 dos insumos. Recursos gerados estão no ZIP e não duplicados no Git. Testes .NET Windows/Linux, parser Roslyn para sintaxe C# runtime/editor (sem referências Unity), validação estática; simulação 60Hz com cap de 160. Smoke da build real não grava perfil do usuário e valida recursos, cena e simulação, não FPS ou qualidade visual.
-Antes de publicar: importação/compilação real e teste visual/controle físico; inspeção do perfil Unity e fallback; FPS/p95/p99 no Windows standalone; aprimorar arte, animações, áudio, equilíbrio e sincronização de todos os outros sistemas; migração de saves opt-in com backup/verificação. Main/native.13 continua fallback.
+
+Os recursos já estão preparados. Para conferir a cópia extraída, entra na pasta do projeto e usa Python 3.12 com Pillow, Node.js e .NET SDK 8.
+
+```sh
+python tools/validate.py
+dotnet run -c Release --project tests/Ermo.Domain.Tests.csproj -- Assets/Resources/ErmoContent/slice.json
+```
+
+Em uma cópia de trabalho, `python tools/prepare.py` regenera os recursos com os insumos da pasta irmã `native`, a arte de `ArtSource` e os geradores de `tools`. O manifesto da versão 4 descreve os quadros. O validador compara as sete folhas decodificadas com as assinaturas da arte aprovada e confere o PNG do retrato. A suíte .NET exercita o domínio e verifica a sintaxe C# com Roslyn. A compilação e a captura no player exigem a instalação da Unity descrita acima.
